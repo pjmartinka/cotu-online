@@ -3,9 +3,16 @@ import type { ReactNode } from "react";
 import "@fontsource/macondo-swash-caps/latin-400.css";
 import "./globals.css";
 
+const title = "COTU Online";
+const description = "A tiny hand-drawn Portland with all of us in it.";
+
+// Chats show these, and the picture beside this file, when someone sends the link.
 export const metadata: Metadata = {
-  title: "COTU Online",
-  description: "A hand-drawn Portland to explore.",
+  metadataBase: new URL("https://pjmartinka.github.io"),
+  title,
+  description,
+  openGraph: { type: "website", siteName: title, title, description },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#fcfaf5" };

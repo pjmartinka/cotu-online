@@ -51,6 +51,7 @@ Every change to the `main` branch is published automatically by
 | Weather: the corner, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map | `src/map/IdleCamera.ts` |
 | Buttons and messages | `src/components/` |
+| The picture and words when the link is shared, and the icon | `src/app/`: `opengraph-image.jpg`, `layout.tsx`, `icon.png` and `apple-icon.png` |
 
 ## How the drawing works
 
