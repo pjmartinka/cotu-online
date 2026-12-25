@@ -13,10 +13,12 @@ import { type Person, crew } from "../people/crew";
 import type { Look } from "../people/look";
 import { HOME_RADIUS, MY_ID, blurHome } from "../people/me";
 import { useTown } from "../town/useTown";
+import { watchTraffic } from "../traffic/feed";
 import { EventsPanel } from "./EventsPanel";
 import { Logo } from "./Logo";
 import { Maker } from "./Maker";
 import { PersonPicture } from "./PersonPicture";
+import { WeatherCorner, WeatherSky, useWeather } from "./WeatherSky";
 import { WhoAreYou } from "./WhoAreYou";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./CityMap.css";
@@ -59,7 +61,9 @@ export function CityMap() {
   const gathered = useRef(false);
   const summonedFor = useRef<string>(undefined);
   const [arrived, setArrived] = useState(false);
-  const { loaded, me, save, claim, invited, friends, everyone, events, waiting, trouble, retry, dismiss } = useTown();
+  const { loaded, me, save, claim, invite, friends, everyone, events, waiting, trouble, retry, dismiss } = useTown();
+  const invited = invite !== undefined;
+  const weather = useWeather();
   const [panel, setPanel] = useState(false);
   const [pickedId, setPickedId] = useState<string>();
 
@@ -119,6 +123,11 @@ export function CityMap() {
   useEffect(() => {
     if (arrived && loaded) world.current?.crowd.setPeople(everyone, MY_ID);
   }, [arrived, loaded, everyone]);
+
+  // Real buses, trains and planes, for people with an invite.
+  useEffect(() => {
+    if (arrived && invite) return watchTraffic(invite, (reports) => world.current?.traffic.report(reports));
+  }, [arrived, invite]);
 
   // The camera only wanders on the opening screen and the plain map.
   useEffect(() => {
@@ -251,6 +260,7 @@ export function CityMap() {
   return (
     <main className="city" data-stage={stage} data-wandering={wandering || undefined} data-panel={panel || undefined}>
       <div ref={container} className="city-map" aria-label="Map of Portland, Oregon" />
+      {weather && stage !== "maker" && <WeatherSky weather={weather} />}
 
       <h1 className="wordmark">
         <Logo />
@@ -344,6 +354,8 @@ export function CityMap() {
           onClose={() => setPanel(false)}
         />
       )}
+
+      {weather && stage === "play" && <WeatherCorner weather={weather} />}
 
       {followed && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
 

@@ -421,14 +421,18 @@ const smooth = (x: number) => {
   return c * c * (3 - 2 * c);
 };
 
-// The roads leading up to a bridge follow the real ones, and climb from the
-// street to the height of the bridge.
-function addRamps(shapes: Shapes, bridge: Bridge, axis: Axis, roadColor: Color) {
-  const steel = shapes.color;
-  const feature = riverBridges.features.find((f) => f.properties.name === bridge.name);
-  if (!feature) return;
+const distance = (a: Flat, b: Flat) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/**
+ * Where a bridge's roads run, and how high. The ones leading up to it follow
+ * the real ones, and climb from the street to the height of the bridge.
+ */
+function roadsOf(bridge: Bridge) {
+  const axis = new Axis(toMeters(...bridge.from), toMeters(...bridge.to));
+  // The railroad bridge has no roads.
+  const real = riverBridges.features.find((f) => f.properties.name === bridge.name)?.geometry.coordinates ?? [];
   const [t0, t1] = bridge.span;
-  const lines = feature.geometry.coordinates.map((line) => {
+  const lines = real.map((line) => {
     const points = line.map(([longitude, latitude]) => toMeters(longitude, latitude));
     return points.flatMap((p, i): Flat[] => {
       if (i === 0) return [p];
@@ -441,7 +445,6 @@ function addRamps(shapes: Shapes, bridge: Bridge, axis: Axis, roadColor: Color) 
     const [t, side] = axis.measure(p);
     return t > t0 && t < t1 && Math.abs(side) < bridge.width / 2 + 14;
   };
-  const distance = (a: Flat, b: Flat) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   // Where a road really ends, not just where one square of map data stops.
   const streetEnds = lines.flatMap((line, i) =>
     [line[0], line[line.length - 1]].filter(
@@ -455,7 +458,25 @@ function addRamps(shapes: Shapes, bridge: Bridge, axis: Axis, roadColor: Color) 
   };
   const heightAt = (p: Flat) =>
     bridge.deck * Math.min(1, ...streetEnds.map((end) => smooth(distance(p, end) / Math.max(20, distance(end, gateway(end)) - 12))));
+  return { axis, lines, onBridge, heightAt };
+}
 
+type Roads = ReturnType<typeof roadsOf>;
+const roads = bridges.map((bridge) => ({ bridge, ...roadsOf(bridge) }));
+
+/** How high the road is here: 0 on the ground, more on a bridge or its ramps. */
+export function roadHeight(p: Flat): number {
+  for (const { bridge, axis, lines, onBridge, heightAt } of roads) {
+    const [t] = axis.measure(p);
+    if (t < -700 || t > axis.length + 700) continue;
+    if (onBridge(p)) return bridge.deck;
+    if (lines.some((line) => line.some((q) => Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12))) return heightAt(p);
+  }
+  return 0;
+}
+
+function addRamps(shapes: Shapes, bridge: Bridge, { lines, onBridge, heightAt }: Roads, roadColor: Color) {
+  const steel = shapes.color;
   shapes.newPart();
   const half = bridge.rampWidth / 2;
   for (const line of lines) {
@@ -485,14 +506,13 @@ function addRamps(shapes: Shapes, bridge: Bridge, axis: Axis, roadColor: Color) 
 
 export function addBridges(shapes: Shapes) {
   shapes.ownInk = true;
-  for (const bridge of bridges) {
+  for (const { bridge, ...its } of roads) {
     shapes.color = rgb(bridgeColors[bridge.name]);
     // Roadways are a much paler version, so the steelwork stands out.
     const roadColor = shapes.color.map((value, i) => value * 0.32 + ink.paper[i] * 0.62);
-    const axis = new Axis(toMeters(...bridge.from), toMeters(...bridge.to));
     shapes.newPart();
-    bridge.build(new Builder(shapes, axis, bridge.width / 2, bridge.deck, roadColor));
-    addRamps(shapes, bridge, axis, roadColor);
+    bridge.build(new Builder(shapes, its.axis, bridge.width / 2, bridge.deck, roadColor));
+    addRamps(shapes, bridge, its, roadColor);
   }
   shapes.ownInk = false;
 }

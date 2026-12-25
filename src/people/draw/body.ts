@@ -1,6 +1,6 @@
 // Bodies and clothes, standing on (0, 0) with y pointing down the page.
 import { COLORS, type Look, SKINS, slide } from "../look";
-import { INK, type Pen, type Spot, brightness, darker, dot, flip, heart, inside, limb, line, mix, outline, shape, star, through } from "./pen";
+import { INK, type Pen, type Spot, brightness, darker, dot, flip, heart, inside, lettering, limb, line, mix, outline, shape, star, through } from "./pen";
 
 export const FACE_SCALE = 0.74;
 
@@ -348,9 +348,32 @@ const PRINTS = {
   },
 };
 
+// Shirts with something to say. The words go across the chest.
+const SLOGANS = {
+  sports: ["EVERYBODY", "WATCHES", "WOMEN’S", "SPORTS"],
+  polycule: ["POLYCULE", "SOFTBALL"],
+  union: ["EMOTIONAL", "LABOR", "LOCAL 503"],
+  merge: ["YOU GO.", "NO, YOU", "GO."],
+  tour: ["LATE", "CAPITALISM", "WORLD TOUR"],
+  dadRock: ["DIVORCED", "DAD", "ROCK"],
+  fine: ["I’M NORMAL", "ABOUT", "TRAINS"],
+  house: ["IN THIS HOUSE", "WE BELIEVE"],
+};
+type Slogan = keyof typeof SLOGANS;
+
+function drawSlogan(pen: Pen, slogan: Slogan, second: string, frame: Frame) {
+  const lines = SLOGANS[slogan];
+  const wide = Math.min(frame.shoulders, frame.waist) * 1.75;
+  const top = frame.shoulder + 11;
+  if (slogan !== "house") return lettering(pen, lines, 0, top + 14, wide, 28, second);
+  // The yard sign, small print and all.
+  lettering(pen, lines, 0, top + 4, wide, 10, second);
+  RAINBOW.forEach((color, i) => line(pen, color, 2.4, [-wide * 0.42, top + 13 + i * 3.4], [wide * (i % 2 ? 0.42 : 0.3), top + 13 + i * 3.4]));
+}
+
 // How long the sleeves are (0 none, 1 to the wrist), the neckline, and how far
 // below the hip it hangs.
-type Top = { sleeve: number; neck: "round" | "v" | "high" | "collar" | "strap" | "open" | "hood" | "none"; low?: number; flare?: number; loose?: number; print?: Print; buttons?: boolean; bib?: boolean; pocket?: boolean; bare?: boolean; straps?: boolean };
+type Top = { sleeve: number; neck: "round" | "v" | "high" | "collar" | "strap" | "open" | "hood" | "none"; low?: number; flare?: number; loose?: number; print?: Print; buttons?: boolean; bib?: boolean; pocket?: boolean; bare?: boolean; straps?: boolean; slogan?: Slogan };
 const TOPS: Top[] = [
   { sleeve: 0.42, neck: "round" }, // T-shirt
   { sleeve: 0.42, neck: "round", print: "stripes" },
@@ -401,6 +424,7 @@ const TOPS: Top[] = [
   { sleeve: 0, neck: "none", print: "barrel", loose: 6, low: 8, straps: true },
   { sleeve: 1, neck: "round", print: "hearts", loose: 1 },
   { sleeve: 0, neck: "none", print: "poncho", low: 5, flare: 14 },
+  ...(Object.keys(SLOGANS) as Slogan[]).map((slogan): Top => ({ sleeve: 0.42, neck: "round", loose: 1, slogan })), // 49 to 56
 ];
 
 const reach = (from: Spot, to: Spot, t: number): Spot => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
@@ -465,6 +489,7 @@ export function drawTorso(pen: Pen, look: Look, frame: Frame) {
   shape(pen, top.bib ? second : color, edge, 0);
   inside(pen, edge, () => {
     if (top.print) PRINTS[top.print](pen, color, second, { top: shoulder, low, wide: waist + 14 });
+    if (top.slogan) drawSlogan(pen, top.slogan, second, frame);
     if (top.neck === "open") {
       shape(pen, second, () => outline(pen, [[-shoulders * 0.4, shoulder - 6], [-5, shoulder + 14], [-6, low + 5]], [[6, low + 5], [5, shoulder + 14], [shoulders * 0.4, shoulder - 6]]), 2.8);
     }

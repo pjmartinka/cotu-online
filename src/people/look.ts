@@ -89,7 +89,7 @@ const LIST = {
   belly: { count: 7, start: 1 },
   chest: { count: 5 },
 
-  top: { count: 49 },
+  top: { count: 57 },
   topColor: { count: COLORS.length },
   /** The shirt underneath, or the pattern. */
   topColor2: { count: COLORS.length },

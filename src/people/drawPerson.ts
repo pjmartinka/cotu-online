@@ -17,7 +17,7 @@ export type Pose = {
   /** One arm up, holding the balloon string. */
   holding?: boolean;
   mood?: Mood;
-  /** Kicking about in the air. 0 and 1 are two different kicks. */
+  /** Kicking about in the air. 0 to 1 is once around. */
   flail?: number;
   /** Arms somewhere in particular, left and right. */
   arms?: [Arm | undefined, Arm | undefined];
@@ -40,7 +40,8 @@ export function drawPerson(pen: Pen, look: Look, { step, holding = false, flail,
   const frame = frameOf(look);
   const swing = step === undefined ? 0 : Math.sin(step * Math.PI * 2);
   const bounce = step === undefined ? 0 : Math.abs(Math.cos(step * Math.PI * 2)) * 4;
-  const kick = flail === undefined ? 0 : flail ? 1 : -1;
+  const kick = flail === undefined ? undefined : Math.sin(flail * Math.PI * 2);
+  const wave = flail === undefined ? 0 : Math.cos(flail * Math.PI * 2);
 
   pen.save();
   pen.lineCap = "round";
@@ -52,7 +53,7 @@ export function drawPerson(pen: Pen, look: Look, { step, holding = false, flail,
   const face = (draw: () => void) => {
     pen.save();
     pen.translate(0, frame.faceY);
-    pen.rotate(swing * 0.03 + kick * 0.09);
+    pen.rotate(swing * 0.03 + (kick ?? 0) * 0.09);
     pen.scale(FACE_SCALE, FACE_SCALE);
     draw();
     pen.restore();
@@ -63,11 +64,11 @@ export function drawPerson(pen: Pen, look: Look, { step, holding = false, flail,
 
   const feet = [-1, 1].map((side, i) => {
     if (put) return { x: put[i][0], lift: -put[i][1] };
-    if (kick) return { x: side * 8 + kick * 4, lift: 5 + side * kick * 6 };
+    if (kick !== undefined) return { x: side * 8 + wave * 4, lift: 5 + side * kick * 6 };
     return { x: side * 1.2 + swing * side * 2, lift: Math.max(0, swing * side) * 8 - bounce };
   });
   if (!legless) drawLegs(pen, look, frame, feet);
-  const arms = armsOf(frame, swing, kick, holding, mood === "dizzy").map((arm, i): Arm => {
+  const arms = armsOf(frame, swing, kick, wave, holding, mood === "dizzy").map((arm, i): Arm => {
     const [elbow, hand] = placed?.[i] ?? [];
     return elbow && hand ? [[elbow[0], elbow[1] + frame.shoulder], [hand[0], hand[1] + frame.shoulder]] : arm;
   });
@@ -95,9 +96,9 @@ export function drawPerson(pen: Pen, look: Look, { step, holding = false, flail,
 }
 
 /** Elbow and hand for the left and right arms. */
-function armsOf({ shoulder, shoulders, waist, hip }: Frame, swing: number, kick: number, holding: boolean, dizzy: boolean): Arm[] {
+function armsOf({ shoulder, shoulders, waist, hip }: Frame, swing: number, kick: number | undefined, wave: number, holding: boolean, dizzy: boolean): Arm[] {
   return [-1, 1].map((side): Arm => {
-    if (kick) return [[side * (shoulders + 14), shoulder + 4 + side * kick * 5], [side * (shoulders + 24) + kick * 3, shoulder - 14 + side * kick * 8]];
+    if (kick !== undefined) return [[side * (shoulders + 14), shoulder + 4 + side * kick * 5], [side * (shoulders + 24) + wave * 4, shoulder - 14 + side * kick * 9]];
     if (holding && side > 0) return [[shoulders + 12, shoulder + 6], [HAND.x, HAND.y]];
     const out = Math.max(shoulders, waist) + 5 + (dizzy ? 5 : 0);
     return [[side * out, shoulder * 0.6 + hip * 0.4], [side * (out + 1.5) + swing * 3, hip - 8 - Math.abs(swing) * 3]];

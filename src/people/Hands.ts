@@ -1,5 +1,6 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { METER, toMeters } from "../map/ground";
+import { toMeters } from "../map/ground";
+import { metersPerPixel } from "../map/View";
 import type { Crowd, Walker } from "./Crowd";
 import { type PeopleLayer, heightAt } from "./PeopleLayer";
 import { letGo, pickUp } from "./play";
@@ -41,7 +42,7 @@ export class Hands {
 
   /** How many meters one screen pixel covers. */
   private get size() {
-    return 1 / (METER * 512 * 2 ** this.map.getZoom());
+    return metersPerPixel(this.map.getZoom());
   }
 
   private lastPicked = 0;

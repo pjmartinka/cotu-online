@@ -24,13 +24,13 @@ type Sample = Omit<TownEvent, "start" | "end"> & {
 };
 
 const samples: Sample[] = [
-  { id: "balloon-practice", title: "Balloon practice", place: "Waterfront", at: [-122.6727, 45.516], hours: 3, note: "Hold on tight, bend your knees, and try not to land in the river.", there: ["biscuit", "tater", "waffles", "marzipan"] },
-  { id: "sketch-club", title: "Sketch club", place: "Park Blocks", at: [-122.6832, 45.5152], day: 2, hour: 18, hours: 2, note: "Draw a building you like. Wobbly lines encouraged.", there: ["marzipan", "waffles", "dot"] },
-  { id: "jug-karaoke", title: "Jug band karaoke", place: "Sandy Jug", at: [-122.58651, 45.54948], day: 4, hour: 20, hours: 3, note: "Bring something to blow into.", there: ["nutmeg", "clementine", "pogo", "sprocket"] },
-  { id: "kite-night", title: "Night kites", place: "Mount Tabor", at: [-122.5945, 45.5122], day: 5, hour: 19, hours: 2, note: "Glow sticks on the tails. Meet at the top.", there: ["sprocket", "juniper", "biscuit"] },
-  { id: "moss-walk", title: "Moss appreciation walk", place: "Washington Park", at: [-122.7075, 45.5185], day: 6, hour: 10, hours: 2, note: "Slow, damp and very green.", there: ["moss", "old-fig"] },
-  { id: "duck-regatta", title: "Paper boat regatta", place: "Laurelhurst Park", at: [-122.6259, 45.521], day: 6, hour: 14, hours: 3, note: "Fold a boat, launch it on the pond, cheer loudly. Ducks have right of way.", there: ["clementine", "dot", "juniper", "tater"] },
-  { id: "bridge-hum", title: "Bridge humming", place: "Cathedral Park", at: [-122.7605, 45.5875], day: 1, hour: 17, hours: 1, note: "Stand under the arches and hum one long note together.", there: ["pogo", "old-fig", "biscuit"] },
+  { id: "balloon-practice", title: "Balloon practice", place: "Waterfront", at: [-122.6727, 45.516], hours: 3, note: "Hold on tight, bend your knees, and try not to land in the river.", there: ["heather", "mannie", "emery", "lydia"] },
+  { id: "sketch-club", title: "Sketch club", place: "Park Blocks", at: [-122.6832, 45.5152], day: 2, hour: 18, hours: 2, note: "Draw a building you like. Wobbly lines encouraged.", there: ["lydia", "emery", "renee"] },
+  { id: "jug-karaoke", title: "Jug band karaoke", place: "Sandy Jug", at: [-122.58651, 45.54948], day: 4, hour: 20, hours: 3, note: "Bring something to blow into.", there: ["louise", "anna", "leon", "tiuak"] },
+  { id: "kite-night", title: "Night kites", place: "Mount Tabor", at: [-122.5945, 45.5122], day: 5, hour: 19, hours: 2, note: "Glow sticks on the tails. Meet at the top.", there: ["tiuak", "tamera", "heather"] },
+  { id: "moss-walk", title: "Moss appreciation walk", place: "Washington Park", at: [-122.7075, 45.5185], day: 6, hour: 10, hours: 2, note: "Slow, damp and very green.", there: ["crosbie", "hillalum"] },
+  { id: "duck-regatta", title: "Paper boat regatta", place: "Laurelhurst Park", at: [-122.6259, 45.521], day: 6, hour: 14, hours: 3, note: "Fold a boat, launch it on the pond, cheer loudly. Ducks have right of way.", there: ["anna", "renee", "tamera", "mannie"] },
+  { id: "bridge-hum", title: "Bridge humming", place: "Cathedral Park", at: [-122.7605, 45.5875], day: 1, hour: 17, hours: 1, note: "Stand under the arches and hum one long note together.", there: ["leon", "hillalum", "heather"] },
 ];
 
 /** Every event's next time around, soonest first. */

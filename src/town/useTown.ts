@@ -118,8 +118,8 @@ export function useTown() {
     me,
     save,
     claim,
-    /** Has this visitor been invited to the real town? */
-    invited: invite !== undefined,
+    /** Set if this visitor has been invited to the real town. */
+    invite,
     /** Everyone real except the visitor. Missing until the town first answers. */
     friends: town && friends,
     everyone,

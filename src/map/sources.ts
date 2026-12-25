@@ -11,6 +11,8 @@ export const BRIDGES = "river-bridges";
 export const PLACES = "places";
 export const PICKING = "picking";
 
+export const WEATHER_CREDIT = 'Weather by <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a>';
+
 export const sources: Record<string, SourceSpecification> = {
   // Streets, water, parks and buildings (OpenStreetMap data, OpenMapTiles layout).
   [CITY]: {

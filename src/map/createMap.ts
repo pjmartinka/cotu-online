@@ -2,13 +2,15 @@ import { AttributionControl, type GeoJSONSource, Map as MapLibreMap, type Vector
 import { Crowd } from "../people/Crowd";
 import { Hands } from "../people/Hands";
 import { PeopleLayer } from "../people/PeopleLayer";
+import { Traffic } from "../traffic/Traffic";
+import { TrafficLayer } from "../traffic/TrafficLayer";
 import { keepAddress, spotInAddress } from "./address";
 import { FIELD_OF_VIEW, MAX_ZOOM, MIN_ZOOM, PORTLAND_BOUNDS, START } from "./camera";
 import { type LngLat, fromMeters, toMeters } from "./ground";
 import { IdleCamera } from "./IdleCamera";
 import { FIRST_LABEL, cityStyle } from "./layers";
 import { SketchLayer } from "./sketch/SketchLayer";
-import { CITY, PICKING } from "./sources";
+import { CITY, PICKING, WEATHER_CREDIT } from "./sources";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -18,6 +20,7 @@ export type World = {
   people: PeopleLayer;
   camera: IdleCamera;
   hands: Hands;
+  traffic: Traffic;
   /** Shows a circle on the ground, while someone picks a spot. */
   showCircle: (center?: LngLat, radius?: number) => void;
   remove: () => void;
@@ -49,16 +52,18 @@ export async function createWorld(container: HTMLElement): Promise<World> {
   if (spot) map.jumpTo(spot);
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
-  map.addControl(new AttributionControl({ compact: false }), "bottom-right");
+  map.addControl(new AttributionControl({ compact: false, customAttribution: WEATHER_CREDIT }), "bottom-right");
 
   const crowd = new Crowd(() => map.getSource<VectorTileSource>(CITY)?.tiles?.[0]);
   const sketch = new SketchLayer(basePath);
+  const traffic = new Traffic();
   const people = new PeopleLayer(crowd, () => sketch.depth);
   const camera = new IdleCamera(map, () => crowd.walkers);
   const hands = new Hands(map, crowd, people, () => camera.stop());
   keepAddress(map, () => !camera.running);
   map.once("style.load", () => {
     map.addLayer(sketch, FIRST_LABEL);
+    map.addLayer(new TrafficLayer(traffic, () => sketch.depth));
     map.addLayer(people);
   });
 
@@ -68,6 +73,7 @@ export async function createWorld(container: HTMLElement): Promise<World> {
     people,
     camera,
     hands,
+    traffic,
     showCircle(center, radius = 0) {
       map.getSource<GeoJSONSource>(PICKING)?.setData({ type: "FeatureCollection", features: center ? [circle(center, radius)] : [] });
     },

@@ -7,6 +7,7 @@ const SITE = "https://pjmartinka.github.io/cotu-online/";
 
 const PEOPLE = "People";
 const INVITE = "Invite link";
+const TRIMET_ID = "B7"; // Where the TriMet app ID goes on that tab.
 const COLUMNS = ["Name", "Near home", "Favorite place", "Look", "ID", "Last changed"];
 const MOST_PEOPLE = 150;
 const DAYS_AHEAD = 42;
@@ -38,6 +39,8 @@ function setUp() {
       '=IFERROR("' + SITE + '#join=" & REGEXEXTRACT(B1, "/s/([^/]+)/exec") & "." & ENCODEURL(TRIM(B2)), "Waiting for the web app link above")',
     );
     invite.getRange("A5").setValue("To replace the link, change the secret word. The old link stops working right away.");
+    invite.getRange("A7:A8").setValues([["TriMet app ID"], ["For live buses and MAX trains. It's free from developer.trimet.org/appid/registration"]]);
+    invite.getRange(TRIMET_ID).setNumberFormat("@").setBackground("#fff3cf");
     invite.setColumnWidth(1, 220).setColumnWidth(2, 700);
   }
   const found = readCalendar(new Date()).length;
@@ -65,6 +68,7 @@ function reply(asked) {
   const book = SpreadsheetApp.getActiveSpreadsheet();
   const word = String(book.getSheetByName(INVITE).getRange("B2").getValue()).trim();
   if (!word || asked.word !== word) return { error: "link" };
+  if (asked.live) return { moving: whatsMoving(String(book.getSheetByName(INVITE).getRange(TRIMET_ID).getValue()).trim()) };
   const sheet = book.getSheetByName(PEOPLE);
   if (asked.save) {
     const problem = savePerson(sheet, asked.save);
@@ -132,6 +136,45 @@ function savePerson(sheet, asked) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Buses, trains and planes near town right now. Everyone shares one answer for a
+ * little while, so a busy map doesn't pester anyone.
+ */
+function whatsMoving(trimetId) {
+  const cache = CacheService.getScriptCache();
+  const kept = cache.get("moving");
+  if (kept) return JSON.parse(kept);
+  const moving = [].concat(trimetId ? askFor(trimetAddress(trimetId), readTrimet) : [], askFor(PLANES, readPlanes));
+  const text = JSON.stringify(moving);
+  if (text.length < 95000) cache.put("moving", text, 15);
+  return moving;
+}
+
+const PLANES = "https://api.adsb.lol/v2/point/45.53/-122.65/15"; // Within 15 nautical miles.
+const trimetAddress = (id) => "https://developer.trimet.org/ws/v2/vehicles?appID=" + encodeURIComponent(id) + "&bbox=" + AREA.join(",");
+
+/** One feed's answer, or nothing if it's having a bad day. */
+function askFor(address, read) {
+  try {
+    return read(JSON.parse(UrlFetchApp.fetch(address).getContentText()));
+  } catch (error) {
+    // The address holds the app ID, so it stays out of the log.
+    console.error("A live feed didn't answer: " + address.split("?")[0]);
+    return [];
+  }
+}
+
+// Each row: kind, id, name, sign, longitude, latitude, bearing, meters up, meters a second.
+function readTrimet({ resultSet }) {
+  return (resultSet.vehicle || []).map((v) => [v.type === "rail" ? "rail" : "bus", String(v.vehicleID), String(v.routeNumber), String(v.signMessage || v.routeNumber).slice(0, 24), v.longitude, v.latitude, v.bearing]);
+}
+
+function readPlanes({ ac }) {
+  return (ac || [])
+    .filter(({ lat, lon, alt_baro }) => lat && lon && alt_baro > 0 && alt_baro < 15000)
+    .map(({ hex, flight, lat, lon, track, alt_baro, gs }) => ["plane", hex, (flight || "").trim(), (flight || "").trim(), lon, lat, track || 0, Math.round(alt_baro * 0.3048), Math.round((gs || 0) * 0.5144)]);
 }
 
 /** Upcoming events, or null if the calendar can't be read. */

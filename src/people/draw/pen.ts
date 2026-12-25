@@ -123,3 +123,19 @@ export function limb(pen: Pen, color: string, width: number, ...spots: Spot[]) {
   line(pen, INK, width + 5, ...spots);
   line(pen, color, width, ...spots);
 }
+
+/** A few lines of hand-drawn capitals, as large as fits in this space around (x, y). */
+export function lettering(pen: Pen, lines: string[], x: number, y: number, width: number, height: number, color = INK) {
+  const font = (size: number) => `900 ${size}px "Arial Narrow", "Roboto Condensed", sans-serif`;
+  pen.save();
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillStyle = color;
+  const row = height / lines.length;
+  pen.font = font(100);
+  const widest = Math.max(...lines.map((words) => pen.measureText(words).width)) / 100;
+  const size = Math.min(row * 1.12, width / widest);
+  pen.font = font(size);
+  lines.forEach((words, i) => pen.fillText(words, x, y + (i - (lines.length - 1) / 2) * Math.min(row, size * 1.02)));
+  pen.restore();
+}

@@ -36,21 +36,26 @@ function readTown(value: unknown): Town | undefined {
 
 export type Saving = { id: string; name: string; look: Look; home: LngLat; favorite: LngLat };
 
-/** Fetches the town, first saving someone if asked. Throws if it can't be reached. */
-export async function askTown({ script, word }: Invite, save?: Saving): Promise<Town | Refusal> {
+/** Sends a question to the script and hands back its answer, whatever that is. */
+export async function askScript({ script, word }: Invite, question: object): Promise<object> {
   const response = await fetch(`https://script.google.com/macros/s/${script}/exec`, {
     method: "POST",
     // Sent as plain text, because Google's scripts can't answer the extra
     // question browsers ask before sending anything else to another site.
-    body: JSON.stringify({ word, save }),
+    body: JSON.stringify({ word, ...question }),
     credentials: "omit",
     signal: AbortSignal.timeout(PATIENCE),
   });
-  const answer: unknown = await response.json();
+  return response.json();
+}
+
+/** Fetches the town, first saving someone if asked. Throws if it can't be reached. */
+export async function askTown(invite: Invite, save?: Saving): Promise<Town | Refusal> {
+  const answer = await askScript(invite, { save });
   const { error } = answer as { error?: string };
   if (error === "link" || error === "full") return error;
   const town = readTown(answer);
-  if (!town) throw new Error(`The town's answer made no sense: ${error ?? response.status}`);
+  if (!town) throw new Error(`The town's answer made no sense: ${error ?? "nothing readable"}`);
   return town;
 }
 

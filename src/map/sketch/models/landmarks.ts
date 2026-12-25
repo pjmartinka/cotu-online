@@ -71,30 +71,9 @@ function addUnionStation(shapes: Shapes) {
   shapes.prism(square(at, 11, 27), 37, 46, 0.05);
 }
 
-// The leaping stag inside an outline of Oregon, up on the roof in Old Town.
-// Turned a little from its real direction, so it can be read.
-function addWhiteStag(shapes: Shapes) {
-  const [x, y] = toMeters(-122.67052, 45.52338);
-  const spot = ([u, v]: Flat): Vec => [x + u * 1.1, y - u * 0.58, 21 + v * 1.25];
-  const draw = (points: Flat[], width: number) => {
-    for (let i = 1; i < points.length; i++) shapes.beam(spot(points[i - 1]), spot(points[i]), width);
-  };
-  shapes.newPart();
-  shapes.color = rgb("#e2a92f");
-  draw([[-15, 1], [-16, 6], [-14, 14], [-12, 17], [-7, 16], [-1, 16.5], [6, 18], [14, 18], [13, 12], [14, 9], [14, 1], [-15, 1]], 1);
-  shapes.color = rgb("#5b8f86");
-  draw([[-9, 6], [-4, 9], [3, 9.5], [6, 13], [9, 12.5]], 1.4);
-  draw([[-9, 6], [-13, 4]], 0.7);
-  draw([[-8, 7], [-11, 7.5]], 0.7);
-  draw([[2, 9], [7, 7.5], [9, 9]], 0.7);
-  draw([[6, 13], [4, 16]], 0.6);
-  draw([[6.5, 13], [7, 16.4]], 0.6);
-}
-
 export function addLandmarks(shapes: Shapes) {
   addSandyJug(shapes);
   addTwelveWest(shapes);
   addKoinCrown(shapes);
   addUnionStation(shapes);
-  addWhiteStag(shapes);
 }

@@ -46,6 +46,9 @@ Every change to the `main` branch is published automatically by
 | The made-up events | `src/events/events.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
 | The script inside the Google Sheet | `sheet/town.gs` |
+| Buses, trains, boats and planes | `src/traffic/Traffic.ts`, and the drawings in `src/traffic/drawVehicle.ts` |
+| The Portland sign, and the order it lights up in | `src/traffic/stagSign.ts` |
+| Weather: the corner, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map | `src/map/IdleCamera.ts` |
 | Buttons and messages | `src/components/` |
 
@@ -61,6 +64,11 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
 3. The "paper" step in `shaders.ts` draws a wobbly pencil line wherever that
    number or the ground color changes, then adds crayon strokes, paper grain and
    the clouds.
+
+People, vehicles and the Portland sign are flat pictures placed on top. They share
+three files in `src/map/`: `View.ts` finds where a spot in town is on the screen,
+`PictureSheet.ts` draws each picture once and keeps it, and `Quads.ts` puts them
+on the map, behind any buildings in the way.
 
 ## Decisions so far
 
@@ -94,8 +102,27 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
   Sellwood, the railroad bridge and the Columbia bridges are best guesses.
 - **Landmarks:** buildings use their real color where OpenStreetMap has one. Big
   Pink, the Portland Building, Wells Fargo Center, KOIN Center and Twelve West
-  have hand-made walls. The Sandy Jug and the stag sign are models. The jug's
-  colors are a guess.
+  have hand-made walls. The Sandy Jug is a model, and its colors are a guess.
+- **The Portland sign** is traced from a photo. Each word gets its green outline in
+  turn, then all the bulbs come on and chase, as [described
+  here](https://pnwphotoblog.com/goodbye-made-in-oregon-sign-2/). The timing is a
+  guess. It's drawn several times larger than life, and the stag's nose is red in
+  December.
+
+## Traffic and weather
+
+- **Weather** comes straight from [Open-Meteo](https://open-meteo.com/) to each
+  visitor's browser, when the page opens and every 15 minutes after.
+- **Buses, MAX and planes** are live for people with an invite. Their feeds can't
+  be read by a web page, so the script in the Google Sheet asks TriMet and
+  [adsb.lol](https://www.adsb.lol/), and everyone's map shares its answer. Live
+  buses and trains have an amber sign saying where they're going.
+- **Everyone else sees made-up ones** following real routes in
+  `src/traffic/routes.json`. Those also take over if a feed stops answering. To
+  refresh the routes, run `node scripts/update-routes.mjs`.
+- **Boats are always made up.** The free ship feeds are closing or need a contact
+  address sent along.
+- **Size:** like people, vehicles are drawn larger than life.
 
 ## Characters and events
 
@@ -131,14 +158,14 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
   person doing it sees it.
 - **Size:** people are drawn many times larger than life, or they'd be specks.
 - **Reduced motion:** for visitors whose device asks for less movement, people
-  stand still and the camera doesn't wander.
+  stand still, the rain hangs still, and the camera doesn't wander.
 
 ## The shared town
 
 Everyone's characters live in a Google Sheet. A small script inside it,
 `sheet/town.gs`, passes them to the website and reads the shared calendar. It
-runs as the Sheet's owner, and is only allowed to use that Sheet and to read
-(never change) calendars.
+runs as the Sheet's owner, and is only allowed to use that Sheet, to read (never
+change) calendars, and to fetch the live traffic.
 
 To set one up:
 
@@ -149,6 +176,10 @@ To set one up:
 4. Run `setUp` and allow what it asks for.
 5. Choose Deploy, New deployment, Web app, and copy its link.
 6. Paste that into the Sheet's Invite link tab. It answers with the link for friends.
+
+7. For live buses and MAX, get a free [TriMet app
+   ID](https://developer.trimet.org/appid/registration/) and paste it into the same
+   tab. Planes don't need one.
 
 The invite link holds the script's address and a secret word, so neither is in
 this public code. Changing the word in the Sheet turns the old link off. After
@@ -162,6 +193,8 @@ available under the Open Database License, including `riverBridges.json`. Tiles 
 [OpenFreeMap](https://openfreemap.org) and
 [OpenMapTiles](https://www.openmaptiles.org/). City limits: Metro Data
 Resource Center, by way of the City of Portland's open data. Trees: City of
-Portland open data (public domain). Lettering: Macondo
+Portland open data (public domain). Weather: [Open-Meteo](https://open-meteo.com/)
+(CC BY 4.0). Live buses and trains: [TriMet](https://developer.trimet.org/). Live
+planes: [adsb.lol](https://www.adsb.lol/) (ODbL). Lettering: Macondo
 Swash Caps by John Vargas Beltrán, and Cinzel Decorative by Natanael Gama for the
 title. Drawn with [MapLibre](https://maplibre.org).
