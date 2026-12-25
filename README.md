@@ -37,9 +37,13 @@ Every change to the `main` branch is published automatically by
 | Starting view, tilt, and how flat the perspective looks | `src/map/camera.ts` |
 | Where the map data comes from | `src/map/sources.ts` |
 | What gets drawn, and in what order | `src/map/layers.ts` |
+| What characters can look like | `src/people/look.ts` and `src/people/drawPerson.ts` |
+| The made-up townspeople | `src/people/crew.ts` |
+| How people walk, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
+| The camera that wanders when nobody touches the map | `src/map/IdleCamera.ts` |
 | Buttons and messages | `src/components/` |
 
-People and events will be added later as their own layers on top of the map.
+Events will be added later.
 
 ## How the drawing works
 
@@ -88,6 +92,19 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
   Pink, the Portland Building, Wells Fargo Center, KOIN Center and Twelve West
   have hand-made walls. The Sandy Jug and the stag sign are models. The jug's
   colors are a guess.
+
+## Characters
+
+- **Nothing is shared yet.** A visitor's character is saved only in their own
+  browser, so friends can't see each other until there's a sign-in and a
+  database. Everyone else in town is made up.
+- **Home stays private.** The spot someone taps is swapped at once for a random
+  one nearby, and the original is never saved.
+- **Walking** follows real streets from the map data. Trips between home and a
+  favorite place go by balloon, partly because bridges aren't walkable yet.
+- **Size:** people are drawn many times larger than life, or they'd be specks.
+- **Reduced motion:** for visitors whose device asks for less movement, people
+  stand still and the camera doesn't wander.
 
 ## Credits
 

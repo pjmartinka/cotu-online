@@ -1,11 +1,27 @@
-import { AttributionControl, Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
+import { AttributionControl, type GeoJSONSource, Map as MapLibreMap, type VectorTileSource, setWorkerUrl } from "maplibre-gl";
+import { Crowd } from "../people/Crowd";
+import { PeopleLayer } from "../people/PeopleLayer";
+import { keepAddress, spotInAddress } from "./address";
 import { FIELD_OF_VIEW, MAX_ZOOM, MIN_ZOOM, PORTLAND_BOUNDS, START } from "./camera";
+import { type LngLat, fromMeters, toMeters } from "./ground";
+import { IdleCamera } from "./IdleCamera";
 import { FIRST_LABEL, cityStyle } from "./layers";
 import { SketchLayer } from "./sketch/SketchLayer";
+import { CITY, PICKING } from "./sources";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-export async function createMap(container: HTMLElement): Promise<MapLibreMap> {
+export type World = {
+  map: MapLibreMap;
+  crowd: Crowd;
+  people: PeopleLayer;
+  camera: IdleCamera;
+  /** Shows a circle on the ground, while someone picks a spot. */
+  showCircle: (center?: LngLat, radius?: number) => void;
+  remove: () => void;
+};
+
+export async function createWorld(container: HTMLElement): Promise<World> {
   setWorkerUrl(`${basePath}/maplibre/maplibre-gl-worker.mjs`);
   // Labels are drawn with the page's font, so it has to arrive first. If it
   // can't load, the map still works with a fallback font.
@@ -20,20 +36,50 @@ export async function createMap(container: HTMLElement): Promise<MapLibreMap> {
     maxBounds: PORTLAND_BOUNDS,
     // Sharper screens get no extra detail beyond this, to keep phones quick.
     pixelRatio: Math.min(window.devicePixelRatio, 2),
-    // Keeps the current spot in the address bar, so a link can point at it.
-    hash: true,
     // The tilt and direction stay fixed so the city always looks like one model.
     dragRotate: false,
     pitchWithRotate: false,
     touchPitch: false,
     attributionControl: false,
   });
-  // A link to a spot sets only where to look. The angle is always ours.
-  map.jumpTo({ bearing: START.bearing, pitch: START.pitch });
   map.setVerticalFieldOfView(FIELD_OF_VIEW);
+  const spot = spotInAddress();
+  if (spot) map.jumpTo(spot);
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   map.addControl(new AttributionControl({ compact: false }), "bottom-right");
-  map.once("style.load", () => map.addLayer(new SketchLayer(basePath), FIRST_LABEL));
-  return map;
+
+  const crowd = new Crowd(() => map.getSource<VectorTileSource>(CITY)?.tiles?.[0]);
+  const sketch = new SketchLayer(basePath);
+  const people = new PeopleLayer(crowd, () => sketch.depth);
+  const camera = new IdleCamera(map, () => crowd.walkers);
+  keepAddress(map, () => !camera.running);
+  map.once("style.load", () => {
+    map.addLayer(sketch, FIRST_LABEL);
+    map.addLayer(people);
+  });
+
+  return {
+    map,
+    crowd,
+    people,
+    camera,
+    showCircle(center, radius = 0) {
+      map.getSource<GeoJSONSource>(PICKING)?.setData({ type: "FeatureCollection", features: center ? [circle(center, radius)] : [] });
+    },
+    remove() {
+      camera.remove();
+      crowd.stop();
+      map.remove();
+    },
+  };
+}
+
+function circle([longitude, latitude]: LngLat, radius: number) {
+  const [x, y] = toMeters(longitude, latitude);
+  const ring = Array.from({ length: 65 }, (_, i) => {
+    const angle = (i / 64) * Math.PI * 2;
+    return fromMeters([x + Math.cos(angle) * radius, y + Math.sin(angle) * radius]);
+  });
+  return { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [ring] } };
 }

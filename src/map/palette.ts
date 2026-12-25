@@ -8,6 +8,8 @@ export const palette = {
   woods: "#b3cf58",
   river: "#a5d6e3",
   ink: "#2b2a35",
+  pick: "#ffd55e",
+  pickEdge: "#a51f49",
   riverInk: "#3d7c91",
 } as const;
 

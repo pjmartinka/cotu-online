@@ -9,6 +9,7 @@ import riverBridges from "./riverBridges.json";
 export const CITY = "city";
 export const BRIDGES = "river-bridges";
 export const PLACES = "places";
+export const PICKING = "picking";
 
 export const sources: Record<string, SourceSpecification> = {
   // Streets, water, parks and buildings (OpenStreetMap data, OpenMapTiles layout).
@@ -23,6 +24,8 @@ export const sources: Record<string, SourceSpecification> = {
   // The 13 big river crossings, taken from the same OpenStreetMap data and kept
   // in this project so they can be drawn apart from ordinary overpasses.
   [BRIDGES]: { type: "geojson", data: riverBridges as FeatureCollection },
-  // Places where the drawing is finished, for their names.
+  // The circle shown while someone picks where they live.
+  [PICKING]: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+  // Names of neighborhoods and particular spots.
   [PLACES]: { type: "geojson", data: placePoints },
 };

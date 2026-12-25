@@ -70,8 +70,11 @@ const spots: Place[] = [
   { name: "Union Station", longitude: -122.67663, latitude: 45.5289, from: 14.8 },
 ];
 
-const toPoints = (places: Place[], kind: "area" | "spot") =>
-  places.map(({ name, longitude, latitude, from }) => ({
+/** Particular spots, for guessing what someone tapped on. */
+export const places = spots;
+
+const toPoints = (list: Place[], kind: "area" | "spot") =>
+  list.map(({ name, longitude, latitude, from }) => ({
     type: "Feature" as const,
     properties: { name, from, kind },
     geometry: { type: "Point" as const, coordinates: [longitude, latitude] },

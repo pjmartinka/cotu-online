@@ -4,7 +4,7 @@ import cityLimits from "./cityLimits.json";
 import { bridgeColors } from "./bridgeColors";
 import { palette } from "./palette";
 import { AREAS_UNTIL } from "./places";
-import { BRIDGES, CITY, PLACES, sources } from "./sources";
+import { BRIDGES, CITY, PICKING, PLACES, sources } from "./sources";
 
 // The inner quotes matter: map labels need them to accept some font names.
 const FONT = ['"Macondo Swash Caps"'];
@@ -139,6 +139,14 @@ const ground: LayerSpecification[] = [
 const halo = { "text-halo-color": palette.paper, "text-halo-width": 1.8, "text-halo-blur": 0.6 };
 
 const labels: LayerSpecification[] = [
+  { id: "picking-fill", type: "fill", source: PICKING, paint: { "fill-color": palette.pick, "fill-opacity": 0.28 } },
+  {
+    id: "picking-edge",
+    type: "line",
+    source: PICKING,
+    layout: { "line-cap": "round" },
+    paint: { "line-color": palette.pickEdge, "line-width": 3, "line-dasharray": [1.5, 2] },
+  },
   {
     id: "street-names",
     type: "symbol",

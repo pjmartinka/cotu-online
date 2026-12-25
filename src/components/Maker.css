@@ -1,0 +1,196 @@
+.maker {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  width: min(860px, calc(100vw - 32px));
+  height: min(600px, calc(100dvh - 32px));
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 28px 22px 30px 20px / 22px 30px 20px 28px;
+  background: var(--paper);
+  box-shadow: 0 10px 0 rgb(43 42 53 / 0.18);
+}
+
+.maker-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  border-right: 3px solid var(--ink);
+  /* Sky over grass, in the map's own colors. */
+  background: linear-gradient(#d3ecf2 0 46%, #cfe06b 46%);
+}
+
+.maker-name {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  font-size: 1.1rem;
+}
+
+.maker input:not([type="range"]) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px 18px 12px 16px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+.maker input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.maker-problem {
+  margin: -6px 0 0;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: #a51f49;
+}
+
+.maker-choices {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+}
+
+.maker-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 14px 16px 0;
+}
+
+.city .maker-tabs button {
+  padding: 0 13px;
+  border-color: transparent;
+  background: none;
+}
+
+.city .maker-tabs button[aria-selected="true"] {
+  border-color: var(--ink);
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.maker-panel {
+  overflow-y: auto;
+  padding: 14px 20px;
+}
+
+.maker-panel fieldset {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.maker-panel legend,
+.maker-slider > span:first-child {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 1.15rem;
+}
+
+.maker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 8px;
+}
+
+.maker-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.city .maker-panel .option {
+  display: grid;
+  place-items: center;
+  padding: 5px 0;
+  border-color: rgb(43 42 53 / 0.22);
+  background: #fff;
+}
+
+.city .maker-panel .swatch {
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.city .maker-panel [aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px var(--gold);
+}
+
+.maker-slider {
+  display: grid;
+  margin: 10px 0 26px;
+}
+
+.maker-range {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.maker-range input {
+  flex: 1;
+  height: 44px;
+  accent-color: #a51f49;
+}
+
+.maker-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 16px 16px;
+}
+
+@media (max-width: 700px) {
+  .maker {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 16px);
+  }
+
+  .maker-stage {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 12px;
+    justify-content: stretch;
+    padding: 10px 14px;
+    border-right: 0;
+    border-bottom: 3px solid var(--ink);
+  }
+
+  .maker-stage canvas {
+    grid-row: 1 / span 3;
+    width: 134px !important;
+    height: 160px !important;
+  }
+
+  .maker-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 10px 10px 0;
+  }
+
+  .maker-panel {
+    padding: 12px 14px;
+  }
+}
+
+.maker-end button:first-child {
+  margin-right: auto;
+}
