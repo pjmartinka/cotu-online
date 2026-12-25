@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EventMarkers, Placed } from "../events/EventMarkers";
+import type { GameSigns } from "../games/GameSigns";
 import { isOn } from "../events/events";
 import { START } from "../map/camera";
 import { inPortland, namedPlace } from "../map/cityEdge";
@@ -61,6 +62,7 @@ export function CityMap() {
   const [wandering, setWandering] = useState(false);
   const [outside, setOutside] = useState(false);
   const markers = useRef<EventMarkers | null>(null);
+  const games = useRef<GameSigns | null>(null);
   const gathered = useRef(false);
   const summonedFor = useRef<string>(undefined);
   const [arrived, setArrived] = useState(false);
@@ -75,13 +77,18 @@ export function CityMap() {
     let cancelled = false;
     async function start() {
       // Loaded here because the map library only works inside a browser.
-      const [{ createWorld }, { EventMarkers }] = await Promise.all([import("../map/createMap"), import("../events/EventMarkers")]);
+      const [{ createWorld }, { EventMarkers }, { GameSigns }] = await Promise.all([
+        import("../map/createMap"),
+        import("../events/EventMarkers"),
+        import("../games/GameSigns"),
+      ]);
       if (cancelled || !container.current) return;
       const made = await createWorld(container.current);
       if (cancelled) return made.remove();
       world.current = made;
       setArrived(true);
       markers.current = new EventMarkers(made.map, (id) => pickEvent.current(id));
+      games.current = new GameSigns(made.map);
       made.camera.onFollow = (walker) => {
         made.people.followed = walker;
         setFollowed(walker?.person);
@@ -110,6 +117,8 @@ export function CityMap() {
       cancelled = true;
       markers.current?.remove();
       markers.current = null;
+      games.current?.remove();
+      games.current = null;
       world.current?.remove();
       world.current = null;
     };
