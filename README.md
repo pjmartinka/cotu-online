@@ -179,7 +179,7 @@ change) calendars, and to fetch the live traffic.
 To set one up:
 
 1. Make a new Google Sheet, then open Extensions, Apps Script.
-2. Paste in `sheet/town.gs`, and put your calendar's name at the top.
+2. Paste in `sheet/town.gs`, and check that the calendar's name at the top is yours.
 3. In Project Settings, turn on "Show appsscript.json", and paste
    `sheet/appsscript.json` over it.
 4. Run `setUp` and allow what it asks for.

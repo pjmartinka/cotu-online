@@ -44,6 +44,23 @@
   overflow: visible;
 }
 
+.logo-splash {
+  transform: scale(8.6);
+  animation: splash 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes splash {
+  to {
+    transform: scale(9.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-splash {
+    animation: none;
+  }
+}
+
 .welcome {
   position: absolute;
   bottom: max(9%, 48px);

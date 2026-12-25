@@ -2,7 +2,7 @@
 // the website. The README says how to set it up.
 
 /** The name of the Google Calendar whose events show on the map. */
-const CALENDAR = "Your calendar's name";
+const CALENDAR = "P Town";
 const SITE = "https://pjmartinka.github.io/cotu-online/";
 
 const PEOPLE = "People";
