@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fromCalendar } from "../events/calendar";
 import { type TownEvent, comingUp } from "../events/events";
+import { loadPlans, savePlans } from "../events/plans";
 import { type Person, crew, withNeighbors } from "../people/crew";
 import { MY_ID, type Me, loadMe, saveMe } from "../people/me";
 import { type Invite, forgetInvite, reloadOnInvite, takeInvite } from "./invite";
-import { type Refusal, type Town, askTown, keepCopy, loadCopy } from "./town";
+import { type Going, type Refusal, type Town, askTown, keepCopy, loadCopy } from "./town";
 
 const CHECK_EVERY = 5 * 60_000;
 
@@ -19,6 +20,8 @@ export function useTown() {
   const [trouble, setTrouble] = useState<Trouble>("ok");
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState(() => new Date());
+  // What I've said about going, by event. In the real town, only until the Sheet has it.
+  const [plans, setPlans] = useState<Record<string, boolean>>({});
   const latest = useRef<Me | undefined>(undefined);
 
   const remember = useCallback((next?: Me) => {
@@ -27,9 +30,9 @@ export function useTown() {
     saveMe(next);
   }, []);
 
-  /** Asks for the latest, and sends my character along if the town hasn't got it yet. */
+  /** Asks for the latest, and sends my plans, and my character if the town hasn't got it yet. */
   const check = useCallback(
-    async (from: Invite) => {
+    async (from: Invite, plan?: Omit<Going, "person">) => {
       const mine = latest.current;
       let saving: Me | undefined;
       if (mine && !(mine.townId && mine.sent)) {
@@ -38,7 +41,7 @@ export function useTown() {
       }
       let answer: Town | Refusal;
       try {
-        answer = await askTown(from, saving && { id: saving.townId!, name: saving.name, look: saving.look, home: saving.home, favorite: saving.favorite });
+        answer = await askTown(from, saving && { id: saving.townId!, name: saving.name, look: saving.look, home: saving.home, favorite: saving.favorite }, plan && latest.current?.townId ? { ...plan, person: latest.current.townId } : undefined);
       } catch (error) {
         console.error(error);
         return setTrouble("unreachable");
@@ -72,6 +75,7 @@ export function useTown() {
     const from = takeInvite();
     setInvite(from);
     if (from) setTown(loadCopy());
+    else setPlans(loadPlans());
     setLoaded(true);
     const clock = window.setInterval(() => setNow(new Date()), 60_000);
     const stopWatching = reloadOnInvite();
@@ -102,15 +106,34 @@ export function useTown() {
   /** "That's me": this device now belongs to someone who's already in town. */
   const claim = useCallback((friend: Person) => remember({ ...friend, id: MY_ID, townId: friend.id, sent: true }), [remember]);
 
+  /** Says whether I'm going to something. Nobody sees it for a made-up event. */
+  const go = useCallback(
+    async (event: string, yes: boolean) => {
+      const next = { ...plans, [event]: yes };
+      setPlans(next);
+      if (!invite) return savePlans(next);
+      await check(invite, { event, yes });
+      // The town's answer holds now. If it didn't get through, that shows too.
+      setPlans(({ [event]: said, ...rest }) => (said === undefined || said === yes ? rest : { ...rest, [event]: said }));
+    },
+    [plans, invite, check],
+  );
+
   const friends = useMemo(() => town?.people.filter(({ id }) => id !== me?.townId) ?? [], [town, me?.townId]);
   const everyone = useMemo(() => {
     const real = me ? [...friends, me] : friends;
     return invite ? withNeighbors(real) : [...crew, ...(me ? [me] : [])];
   }, [invite, friends, me]);
-  const events: TownEvent[] | undefined = useMemo(
-    () => (!invite ? comingUp(now) : town?.events && fromCalendar(town.events, now)),
-    [invite, town, now],
-  );
+  const known = me !== undefined;
+  const myTownId = me?.townId;
+  const events: TownEvent[] | undefined = useMemo(() => {
+    const all = !invite ? comingUp(now) : town?.events && fromCalendar(town.events, town.going, now);
+    return all?.map((event) => {
+      const others = event.there.filter((id) => id !== myTownId);
+      const mine = known && (plans[event.id] ?? others.length < event.there.length);
+      return { ...event, there: mine ? [MY_ID, ...others] : others };
+    });
+  }, [invite, town, now, plans, known, myTownId]);
 
   return {
     /** False until this browser's saved character and invite have been read. */
@@ -125,6 +148,7 @@ export function useTown() {
     everyone,
     /** Missing when the calendar can't be read, or hasn't been yet. */
     events,
+    go,
     waiting: invite !== undefined && !town && trouble === "ok",
     trouble,
     retry: useCallback(() => invite && check(invite), [invite, check]),

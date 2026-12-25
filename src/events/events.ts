@@ -15,8 +15,10 @@ export type TownEvent = {
   end: Date;
   allDay?: boolean;
   note: string;
-  /** Ids of the townspeople who stand around at the spot while it's on. */
+  /** Ids of whoever is going. They stand around at the spot while it's on. */
   there: string[];
+  /** Nobody can say they're going, because the Sheet's script is an old one. */
+  closed?: boolean;
 };
 
 type Sample = Omit<TownEvent, "at" | "away" | "start" | "end"> & {
@@ -28,14 +30,14 @@ type Sample = Omit<TownEvent, "at" | "away" | "start" | "end"> & {
 };
 
 const samples: Sample[] = [
-  { id: "balloon-practice", title: "Balloon practice", place: "Waterfront", at: [-122.6727, 45.516], hours: 3, note: "Hold on tight, bend your knees, and try not to land in the river.", there: ["heather", "mannie", "emery", "lydia"] },
-  { id: "sketch-club", title: "Sketch club", place: "Park Blocks", at: [-122.6832, 45.5152], day: 2, hour: 18, hours: 2, note: "Draw a building you like. Wobbly lines encouraged.", there: ["lydia", "emery", "renee"] },
-  { id: "jug-karaoke", title: "Jug band karaoke", place: "Sandy Jug", at: [-122.58651, 45.54948], day: 4, hour: 20, hours: 3, note: "Bring something to blow into.", there: ["louise", "anna", "leon", "tiuak"] },
-  { id: "kite-night", title: "Night kites", place: "Mount Tabor", at: [-122.5945, 45.5122], day: 5, hour: 19, hours: 2, note: "Glow sticks on the tails. Meet at the top.", there: ["tiuak", "tamera", "heather"] },
+  { id: "balloon-practice", title: "Balloon practice", place: "Waterfront", at: [-122.6727, 45.516], hours: 3, note: "Hold on tight, bend your knees, and try not to land in the river.", there: ["heather", "mannie"] },
+  { id: "sketch-club", title: "Sketch club", place: "Park Blocks", at: [-122.6832, 45.5152], day: 2, hour: 18, hours: 2, note: "Draw a building you like. Wobbly lines encouraged.", there: ["lydia", "emery"] },
+  { id: "jug-karaoke", title: "Jug band karaoke", place: "Sandy Jug", at: [-122.58651, 45.54948], day: 4, hour: 20, hours: 3, note: "Bring something to blow into.", there: ["louise", "anna"] },
+  { id: "kite-night", title: "Night kites", place: "Mount Tabor", at: [-122.5945, 45.5122], day: 5, hour: 19, hours: 2, note: "Glow sticks on the tails. Meet at the top.", there: ["tiuak", "tamera"] },
   { id: "moss-walk", title: "Moss appreciation walk", place: "Washington Park", at: [-122.7075, 45.5185], day: 6, hour: 10, hours: 2, note: "Slow, damp and very green.", there: ["crosbie", "hillalum"] },
-  { id: "duck-regatta", title: "Paper boat regatta", place: "Laurelhurst Park", at: [-122.6259, 45.521], day: 6, hour: 14, hours: 3, note: "Fold a boat, launch it on the pond, cheer loudly. Ducks have right of way.", there: ["anna", "renee", "tamera", "mannie"] },
-  { id: "bridge-hum", title: "Bridge humming", place: "Cathedral Park", at: [-122.7605, 45.5875], day: 1, hour: 17, hours: 1, note: "Stand under the arches and hum one long note together.", there: ["leon", "hillalum", "heather"] },
-  { id: "hot-springs", title: "Hot springs, allegedly", place: "Bagby", at: [-122.1737, 44.9359], day: 0, hour: 9, hours: 9, note: "No cell service. Someone has to drive a Subaru.", there: ["emery", "louise", "crosbie"] },
+  { id: "duck-regatta", title: "Paper boat regatta", place: "Laurelhurst Park", at: [-122.6259, 45.521], day: 6, hour: 14, hours: 3, note: "Fold a boat, launch it on the pond, cheer loudly. Ducks have right of way.", there: ["anna", "renee"] },
+  { id: "bridge-hum", title: "Bridge humming", place: "Cathedral Park", at: [-122.7605, 45.5875], day: 1, hour: 17, hours: 1, note: "Stand under the arches and hum one long note together.", there: ["leon", "hillalum"] },
+  { id: "hot-springs", title: "Hot springs, allegedly", place: "Bagby", at: [-122.1737, 44.9359], day: 0, hour: 9, hours: 9, note: "No cell service. Someone has to drive a Subaru.", there: ["emery", "louise"] },
 ];
 
 /** Every event's next time around, soonest first. */

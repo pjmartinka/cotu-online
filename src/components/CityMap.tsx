@@ -29,6 +29,7 @@ type Stage = "welcome" | "who" | "maker" | "home" | "favorite" | "play";
 type Draft = Partial<Person>;
 
 const WHOLE_CITY = { center: [-122.665, 45.53] as LngLat, zoom: 11.9 };
+const LEAST_GUESTS = 2;
 const FAVORITE_RADIUS = 130;
 const EVENT_ZOOM = 16.7;
 const FOG_ZOOM = 13.6; // For one outside Portland, so the edge of town shows too.
@@ -63,7 +64,7 @@ export function CityMap() {
   const gathered = useRef(false);
   const summonedFor = useRef<string>(undefined);
   const [arrived, setArrived] = useState(false);
-  const { loaded, me, save, claim, invite, friends, everyone, events, waiting, trouble, retry, dismiss } = useTown();
+  const { loaded, me, save, claim, invite, friends, everyone, events, go, waiting, trouble, retry, dismiss } = useTown();
   const invited = invite !== undefined;
   const weather = useWeather();
   const [panel, setPanel] = useState(false);
@@ -160,7 +161,7 @@ export function CityMap() {
   }, [ready, signs, picked]);
 
   // Whoever is at something that's on now stands around there. Opening an event
-  // shows who'd be at it. A real calendar doesn't say, so a few neighbors stand in.
+  // shows who's going. If hardly anyone is, a neighbor or two stands in.
   useEffect(() => {
     const crowd = world.current?.crowd;
     if (!ready || !crowd) return;
@@ -171,12 +172,14 @@ export function CityMap() {
     const guests = new Map<string, Flat>();
     if (picked?.at) {
       const { at, there } = picked;
-      const ids = there.length ? there : crew.slice(0, 6).map(({ id }) => id);
+      const spare = crew.map(({ id }) => id).filter((id) => !there.includes(id));
+      const ids = [...there, ...spare.slice(0, Math.max(0, LEAST_GUESTS - there.length))];
       ids.forEach((id, i) => guests.set(id, placeInRing(at, i, ids.length)));
     }
     crowd.gather(new Map([...spots, ...guests]), !gathered.current);
-    if (picked?.id !== summonedFor.current) crowd.summon(guests);
-    summonedFor.current = picked?.id;
+    const guestList = picked && [picked.id, ...guests.keys()].join();
+    if (guestList !== summonedFor.current) crowd.summon(guests);
+    summonedFor.current = guestList;
     gathered.current = true;
   }, [ready, signs, picked, everyone]);
 
@@ -358,7 +361,13 @@ export function CityMap() {
           picked={picked}
           real={invited}
           waiting={waiting}
+          people={everyone}
           onPick={showEvent}
+          onGo={me ? go : undefined}
+          onNeedCharacter={() => {
+            setPanel(false);
+            setStage(invited ? "who" : "maker");
+          }}
           onClose={() => setPanel(false)}
         />
       )}

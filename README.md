@@ -143,11 +143,14 @@ on the map, behind any buildings in the way.
   time balloons come out.
 - **Things to do** depend on where someone is: boats on the water, bikes on the
   street, picnics on the grass, and guitars or headstands anywhere.
-- **Opening an event** pops the people who are going into place around its sign.
-  A shared calendar doesn't say who's going, so neighbors stand in.
-- **Events are read-only.** The real town shows the next six weeks of a shared
-  Google Calendar. An event gets a sign if it has an address, or names a place
-  listed in `src/events/calendar.ts`. The rest are only in the What's on list.
+- **Going to an event:** open one and tap "I'm going". Opening it also pops whoever
+  is going into place around its sign. If hardly anyone is, a neighbor or two
+  stands in. Real plans are kept on the Sheet's Going tab, and plans for made-up
+  events only in that browser.
+- **Events come from the calendar,** and can only be changed there. The real town
+  shows the next six weeks of a shared Google Calendar. An event gets a sign if it
+  has an address, or names a place listed in `src/events/calendar.ts`. The rest
+  are only in the What's on list.
 - **Events outside Portland** get a sign in the fog, just past the edge of town in
   their direction. See `src/events/faraway.ts`.
 - **Made-up events:** they always have dates coming up, and one is always on now.
@@ -160,8 +163,6 @@ on the map, behind any buildings in the way.
   to pick them up, and let go while moving to throw them. In water they splash,
   then swim to shore or find a boat. They stay around wherever they land. Only the
   person doing it sees it.
-- **Shirts that say something** are too small to read on the map, so a big copy
-  pops up over whoever is tapped, hovered over or followed.
 - **Size:** people are drawn many times larger than life, or they'd be specks.
 - **Reduced motion:** for visitors whose device asks for less movement, people
   stand still, the rain hangs still, and the camera doesn't wander.
@@ -170,7 +171,8 @@ on the map, behind any buildings in the way.
 
 Everyone's characters live in a Google Sheet. A small script inside it,
 `sheet/town.gs`, passes them to the website and reads the shared calendar. The
-lightbulb button adds to its Feature requests tab, for anyone with an invite. It
+lightbulb button adds to its Feature requests tab, and "I'm going" to its Going
+tab, for anyone with an invite. It
 runs as the Sheet's owner, and is only allowed to use that Sheet, to read (never
 change) calendars, and to fetch the live traffic.
 

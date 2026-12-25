@@ -207,9 +207,9 @@ const PRINTS = {
     pen.textAlign = "center";
     pen.lineWidth = 4;
     pen.strokeStyle = INK;
-    pen.strokeText("7", 0, top + 36);
+    pen.strokeText("67", 0, top + 36);
     pen.fillStyle = second;
-    pen.fillText("7", 0, top + 36);
+    pen.fillText("67", 0, top + 36);
   },
   tieDye: (pen: Pen, _: string, __: string, { top }: Area) => {
     pen.lineCap = "butt";
@@ -355,29 +355,14 @@ const SLOGANS = {
   union: ["EMOTIONAL", "LABOR", "LOCAL 503"],
   merge: ["YOU GO.", "NO, YOU", "GO."],
   tour: ["LATE", "CAPITALISM", "WORLD TOUR"],
-  dadRock: ["DIVORCED", "DAD", "ROCK"],
+  zgf: ["ONE", "ZGF"],
   fine: ["I’M NORMAL", "ABOUT", "TRAINS"],
-  house: ["IN THIS HOUSE", "WE BELIEVE", "THE BUS", "IS COMING"],
+  house: ["IN THIS HOUSE", "WE BELIEVE", "LOVE IS", "LOVE"],
 };
 type Slogan = keyof typeof SLOGANS;
 
 /** The color for words on a shirt. If the chosen one would be hard to read, it's black or white. */
 const printColor = (shirt: string, wanted: string) => (Math.abs(brightness(shirt) - brightness(wanted)) > 0.3 ? wanted : brightness(shirt) > 0.5 ? INK : LIGHT);
-
-/** Whether their shirt has something to say. */
-export const hasSlogan = (look: Look) => TOPS[look.top].slogan !== undefined;
-
-/** Their shirt on its own, held up for reading. It's 200 wide and 180 tall, around (0, 0). */
-export function drawShirt(pen: Pen, look: Look) {
-  const { slogan } = TOPS[look.top];
-  if (!slogan) return;
-  const color = COLORS[look.topColor];
-  const right: Spot[] = [[26, -84], [52, -78], [95, -46], [76, -18], [62, -28], [64, 84]];
-  const edge = () => outline(pen, right, flip(right), [[0, -70]]);
-  pen.lineJoin = "round";
-  shape(pen, color, edge, 8);
-  poster(pen, SLOGANS[slogan], -56, -56, 112, 130, printColor(color, COLORS[look.topColor2]));
-}
 
 // How long the sleeves are (0 none, 1 to the wrist), the neckline, and how far
 // below the hip it hangs.

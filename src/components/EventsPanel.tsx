@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { type TownEvent, isOn, whenText } from "../events/events";
+import type { Person } from "../people/crew";
+import { MY_ID } from "../people/me";
+import { PersonPicture } from "./PersonPicture";
 import "./EventsPanel.css";
 
 type Props = {
@@ -11,12 +14,17 @@ type Props = {
   /** Are these from the friends' own calendar, or made up? */
   real: boolean;
   waiting: boolean;
+  /** Everyone in town, for the faces of whoever is going. */
+  people: Person[];
   onPick: (id?: string) => void;
+  /** Missing for a visitor without a character. */
+  onGo?: (id: string, yes: boolean) => void;
+  onNeedCharacter: () => void;
   onClose: () => void;
 };
 
 /** The list of what's coming up, or one event from it. */
-export function EventsPanel({ events, picked, real, waiting, onPick, onClose }: Props) {
+export function EventsPanel({ events, picked, real, waiting, people, onPick, onGo, onNeedCharacter, onClose }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), [picked?.id]);
 
@@ -34,6 +42,7 @@ export function EventsPanel({ events, picked, real, waiting, onPick, onClose }: 
           <p className="event-when">{whenText(picked)}{picked.place && <><br />{picked.place}</>}</p>
           {picked.away && <p className="event-note">{picked.away}</p>}
           {picked.note && <p className="event-note">{withLinks(picked.note)}</p>}
+          <Guests event={picked} people={people} onGo={onGo} onNeedCharacter={onNeedCharacter} />
         </div>
       ) : (
         <ul>
@@ -43,6 +52,7 @@ export function EventsPanel({ events, picked, real, waiting, onPick, onClose }: 
                 <strong>{event.title}</strong>
                 <span>{whenText(event)}</span>
                 {event.place && <span>{event.place}</span>}
+                {event.there.includes(MY_ID) && <span className="event-mine">You’re going</span>}
               </button>
             </li>
           ))}
@@ -62,6 +72,32 @@ export function EventsPanel({ events, picked, real, waiting, onPick, onClose }: 
                   : "Nothing on the shared calendar for the next six weeks."}
       </p>
     </section>
+  );
+}
+
+/** Who's going, and the button to join them. */
+function Guests({ event, people, onGo, onNeedCharacter }: { event: TownEvent } & Pick<Props, "people" | "onGo" | "onNeedCharacter">) {
+  const guests = event.there.map((id) => people.find((person) => person.id === id)).filter((person) => person !== undefined);
+  const mine = event.there.includes(MY_ID);
+  if (event.closed) return <p className="events-source">You can say you’re going once the Sheet’s script is updated.</p>;
+  return (
+    <>
+      {guests.length > 0 && (
+        <div className="event-guests" role="group" aria-label="Going">
+          {guests.map(({ id, name, look }) => (
+            <span key={id}>
+              <PersonPicture look={look} width={52} height={54} crop="head" />
+              {id === MY_ID ? "You" : name}
+            </span>
+          ))}
+        </div>
+      )}
+      {onGo ? (
+        <button type="button" className={mine ? undefined : "gold"} onClick={() => onGo(event.id, !mine)}>{mine ? "Can’t make it after all" : "I’m going"}</button>
+      ) : (
+        <button type="button" onClick={onNeedCharacter}>Make a character to go</button>
+      )}
+    </>
   );
 }
 

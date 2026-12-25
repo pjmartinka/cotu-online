@@ -12,6 +12,9 @@ const REQUESTS = "Feature requests";
 const REQUEST_COLUMNS = ["Sent", "From", "Request"];
 const MOST_REQUESTS = 1000;
 const REQUEST_LENGTH = 500;
+const GOING = "Going";
+const GOING_COLUMNS = ["Event", "When", "Who", "Since", "Event ID", "Person ID"];
+const MOST_GOING = 2000;
 const COLUMNS = ["Name", "Near home", "Favorite place", "Look", "ID", "Last changed"];
 const MOST_PEOPLE = 150;
 const DAYS_AHEAD = 42;
@@ -48,19 +51,24 @@ function setUp() {
     invite.setColumnWidth(1, 220).setColumnWidth(2, 700);
   }
   requestsTab(book);
+  goingTab(book);
   const found = readCalendar(new Date()).length;
   console.log("All set. Found " + found + " upcoming events in " + CALENDAR + ".");
 }
 
-/** Where feature requests go. Made the first time it's needed. */
-function requestsTab(book) {
-  const kept = book.getSheetByName(REQUESTS);
+/** Feature requests, and who's going to what. */
+const requestsTab = (book) => listTab(book, REQUESTS, REQUEST_COLUMNS, [160, 120, 600]);
+const goingTab = (book) => listTab(book, GOING, GOING_COLUMNS, [260, 160, 120, 160, 260, 260]);
+
+/** A tab that's only ever added to by the website. Made the first time it's needed. */
+function listTab(book, name, columns, widths) {
+  const kept = book.getSheetByName(name);
   if (kept) return kept;
-  const tab = book.insertSheet(REQUESTS, book.getNumSheets());
-  tab.getRange(1, 1, tab.getMaxRows(), REQUEST_COLUMNS.length).setNumberFormat("@").setWrap(true);
-  tab.getRange(1, 1, 1, REQUEST_COLUMNS.length).setValues([REQUEST_COLUMNS]).setFontWeight("bold");
+  const tab = book.insertSheet(name, book.getNumSheets());
+  tab.getRange(1, 1, tab.getMaxRows(), columns.length).setNumberFormat("@").setWrap(true);
+  tab.getRange(1, 1, 1, columns.length).setValues([columns]).setFontWeight("bold");
   tab.setFrozenRows(1);
-  tab.setColumnWidth(1, 160).setColumnWidth(2, 120).setColumnWidth(3, 600);
+  widths.forEach((width, i) => tab.setColumnWidth(i + 1, width));
   return tab;
 }
 
@@ -92,7 +100,10 @@ function reply(asked) {
     const problem = savePerson(sheet, asked.save);
     if (problem) return { error: problem };
   }
-  return { people: readPeople(sheet), events: upcomingEvents() };
+  const people = readPeople(sheet);
+  const events = upcomingEvents();
+  if (asked.going) saveGoing(book, asked.going, people, events || []);
+  return { people, events, going: readGoing(book, events || []) };
 }
 
 function readPeople(sheet) {
@@ -146,6 +157,44 @@ function saveRequest(book, asked) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Notes that someone is going to an event, or takes that back. */
+function saveGoing(book, asked, people, events) {
+  const event = events.find(({ id }) => id === asked.event);
+  const person = people.find(({ id }) => id === asked.person);
+  if (!event || !person) return;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const tab = goingTab(book);
+    const known = goingRows(tab).findIndex(([eventId, personId]) => eventId === event.id && personId === person.id);
+    if (asked.yes && known < 0) {
+      // Makes room by letting go of the oldest.
+      if (tab.getLastRow() > MOST_GOING) tab.deleteRows(2, 200);
+      const when = Utilities.formatDate(new Date(event.start), "America/Los_Angeles", event.allDay ? "MMM d yyyy" : "MMM d yyyy, h:mm a");
+      tab
+        .getRange(tab.getLastRow() + 1, 1, 1, GOING_COLUMNS.length)
+        .setNumberFormat("@")
+        .setValues([[plainText(event.title, 200), when, plainText(person.name, NAME_LENGTH), timeNow(), event.id, person.id]]);
+    } else if (!asked.yes && known >= 0) tab.deleteRows(known + 2, 1);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Every event ID and person ID on the Going tab. */
+function goingRows(tab) {
+  const rows = tab.getLastRow() - 1;
+  return rows < 1 ? [] : tab.getRange(2, GOING_COLUMNS.indexOf("Event ID") + 1, rows, 2).getValues().map((pair) => pair.map(String));
+}
+
+/** The same, for events that are still to come. */
+function readGoing(book, events) {
+  const tab = book.getSheetByName(GOING);
+  const ids = new Set(events.map(({ id }) => id));
+  return tab ? goingRows(tab).filter(([eventId]) => ids.has(eventId)) : [];
 }
 
 /** Adds someone, or updates them. Says what's wrong if it can't. */
@@ -218,13 +267,14 @@ function readPlanes({ ac }) {
 /** Upcoming events, or null if the calendar can't be read. */
 function upcomingEvents() {
   const cache = CacheService.getScriptCache();
-  const kept = cache.get("events");
+  // An older script kept "events" answers, without their IDs.
+  const kept = cache.get("dated events");
   if (kept) return JSON.parse(kept);
   try {
     const events = readCalendar(new Date());
     const text = JSON.stringify(events);
     // Google keeps at most 100 KB. Beyond that, the calendar is read each time.
-    if (text.length < 30000) cache.put("events", text, 600);
+    if (text.length < 30000) cache.put("dated events", text, 600);
     return events;
   } catch (error) {
     console.error(error);
@@ -244,13 +294,16 @@ function readCalendar(now) {
       const allDay = event.isAllDayEvent();
       const place = event.getLocation() || "";
       const note = (event.getDescription() || "").slice(0, 1500);
+      const start = (allDay ? event.getAllDayStartDate() : event.getStartTime()).getTime();
       return {
+        // Every date of a repeating event has the same ID, so those get their start added.
+        id: event.getId() + (event.isRecurringEvent() ? " " + start : ""),
         title: event.getTitle(),
         place,
         note,
         at: findAddress(place) || findAddress(streetAddress(note)),
         allDay,
-        start: (allDay ? event.getAllDayStartDate() : event.getStartTime()).getTime(),
+        start,
         end: (allDay ? event.getAllDayEndDate() : event.getEndTime()).getTime(),
       };
     });

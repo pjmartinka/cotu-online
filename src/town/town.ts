@@ -11,6 +11,8 @@ export type Town = {
   people: Person[];
   /** Missing when the calendar couldn't be read. */
   events?: RawEvent[];
+  /** Pairs of an event's ID and the ID of someone going to it. */
+  going: [string, string][];
 };
 
 /** "link" means the invite was replaced. "full" means there's no room for more people. */
@@ -26,11 +28,12 @@ function readPerson(value: unknown): Person | undefined {
 }
 
 function readTown(value: unknown): Town | undefined {
-  const { people, events } = (value ?? {}) as Record<string, unknown>;
+  const { people, events, going } = (value ?? {}) as Record<string, unknown>;
   if (!Array.isArray(people)) return undefined;
   return {
     people: people.map(readPerson).filter((person) => person !== undefined),
     events: Array.isArray(events) ? events.filter(isRawEvent) : undefined,
+    going: Array.isArray(going) ? going.filter((pair) => Array.isArray(pair) && pair.length === 2 && pair.every((id) => typeof id === "string")) : [],
   };
 }
 
@@ -49,9 +52,11 @@ export async function askScript({ script, word }: Invite, question: object): Pro
   return response.json();
 }
 
-/** Fetches the town, first saving someone if asked. Throws if it can't be reached. */
-export async function askTown(invite: Invite, save?: Saving): Promise<Town | Refusal> {
-  const answer = await askScript(invite, { save });
+export type Going = { event: string; person: string; yes: boolean };
+
+/** Fetches the town, first saving someone or their plans if asked. Throws if it can't be reached. */
+export async function askTown(invite: Invite, save?: Saving, going?: Going): Promise<Town | Refusal> {
+  const answer = await askScript(invite, { save, going });
   const { error } = answer as { error?: string };
   if (error === "link" || error === "full") return error;
   const town = readTown(answer);

@@ -103,6 +103,26 @@
   color: #a51f49;
 }
 
+.event-guests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.event-guests span {
+  display: grid;
+  justify-items: center;
+  max-width: 76px;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.events .event-mine {
+  color: #a51f49;
+}
+
 .event-detail .event-when {
   color: #a51f49;
 }

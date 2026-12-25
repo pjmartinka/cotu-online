@@ -6,11 +6,11 @@ import type { TownEvent } from "./events";
 import { onTheMap } from "./faraway";
 
 /** An event as `sheet/town.gs` sends it. */
-export type RawEvent = { title: string; place: string; note: string; at: LngLat | null; allDay: boolean; start: number; end: number };
+export type RawEvent = { /** Missing from an older script. */ id?: string; title: string; place: string; note: string; at: LngLat | null; allDay: boolean; start: number; end: number };
 
 export const isRawEvent = (value: unknown): value is RawEvent => {
-  const { title, place, note, at, start, end } = (value ?? {}) as Record<string, unknown>;
-  return [title, place, note].every((text) => typeof text === "string") && (at === null || isSpot(at)) && Number.isFinite(start) && Number.isFinite(end);
+  const { id, title, place, note, at, start, end } = (value ?? {}) as Record<string, unknown>;
+  return (id === undefined || typeof id === "string") && [title, place, note].every((text) => typeof text === "string") && (at === null || isSpot(at)) && Number.isFinite(start) && Number.isFinite(end);
 };
 
 // Places people name instead of giving an address.
@@ -59,7 +59,7 @@ export function plainNote(note: string): string {
 }
 
 /** Everything that isn't over yet, soonest first. Of a repeating event, only the next one. */
-export function fromCalendar(raw: RawEvent[], now = new Date()): TownEvent[] {
+export function fromCalendar(raw: RawEvent[], going: [string, string][] = [], now = new Date()): TownEvent[] {
   const seen = new Set<string>();
   return raw
     .filter(({ end }) => end > now.getTime())
@@ -68,12 +68,13 @@ export function fromCalendar(raw: RawEvent[], now = new Date()): TownEvent[] {
       const key = `${title}\n${place}`;
       return !seen.has(key) && seen.add(key);
     })
-    .map(({ title, place, note, at, allDay, start, end }) => {
+    .map(({ id, title, place, note, at, allDay, start, end }) => {
       const words = plainNote(note);
       const named = at ? undefined : (knownPlace(place) ?? knownPlace(title) ?? knownPlace(words));
       const spot = at ?? named?.at;
       return {
-        id: `calendar ${title} ${place}`,
+        id: id ?? `calendar ${title} ${place}`,
+        closed: id === undefined,
         title: title || "Something",
         place: place.replace(/, USA$/, "") || named?.name,
         ...(spot && onTheMap(spot)),
@@ -81,7 +82,7 @@ export function fromCalendar(raw: RawEvent[], now = new Date()): TownEvent[] {
         end: new Date(end),
         allDay,
         note: words,
-        there: [],
+        there: going.filter(([event]) => event === id).map(([, person]) => person),
       };
     });
 }
