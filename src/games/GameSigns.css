@@ -1,22 +1,22 @@
-/* Laid out like the event signs, which these sit among. */
-.event-marker.game-sign {
-  text-decoration: none;
+.city .game-sign {
+  box-sizing: border-box;
 }
 
 .game-sign svg {
-  width: 46px;
-  transition: rotate 0.2s;
-}
-
-.game-sign:hover svg {
-  rotate: -12deg;
+  display: block;
+  width: 100%;
+  overflow: visible;
 }
 
 .game-sign .edge {
+  fill: var(--ink);
+  stroke: var(--ink);
   stroke-width: 5;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
+.city:not([data-stage="play"]) .game-sign,
 .city [data-game-signs="false"] .game-sign {
   display: none;
 }

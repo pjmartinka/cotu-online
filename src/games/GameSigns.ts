@@ -1,9 +1,12 @@
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { type LngLat, METER } from "../map/ground";
-import "../events/EventMarkers.css";
 import "./GameSigns.css";
 
-const SHOWN_FROM = 13;
+// They're small finds, sized like things in the city, so they shrink away with
+// the streets. Any further out than this they'd be specks.
+const SHOWN_FROM = 14.5;
+const SIZE = 16; // meters
+const FINGER_ROOM = 8; // pixels around the picture that can be tapped too
 
 type Game = { name: string; about: string; url: string; at: LngLat; /** Meters above the ground. */ up: number; icon: string };
 
@@ -13,8 +16,9 @@ const GAMES: Game[] = [
     name: "Local Hero",
     about: "a game about crossing the Hawthorne Bridge",
     url: "https://pjmartinka.github.io/LocalHero/",
-    at: [-122.66947, 45.51281],
-    up: 30,
+    // Standing on the deck, at the east end.
+    at: [-122.66845, 45.51253],
+    up: 14,
     icon: `<svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-45 24 24)">
       <path class="edge" style="stroke-width: 10" d="M2 24h28"/><ellipse class="edge" cx="36" cy="24" rx="11" ry="7.5"/>
       <path d="M2 24h28" stroke="#1a8888" stroke-width="5" stroke-linecap="round"/>
@@ -25,7 +29,7 @@ const GAMES: Game[] = [
     name: "It Is Tempting",
     about: "a wood shop game",
     url: "https://pjmartinka.github.io/MaximumCoolidge/",
-    // Over the bar Roadside Attraction.
+    // On the bar Roadside Attraction.
     at: [-122.65327, 45.51562],
     up: 8,
     icon: `<svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(9 24 24)">
@@ -40,19 +44,20 @@ const GAMES: Game[] = [
   },
 ];
 
-/** Little signs on the map that open other games. */
+/** Small things hidden on the map that open other games. */
 export class GameSigns {
   private readonly signs: { marker: Marker; up: number }[];
 
   constructor(private readonly map: MapLibreMap) {
     this.signs = GAMES.map(({ name, about, url, at, up, icon }) => {
       const link = document.createElement("a");
-      link.className = "event-marker game-sign";
+      link.className = "game-sign";
       link.href = url;
       // A new tab, so the map is still there afterwards.
       link.target = "_blank";
       link.rel = "noopener";
-      link.innerHTML = `${icon}<span>${name}</span>`;
+      link.innerHTML = icon;
+      link.style.padding = `${FINGER_ROOM}px`;
       // Or the map would think the ground was tapped.
       link.addEventListener("click", (click) => click.stopPropagation());
       const marker = new Marker({ element: link, anchor: "bottom" }).setLngLat(at).addTo(map);
@@ -71,7 +76,11 @@ export class GameSigns {
   private arrange = () => {
     const zoom = this.map.getZoom();
     this.map.getContainer().dataset.gameSigns = `${zoom >= SHOWN_FROM}`;
-    const pixelsUp = METER * 512 * 2 ** zoom * Math.sin((this.map.getPitch() * Math.PI) / 180);
-    for (const { marker, up } of this.signs) marker.setOffset([0, -up * pixelsUp]);
+    const perMeter = METER * 512 * 2 ** zoom;
+    const raised = perMeter * Math.sin((this.map.getPitch() * Math.PI) / 180);
+    for (const { marker, up } of this.signs) {
+      marker.getElement().style.width = `${SIZE * perMeter + FINGER_ROOM * 2}px`;
+      marker.setOffset([0, FINGER_ROOM - up * raised]);
+    }
   };
 }
