@@ -26,6 +26,7 @@ import {
   treeFragment,
   treeVertex,
 } from "./shaders";
+import treeSquareList from "./treeSquares.json";
 import { type Program, compile } from "./compile";
 import type { TileReply, TileRequest } from "./worker";
 
@@ -51,6 +52,8 @@ type Tile = {
   buffers: WebGLBuffer[];
 };
 
+const treeSquares = new Set(treeSquareList);
+
 const keyOf = ({ z, x, y }: TileAddress) => `${z}/${x}/${y}`;
 
 // The square of ground covered by the picture of the city limits.
@@ -65,6 +68,8 @@ export class SketchLayer implements CustomLayerInterface {
   readonly id = "sketch";
   readonly type = "custom" as const;
   readonly renderingMode = "3d" as const;
+
+  constructor(private readonly basePath: string) {}
 
   private map!: MapLibreMap;
   private gl!: WebGL2RenderingContext;
@@ -254,6 +259,9 @@ export class SketchLayer implements CustomLayerInterface {
       gl.uniform2f(this.tree.at("u_viewport"), this.width, this.height);
       gl.uniform3fv(this.tree.at("u_leaf"), ink.leaf);
       gl.uniform3fv(this.tree.at("u_leaf_dark"), ink.leafDark);
+      gl.uniform3fv(this.tree.at("u_fir"), ink.fir);
+      gl.uniform3fv(this.tree.at("u_fir_dark"), ink.firDark);
+      gl.uniform3fv(this.tree.at("u_trunk"), ink.trunk);
       for (const { tile } of pieces) {
         if (tile.treeCount === 0) continue;
         place(this.tree, tile);
@@ -430,7 +438,9 @@ export class SketchLayer implements CustomLayerInterface {
       buffers: [],
     };
     this.tiles.set(key, tile);
-    this.worker.postMessage({ key, url, address } satisfies TileRequest);
+    const square = `${address.x}-${address.y}`;
+    const treesUrl = address.z === LAST_ZOOM && treeSquares.has(square) ? `${this.basePath}/trees/${square}.bin` : undefined;
+    this.worker.postMessage({ key, url, treesUrl, address } satisfies TileRequest);
     return tile;
   }
 

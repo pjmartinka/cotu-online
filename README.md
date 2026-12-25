@@ -66,8 +66,13 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
 - **Camera:** the map library can't draw a true parallel (axonometric) view, but
   narrowing its field of view to 10 degrees comes very close.
 - **Building heights:** many come from OpenStreetMap. Where a height isn't
-  recorded, the building is drawn at 5 meters. Floors, windows, wall colors and
-  street trees are made up.
+  recorded, the building is drawn at 5 meters. Floors, windows and most wall
+  colors are made up.
+- **Trees:** street and park trees are the real ones, about 295,000 of them, from
+  the City of Portland's tree inventories (December 2026). Firs and other
+  conifers are drawn tall and dark. Sizes are worked out from trunk width. Trees
+  in yards and wild woods aren't on the city's list, so those are invented. To
+  refresh the list, run `node scripts/update-trees.mjs`.
 - **Bridges:** the 12 over the Willamette are simple models. Spans and towers
   follow the real ones, but roadways sit lower, because the map's ground is flat
   and the ramps have to reach it. Ramps follow `riverBridges.json`, a copy of 13
@@ -90,6 +95,7 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 available under the Open Database License, including `riverBridges.json`. Tiles by
 [OpenFreeMap](https://openfreemap.org) and
 [OpenMapTiles](https://www.openmaptiles.org/). City limits: Metro Data
-Resource Center, by way of the City of Portland's open data. Lettering: Macondo
+Resource Center, by way of the City of Portland's open data. Trees: City of
+Portland open data (public domain). Lettering: Macondo
 Swash Caps by John Vargas Beltrán, and Cinzel Decorative by Natanael Gama for the
 title. Drawn with [MapLibre](https://maplibre.org).

@@ -238,7 +238,7 @@ void main() {
 export const treeVertex = /* glsl */ `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 a_corner;
-layout(location = 1) in vec4 a_tree; // x, y, size, seed
+layout(location = 1) in vec4 a_tree; // x, y, height, seed (256 or more for conifers)
 uniform mat4 u_matrix;
 uniform vec3 u_tile;
 uniform float u_rise;
@@ -246,19 +246,22 @@ uniform float u_pixels_per_decimeter;
 uniform vec2 u_viewport;
 out vec2 v_corner;
 flat out float v_seed;
+flat out float v_conifer;
 flat out float v_finished;
 flat out float v_face;
 ${finished}
 void main() {
   v_corner = a_corner;
-  v_seed = a_tree.w / 255.0;
+  v_conifer = step(256.0, a_tree.w);
+  v_seed = mod(a_tree.w, 256.0) / 255.0;
   v_finished = finishedAt(u_tile.xy + a_tree.xy * u_tile.z);
   v_face = 1.0 + mod(a_tree.x * 37.0 + a_tree.y * 101.0 + a_tree.w, 65534.0);
   // Trees thin out towards the unfinished parts.
   float there = step(v_seed * 0.85 + 0.1, v_finished) * u_rise;
   float size = a_tree.z * there;
-  gl_Position = u_matrix * vec4(a_tree.xy, size * 0.55, 1.0);
-  gl_Position.xy += a_corner * vec2(0.5, 0.6) * size * u_pixels_per_decimeter * 2.0 / u_viewport * gl_Position.w;
+  // Leafy trees are round and conifers tall and narrow.
+  gl_Position = u_matrix * vec4(a_tree.xy, size * mix(0.5, 0.48, v_conifer), 1.0);
+  gl_Position.xy += a_corner * mix(vec2(0.42, 0.46), vec2(0.2, 0.44), v_conifer) * size * u_pixels_per_decimeter * 2.0 / u_viewport * gl_Position.w;
   if (there < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
@@ -267,23 +270,48 @@ export const treeFragment = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 v_corner;
 flat in float v_seed;
+flat in float v_conifer;
 flat in float v_finished;
 flat in float v_face;
 uniform sampler2D u_noise;
 uniform vec3 u_leaf;
 uniform vec3 u_leaf_dark;
+uniform vec3 u_fir;
+uniform vec3 u_fir_dark;
+uniform vec3 u_trunk;
 layout(location = 0) out vec4 out_color;
 layout(location = 1) out vec4 out_face;
-void main() {
-  float bumps = texture(u_noise, v_corner * 0.012 + v_seed * 7.3).r;
+// A fir: four drooping skirts of branches on a short trunk.
+vec4 fir(float bumps) {
+  float down = 0.5 - v_corner.y * 0.5;
+  float side = abs(v_corner.x);
+  float branches = down * 4.4 - side * side * 0.5 + (bumps - 0.5) * 0.25;
+  float skirt = clamp(floor(branches), 0.0, 3.0);
+  float within = branches - skirt;
+  float reach = (skirt * 0.62 + 0.18 + within * 1.15) / 3.2;
+  if (branches > 4.0) {
+    if (side > 0.13) discard;
+    return vec4(u_trunk, 0.0);
+  }
+  if (side > reach * (0.9 + bumps * 0.2)) discard;
+  float shade = smoothstep(-0.5, 0.7, v_corner.x / max(reach, 0.1));
+  float underside = smoothstep(0.7, 1.0, within) * step(skirt, 2.5);
+  return vec4(mix(u_fir, u_fir_dark, shade * 0.7 + underside * 0.3), underside * 0.45);
+}
+
+vec4 leafy(float bumps) {
   float r = length(v_corner) * (0.86 + bumps * 0.36);
   if (r > 0.92) discard;
   float shade = smoothstep(-0.1, 0.75, v_corner.x * 0.75 - v_corner.y * 0.55);
-  vec3 color = mix(u_leaf, u_leaf_dark, shade * 0.75);
-  color *= 0.93 + 0.14 * fract(v_seed * 17.0);
   // A curl of shadow on the far side.
   float curl = smoothstep(0.1, 0.0, abs(length(v_corner + vec2(0.22, -0.2)) - 0.62)) * step(0.0, v_corner.x - v_corner.y * 0.4);
-  out_color = vec4(color, curl * 0.45);
+  return vec4(mix(u_leaf, u_leaf_dark, shade * 0.75), curl * 0.45);
+}
+
+void main() {
+  float bumps = texture(u_noise, v_corner * 0.012 + v_seed * 7.3).r;
+  out_color = v_conifer > 0.5 ? fir(bumps) : leafy(bumps);
+  out_color.rgb *= 0.93 + 0.14 * fract(v_seed * 17.0);
   float face = floor(v_face + 0.5);
   out_face = vec4(mod(face, 256.0) / 255.0, floor(face / 256.0) / 255.0, v_finished, 1.0);
 }

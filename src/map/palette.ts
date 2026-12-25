@@ -26,6 +26,9 @@ export const ink = {
   wash: rgb("#fbe3a4"),
   leaf: rgb("#a4cc45"),
   leafDark: rgb("#5f9a3c"),
+  fir: rgb("#5f9a62"),
+  firDark: rgb("#2f6650"),
+  trunk: rgb("#8a6a4e"),
   cloud: rgb("#ffffff"),
   cloudShade: rgb("#d3e2ec"),
 };

@@ -12,7 +12,7 @@ export type TileShapes = {
   /** Interleaved building corners, VERTEX_BYTES each. See the layout below. */
   vertices: ArrayBuffer;
   indices: Uint32Array;
-  /** Four numbers per tree: x, y, size in decimeters, random seed. */
+  /** Four numbers per tree: x, y, height in decimeters, random seed. */
   trees: Int16Array;
 };
 
@@ -198,13 +198,55 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
   }
 }
 
-function addTree(trees: number[], x: number, y: number, random: number) {
+// A seed of 256 or more marks a conifer.
+const CONIFER = 256;
+
+function addTree(trees: number[], x: number, y: number, random: number, conifer = false, meters = 0) {
   if (x < 0 || y < 0 || x >= EXTENT || y >= EXTENT) return;
-  trees.push(Math.round(x), Math.round(y), 80 + (random % 55), (random >>> 8) & 255);
+  const height = meters || (conifer ? 18 + (random % 16) : 9 + (random % 6));
+  trees.push(Math.round(x), Math.round(y), height * 10 + (random % 10), ((random >>> 8) & 255) + (conifer ? CONIFER : 0));
+}
+
+/** Remembers where the city's own list has trees, so invented ones keep clear. */
+class RealTrees {
+  private readonly spots = new Set<number>();
+  private static readonly CELL = 28; // About 12 meters.
+
+  constructor(packed: Uint32Array | undefined, trees: number[]) {
+    for (const tree of packed ?? []) {
+      const x = tree >>> 19;
+      const y = (tree >>> 7) & 4095;
+      const meters = (tree >>> 1) & 63;
+      addTree(trees, x, y, hash(x, y), (tree & 1) === 1, meters);
+      this.spots.add(this.cell(x, y));
+    }
+  }
+
+  private cell(x: number, y: number) {
+    return Math.floor(x / RealTrees.CELL) * 1000 + Math.floor(y / RealTrees.CELL);
+  }
+
+  /** Is there a real tree within so many cells of here? */
+  near(x: number, y: number, cells: number) {
+    for (let dx = -cells; dx <= cells; dx++) {
+      for (let dy = -cells; dy <= cells; dy++) {
+        if (this.spots.has(this.cell(x + dx * RealTrees.CELL, y + dy * RealTrees.CELL))) return true;
+      }
+    }
+    return false;
+  }
 }
 
 // Scatters trees evenly over a green area, one per `spacing` square meters.
-function addGrove(feature: VectorTileFeature, spacing: number, unit: number, trees: number[]) {
+function addGrove(
+  feature: VectorTileFeature,
+  spacing: number,
+  unit: number,
+  trees: number[],
+  real: RealTrees,
+  clearance: number,
+  conifers: number,
+) {
   for (const polygon of classifyRings(feature.loadGeometry())) {
     const step = Math.sqrt(spacing) / unit;
     const xs = polygon[0].map((p) => p.x);
@@ -229,17 +271,21 @@ function addGrove(feature: VectorTileFeature, spacing: number, unit: number, tre
           const random = hash(col, row);
           const x = (col + 0.2 + 0.6 * ((random & 1023) / 1023)) * step;
           if (x < crossings[c] || x > crossings[c + 1]) continue;
-          addTree(trees, x, y + (((random >>> 10) & 1023) / 1023 - 0.5) * 0.7 * step, random >>> 4);
+          if (real.near(x, y, clearance)) continue;
+          // Conifers and leafy trees gather in loose stands of their own kind.
+          const stand = (hash(Math.floor(x / 150), Math.floor(y / 150)) % 100) / 100 - 0.5;
+          const conifer = (random >>> 12) % 100 < (conifers + stand * 0.6) * 100;
+          addTree(trees, x, y + (((random >>> 10) & 1023) / 1023 - 0.5) * 0.7 * step, random >>> 4, conifer);
         }
       }
     }
   }
 }
 
-// Plants trees along both sides of a small street.
-function addStreetTrees(feature: VectorTileFeature, unit: number, trees: number[]) {
-  const every = 17 / unit;
-  const aside = 8 / unit;
+// The city lists street and park trees, but not the ones in people's yards.
+// This scatters a few behind the houses, a good share of them tall firs.
+function addYardTrees(feature: VectorTileFeature, unit: number, trees: number[]) {
+  const every = 26 / unit;
   for (const line of feature.loadGeometry()) {
     let carry = every / 2;
     for (let i = 1; i < line.length; i++) {
@@ -252,10 +298,11 @@ function addStreetTrees(feature: VectorTileFeature, unit: number, trees: number[
         const x = a.x + (dx * carry) / length;
         const y = a.y + (dy * carry) / length;
         const random = hash(Math.round(x), Math.round(y));
-        const ox = (-dy / length) * aside;
-        const oy = (dx / length) * aside;
-        if (random % 100 < 55) addTree(trees, x + ox, y + oy, random >>> 3);
-        if ((random >>> 7) % 100 < 55) addTree(trees, x - ox, y - oy, random >>> 5);
+        const side = random & 1 ? 1 : -1;
+        const aside = (side * (26 + ((random >>> 4) % 14))) / unit;
+        if ((random >>> 9) % 100 < 45) {
+          addTree(trees, x - (dy / length) * aside, y + (dx / length) * aside, random >>> 3, (random >>> 16) % 100 < 42);
+        }
       }
       carry -= length;
     }
@@ -291,32 +338,34 @@ function keepDry(tile: VectorTile, trees: number[]): number[] {
   return trees.filter((_, i) => !wet[i >> 2]);
 }
 
-function addTrees(tile: VectorTile, address: TileAddress, trees: number[]) {
+function addTrees(tile: VectorTile, address: TileAddress, trees: number[], listed?: Uint32Array) {
   const unit = metersPerUnit(address.z);
+  const real = new RealTrees(listed, trees);
   const green = tile.layers.landcover;
   for (let i = 0; green && i < green.length; i++) {
     const feature = green.feature(i);
     const { class: kind, subclass } = feature.properties;
     if (feature.type !== 3) continue;
-    if (kind === "wood") addGrove(feature, 190, unit, trees);
-    else if (kind === "grass" && subclass === "park") addGrove(feature, 520, unit, trees);
+    if (kind === "wood") addGrove(feature, 170, unit, trees, real, 0, 0.55);
+    // Lawns only get invented trees where the city hasn't listed any nearby.
+    else if (kind === "grass" && subclass === "park") addGrove(feature, 700, unit, trees, real, 4, 0.4);
   }
   const streets = tile.layers.transportation;
   for (let i = 0; streets && i < streets.length; i++) {
     const feature = streets.feature(i);
     if (feature.type === 2 && feature.properties.class === "minor" && !feature.properties.brunnel) {
-      addStreetTrees(feature, unit, trees);
+      addYardTrees(feature, unit, trees);
     }
   }
 }
 
-export function buildTile(data: ArrayBuffer, address: TileAddress): TileShapes {
+export function buildTile(data: ArrayBuffer, address: TileAddress, listedTrees?: Uint32Array): TileShapes {
   const tile = new VectorTile(new PbfReader(new Uint8Array(data)));
   const out = new Vertices();
   const indices: number[] = [];
   const trees: number[] = [];
   addBuildings(tile, address, out, indices);
   // Seen from further out, trees would only be specks.
-  if (address.z >= 14) addTrees(tile, address, trees);
+  if (address.z >= 14) addTrees(tile, address, trees, listedTrees);
   return { vertices: out.finish(), indices: new Uint32Array(indices), trees: new Int16Array(keepDry(tile, trees)) };
 }

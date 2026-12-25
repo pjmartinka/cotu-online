@@ -14,6 +14,7 @@ export const zones: Zone[] = [
   { longitude: -122.6605, latitude: 45.523, radius: 4300 }, // The middle of town
   { longitude: -122.6275, latitude: 45.514, radius: 3000 }, // Hawthorne to Mount Tabor
   { longitude: -122.6455, latitude: 45.553, radius: 2100 }, // Alberta
+  { longitude: -122.716, latitude: 45.516, radius: 2000 }, // Washington Park
   { longitude: -122.594, latitude: 45.513, radius: 1500 }, // Mount Tabor
   { longitude: -122.5865, latitude: 45.5495, radius: 850 }, // Sandy Jug
   { longitude: -122.757, latitude: 45.588, radius: 1500 }, // St. Johns

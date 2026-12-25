@@ -34,6 +34,6 @@ export async function createMap(container: HTMLElement): Promise<MapLibreMap> {
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   map.addControl(new AttributionControl({ compact: false }), "bottom-right");
-  map.once("style.load", () => map.addLayer(new SketchLayer(), FIRST_LABEL));
+  map.once("style.load", () => map.addLayer(new SketchLayer(basePath), FIRST_LABEL));
   return map;
 }
