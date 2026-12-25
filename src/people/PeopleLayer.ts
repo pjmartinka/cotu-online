@@ -175,8 +175,10 @@ export class PeopleLayer implements CustomLayerInterface {
     // follows, show faintly through buildings so they don't get lost.
     const hides = play?.kind === "held" || (walker.guest && walker.gathering) ? 0 : isMe || walker === this.followed ? 0.65 : 1;
     const act = play ? undefined : walker.act;
-    // Balloons show from far away and in flight, and shrink away up close.
-    const balloon = play && play.kind !== "hop" ? 0 : walker.flying ? 1 : clamp(((act ? 15.6 : 16.9) - view.zoom) / 0.6);
+    // Only for flying across town. It blows up at the start, and shrinks at the end.
+    const { flight } = walker;
+    const flown = flight ? crowd.time - flight.start : 0;
+    const balloon = flight && !play ? clamp(Math.min(flown, flight.length - flown) / 0.5) : 0;
     const picture = (name: string, draw: (pen: Pen) => void) => sheet.get("person", `${i} ${name}`, draw);
 
     if (!swimming && !(act && ACTS[act.name].place === "water")) {
@@ -188,7 +190,7 @@ export class PeopleLayer implements CustomLayerInterface {
 
     if (balloon > 0) {
       const size = BALLOON_SCALE * balloon * (0.75 + 0.25 * clamp((view.zoom - 11) / 3));
-      const handX = x + (act ? -30 : HAND.x) * scale * (left ? -1 : 1);
+      const handX = x + HAND.x * scale * (left ? -1 : 1);
       const handY = y + HAND.y * scale;
       const knotX = handX + Math.sin(time * 1.3 + phase) * 4;
       const knotY = handY - 20 * balloon - Math.abs(Math.sin(time * 1.9 + phase)) * 7;

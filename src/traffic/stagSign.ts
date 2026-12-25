@@ -166,8 +166,8 @@ function drawStag(pen: Pen) {
 
 const ROOF = 21; // Meters.
 const FOOT: Spot = [247, 446]; // Where the drawing stands on the roof.
-// Along the board, from the left of the words to the right: roughly northeast.
-const [EAST, SOUTH] = [Math.sin(0.93), -Math.cos(0.93)];
+// It faces the river, so along the board from left to right is a little east of north.
+const [EAST, SOUTH] = [Math.sin(0.24), -Math.cos(0.24)];
 
 /** The corners of the board on the screen, a spot in the middle of it in town, and how many meters wide it is. */
 export function placeSign(view: View): { corners: Corners; middle: [x: number, y: number, up: number]; wide: number } {

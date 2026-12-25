@@ -2,20 +2,22 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap 
 import { type Cell, PictureSheet } from "../map/PictureSheet";
 import { Quads } from "../map/Quads";
 import { View, byZoom } from "../map/View";
-import type { Pen } from "../people/draw/pen";
+import { INK, type Pen, inside, shape } from "../people/draw/pen";
 import { LENGTHS, MOVING, drawVehicle, onWheels } from "./drawVehicle";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
-import type { Traffic, Vehicle } from "./Traffic";
+import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
-type Picture = "vehicle" | "tag" | "sign";
+type Picture = "vehicle" | "tag" | "card" | "sign";
 
 const CELLS: Record<Picture, Cell> = {
-  vehicle: { left: -88, top: -78, width: 176, height: 134, detail: 1.25, count: 110 },
+  vehicle: { left: -88, top: -78, width: 176, height: 134, detail: 1.25, count: 126 },
   tag: { left: -170, top: -30, width: 340, height: 60, detail: 0.9, count: 40 },
+  card: { left: -230, top: -10, width: 460, height: 130, detail: 1, count: 2 },
   sign: SIGN_CELL,
 };
 
-const HEADINGS = 36;
+const HEADINGS = 48;
+const PART = (Math.PI * 2) / HEADINGS;
 const LOOP = 0.9; // Seconds, for paddles and such.
 // How long a bus is drawn, in screen pixels, at each zoom level.
 const LONG: [number, number][] = [[11, 9], [13, 17], [15, 30], [16, 44], [17, 68], [18, 108], [19, 180]];
@@ -24,6 +26,8 @@ const TAGS_FROM = 16;
 const NEAR_GROUND = 60; // Meters. Anything lower can pass behind buildings.
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+type Placed = { vehicle: Vehicle; x: number; y: number };
 
 /** Draws everything that moves around town by itself, and the lights on the big sign. */
 export class TrafficLayer implements CustomLayerInterface {
@@ -34,6 +38,7 @@ export class TrafficLayer implements CustomLayerInterface {
   private map!: MapLibreMap;
   private quads!: Quads;
   private sheet!: PictureSheet<Picture>;
+  private placed: Placed[] = [];
 
   constructor(
     private readonly traffic: Traffic,
@@ -58,24 +63,39 @@ export class TrafficLayer implements CustomLayerInterface {
     const now = Date.now() / 1000;
     this.traffic.update(long * LENGTHS.max * view.size, now);
     this.addSign(view, now);
-    this.traffic.vehicles
+    this.placed = this.traffic.vehicles
       .map((vehicle) => ({ vehicle, ...view.place(vehicle.x, vehicle.y, vehicle.up) }))
       .filter(({ x, y }) => x > -200 && y > -200 && x < view.width + 200 && y < view.height + 200)
-      .sort((a, b) => a.vehicle.up - b.vehicle.up || a.y - b.y)
-      .forEach(({ vehicle, x, y }) => this.addVehicle(view, vehicle, x, y, long, now));
+      .sort((a, b) => a.vehicle.up - b.vehicle.up || a.y - b.y);
+    const picked = this.placed.filter(({ vehicle }) => vehicle.trip === this.traffic.picked);
+    for (const placed of picked) this.addGlow(view, placed, long);
+    for (const placed of this.placed) this.addVehicle(view, placed, long, now);
+    if (picked[0]) this.addCard(view, picked[0], long);
     this.quads.draw(this.sheet);
   }
 
-  private addVehicle(view: View, { id, model, color, heading, sign, ...at }: Vehicle, x: number, y: number, long: number, now: number) {
+  /** The bus, train or flight drawn at this spot on the screen, or a finger's width from it. */
+  vehicleAt(x: number, y: number): Vehicle | undefined {
+    const long = byZoom(LONG, this.map.getZoom());
+    if (this.map.getZoom() < FROM) return undefined;
+    return this.placed
+      .map(({ vehicle, ...at }) => ({ vehicle, gap: Math.hypot(at.x - x, at.y - y) - long * LENGTHS[vehicle.model] * 0.45 }))
+      .filter(({ vehicle, gap }) => gap < 12 && lineName(vehicle))
+      .sort((a, b) => a.gap - b.gap)[0]?.vehicle;
+  }
+
+  private addVehicle(view: View, { vehicle: { id, trip, model, color, heading, sign, ...at }, x, y }: Placed, long: number, now: number) {
     const { quads, sheet } = this;
     const turn = heading - view.bearing;
-    const nth = ((Math.round((turn / (Math.PI * 2)) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
+    const nth = ((Math.round(turn / PART) % HEADINGS) + HEADINGS) % HEADINGS;
     const frames = MOVING[model] ?? 1;
     const frame = Math.floor((now / LOOP) * frames) % frames;
     const scale = (long * LENGTHS[model]) / 100;
+    // The one someone tapped shows faintly through buildings, so it doesn't get lost.
+    const picked = trip === this.traffic.picked;
     // How far its near end sticks out toward us, or a bridge would hide its own buses. Boats go under bridges.
     const reach = onWheels(model) ? long * LENGTHS[model] * view.size * (0.5 * Math.abs(Math.sin(turn)) + 0.1) : 0;
-    const show = { depth: view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3), hides: at.up > NEAR_GROUND ? 0 : 1 };
+    const show = { depth: view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
     const { vehicle, tag } = CELLS;
     if (model === "plane") {
       // Its shadow, down on the ground.
@@ -85,13 +105,37 @@ export class TrafficLayer implements CustomLayerInterface {
     }
     // Boats bob, and everything else rattles a little.
     const bob = Math.sin(now * (MOVING[model] ? 2 : 9) + at.x) * (MOVING[model] ? 1.6 : 0.6) * scale;
-    const picture = sheet.get("vehicle", `${model} ${color} ${nth} ${frame}`, (pen) => drawVehicle(pen, model, color, (nth / HEADINGS) * Math.PI * 2, frame));
-    const [left, top] = [x + vehicle.left * scale, y + vehicle.top * scale + bob];
-    quads.addBox(view, picture, left, top, left + vehicle.width * scale, top + vehicle.height * scale, show);
-    if (!sign || view.zoom < TAGS_FROM) return;
+    const picture = sheet.get("vehicle", `${model} ${color} ${nth} ${frame}`, (pen) => drawVehicle(pen, model, color, nth * PART, frame));
+    // There's a drawing for every few degrees. In between, the closest one is tipped to match.
+    const lean = (way: number) => Math.atan2(Math.sin(way) * Math.cos(view.pitch), Math.cos(way));
+    const tip = lean(turn) - lean(nth * PART);
+    const [cos, sin] = [Math.cos(tip) * scale, Math.sin(tip) * scale];
+    const right = vehicle.left + vehicle.width;
+    const bottom = vehicle.top + vehicle.height;
+    const corners = [[vehicle.left, vehicle.top], [right, vehicle.top], [right, bottom], [vehicle.left, bottom]].map(([across, down]): [number, number] => [
+      x + across * cos - down * sin,
+      y + bob + across * sin + down * cos,
+    ]);
+    quads.add(view, picture, corners, show);
+    if (!sign || picked || view.zoom < TAGS_FROM) return;
     const size = 0.36;
     const under = y + 26 * scale;
     quads.addBox(view, sheet.get("tag", sign, (pen) => drawTag(pen, sign)), x + tag.left * size, under, x - tag.left * size, under + tag.height * size, { ...show, solid: clamp((view.zoom - TAGS_FROM) * 3) });
+  }
+
+  private addGlow(view: View, { vehicle: { model }, x, y }: Placed, long: number) {
+    const wide = long * LENGTHS[model] * 0.85;
+    this.quads.addBox(view, this.sheet.get("tag", "glow", drawGlow), x - wide, y - wide * 0.5, x + wide, y + wide * 0.5, { depth: -1, solid: 0.8, hides: 0 });
+  }
+
+  /** The line someone tapped, and where a real one says it's going. */
+  private addCard(view: View, { vehicle, x, y }: Placed, long: number) {
+    const { card } = CELLS;
+    const [title, under] = [lineName(vehicle) ?? "", vehicle.sign ?? "Just pretend"];
+    const box = this.sheet.get("card", `${title} ${under}`, (pen) => drawCard(pen, title, under, vehicle.color));
+    const size = 0.5;
+    const top = y + (long * LENGTHS[vehicle.model] * 0.3 + 6);
+    this.quads.addBox(view, box, x + card.left * size, top, x - card.left * size, top + card.height * size, { depth: -1, hides: 0 });
   }
 
   /** The sign is a flat board, so its corners are found in town and then on the screen. */
@@ -112,6 +156,37 @@ function drawShadow(pen: Pen) {
   soft.addColorStop(1, "rgb(43 42 53 / 0)");
   pen.fillStyle = soft;
   pen.fillRect(-1, -1, 2, 2);
+}
+
+function drawGlow(pen: Pen) {
+  pen.scale(165, 28);
+  const soft = pen.createRadialGradient(0, 0, 0.3, 0, 0, 1);
+  soft.addColorStop(0, "rgb(255 213 94 / 0.95)");
+  soft.addColorStop(1, "rgb(255 213 94 / 0)");
+  pen.fillStyle = soft;
+  pen.fillRect(-1, -1, 2, 2);
+}
+
+function drawCard(pen: Pen, title: string, under: string, color: string) {
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  const titleFont = '40px "Macondo Swash Caps", sans-serif';
+  const underFont = '30px "Macondo Swash Caps", sans-serif';
+  pen.font = titleFont;
+  const first = pen.measureText(title).width;
+  pen.font = underFont;
+  const wide = Math.min(440, Math.max(first, pen.measureText(under).width) + 48);
+  shape(pen, "#fcfaf5", () => pen.roundRect(-wide / 2, 0, wide, 106, 22), 5);
+  inside(pen, () => pen.roundRect(-wide / 2, 0, wide, 106, 22), () => {
+    pen.fillStyle = color;
+    pen.fillRect(-wide / 2, 0, wide, 12);
+  });
+  shape(pen, null, () => pen.roundRect(-wide / 2, 0, wide, 106, 22), 5);
+  pen.fillStyle = INK;
+  pen.font = titleFont;
+  pen.fillText(title, 0, 42, wide - 32);
+  pen.font = underFont;
+  pen.fillText(under, 0, 80, wide - 32);
 }
 
 /** What the front of a bus says. */

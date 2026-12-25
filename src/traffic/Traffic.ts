@@ -3,10 +3,15 @@
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { roadHeight } from "../map/sketch/models/bridges";
 import { type Model, onWheels } from "./drawVehicle";
+import lineNames from "./lineNames.json";
 import routes from "./routes.json";
 
 export type Vehicle = {
   id: string;
+  /** The same for both cars of a train. */
+  trip: string;
+  /** The route number, or the flight. */
+  line?: string;
   model: Model;
   color: string;
   /** What its sign says, for real ones. */
@@ -34,7 +39,6 @@ export type Report = {
 };
 
 const LINE_COLORS: Record<string, string> = {
-  Blue: "#2f6fbf", Red: "#cf3a3f", Yellow: "#eebc2c", Green: "#3c9a57", Orange: "#e2752c",
   100: "#2f6fbf", 90: "#cf3a3f", 190: "#eebc2c", 200: "#3c9a57", 290: "#e2752c",
 };
 const STREETCARS = ["193", "194", "195"];
@@ -53,17 +57,36 @@ const TOO_FAR = 1800; // It jumps instead of gliding.
 const lower = (meters: number) => 90 + Math.min(4500, meters) * 0.07;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+/** From 0 to 1, starting and stopping gently. */
+const ease = (t: number) => {
+  const part = Math.min(1, Math.max(0, t));
+  return part * part * (3 - 2 * part);
+};
+
+/** The shortest way round from one heading to another. */
+const turnBetween = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 /** A line along the ground that can be asked for the spot so many meters along. */
 class Path {
   readonly points: Flat[];
   readonly far: number[] = [0];
+  /** The heading of the part before each point. It keeps counting past a full turn, so it never jumps. */
+  private readonly headings: number[] = [0];
+  /** All the headings up to each point added up, meter by meter. */
+  private readonly turned: number[] = [0];
 
   constructor(line: number[][]) {
-    this.points = line.map(([longitude, latitude]) => toMeters(longitude, latitude));
+    this.points = line
+      .map(([longitude, latitude]) => toMeters(longitude, latitude))
+      .filter(([x, y], i, all) => !i || Math.hypot(x - all[i - 1][0], y - all[i - 1][1]) > 0);
     for (let i = 1; i < this.points.length; i++) {
       const [a, b] = [this.points[i - 1], this.points[i]];
-      this.far.push(this.far[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+      const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const before = this.headings[i - 1];
+      const heading = before + turnBetween(before, Math.atan2(b[1] - a[1], b[0] - a[0]));
+      this.far.push(this.far[i - 1] + long);
+      this.headings.push(heading);
+      this.turned.push(this.turned[i - 1] + heading * long);
     }
   }
 
@@ -71,12 +94,22 @@ class Path {
     return this.far[this.far.length - 1];
   }
 
-  at(meters: number): { x: number; y: number; heading: number } {
+  at(meters: number): { x: number; y: number; turned: number } {
     let i = this.far.findIndex((far) => far > meters);
     if (i < 1) i = meters <= 0 ? 1 : this.far.length - 1;
     const [a, b] = [this.points[i - 1], this.points[i]];
     const t = (meters - this.far[i - 1]) / (this.far[i] - this.far[i - 1]);
-    return { x: mix(a[0], b[0], t), y: mix(a[1], b[1], t), heading: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+    return { x: mix(a[0], b[0], t), y: mix(a[1], b[1], t), turned: mix(this.turned[i - 1], this.turned[i], t) };
+  }
+
+  /**
+   * Where something with wheels at both ends would be. They reach this far ahead
+   * and behind, so corners come out round, even where a route doubles back.
+   */
+  ride(meters: number, reach: number) {
+    const [from, to] = [Math.max(0, meters - reach), Math.min(this.length, meters + reach)];
+    const [a, b] = [this.at(from), this.at(to)];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, heading: (b.turned - a.turned) / (to - from) };
   }
 
   /** How far along the closest spot is, and how far away. */
@@ -102,23 +135,24 @@ const river = lines.find(({ kind }) => kind === "boat")!.path;
 /** Meters traveled after so many seconds, with a pause at every stop. */
 function withStops(seconds: number, speed: number) {
   const each = STOP_EVERY / speed + STOP_FOR;
-  const t = Math.min(1, (seconds % each) / (each - STOP_FOR));
-  return (Math.floor(seconds / each) + t * t * (3 - 2 * t)) * STOP_EVERY;
+  return (Math.floor(seconds / each) + ease((seconds % each) / (each - STOP_FOR))) * STOP_EVERY;
 }
 
-/** Out and back along a path, keeping to the right-hand side. */
-function shuttle(path: Path, meters: number, side: number) {
-  const there = meters % (path.length * 2);
-  const back = there > path.length;
-  const { x, y, heading } = path.at(back ? path.length * 2 - there : there);
-  const way = back ? heading + Math.PI : heading;
+/** Out and back along a path, keeping to the right-hand side, with a U-turn at each end. */
+function shuttle(path: Path, meters: number, side: number, reach: number) {
+  const { length } = path;
+  const there = meters % (length * 2);
+  const { x, y, heading } = path.ride(there > length ? length * 2 - there : there, reach);
+  const turned = (past: number) => ease((past + reach) / (reach * 2));
+  const start = there < length ? there : there - length * 2;
+  const way = heading + Math.PI * (start < reach && start > -reach ? 1 + turned(start) : turned(there - length));
   return { x: x - Math.sin(way) * side, y: y + Math.cos(way) * side, heading: way };
 }
 
 const FLEET = { bus: { speed: 11, apart: 2600 }, max: { speed: 15, apart: 4200 }, streetcar: { speed: 9, apart: 2400 } };
 
 /** The made-up ones, always in the same place at the same time for everyone. */
-function pretend(kind: keyof typeof FLEET, seconds: number, carLength: number): Vehicle[] {
+function pretend(kind: keyof typeof FLEET, seconds: number, carLength: number, reach: number): Vehicle[] {
   const { speed, apart } = FLEET[kind];
   return lines.filter((line) => line.kind === kind).flatMap(({ name, path }, route) => {
     const count = Math.max(2, Math.round((path.length * 2) / apart));
@@ -127,9 +161,11 @@ function pretend(kind: keyof typeof FLEET, seconds: number, carLength: number): 
       const id = `${kind} ${name} ${i}`;
       const make = (car: number): Vehicle => ({
         id: `${id} ${car}`,
+        trip: id,
+        line: name,
         model: kind,
         color: kind === "max" ? LINE_COLORS[name] : kind === "bus" ? BUS : STREETCAR,
-        ...shuttle(path, meters - car * carLength + path.length * 2, KEEP_RIGHT),
+        ...shuttle(path, meters - car * carLength + path.length * 2, KEEP_RIGHT, reach),
         up: 0,
       });
       return kind === "max" ? [make(0), make(1)] : [make(0)];
@@ -150,7 +186,7 @@ function boats(seconds: number): Vehicle[] {
     ["sailboat", "#fbfaf5", 2.9, 6300, 74],
     ["sailboat", "#fbfaf5", 2.4, 13800, 56],
   ];
-  return fleet.map(([model, color, speed, start, side], i) => ({ id: `boat ${i}`, model, color, up: 0, ...shuttle(river, start + seconds * speed, side) }));
+  return fleet.map(([model, color, speed, start, side], i) => ({ id: `boat ${i}`, trip: `boat ${i}`, model, color, up: 0, ...shuttle(river, start + seconds * speed, side, 40) }));
 }
 
 const AIRPORT: Flat = toMeters(-122.5975, 45.5887);
@@ -165,6 +201,7 @@ function planes(seconds: number): Vehicle[] {
     const way = Math.PI + 0.2;
     return {
       id: `plane ${i}`,
+      trip: `plane ${i}`,
       model: "plane",
       color: ["#3c78c3", "#2f9c8c", "#cf3a3f"][i],
       x: AIRPORT[0] + Math.cos(way) * far,
@@ -176,15 +213,25 @@ function planes(seconds: number): Vehicle[] {
 }
 
 /** A real one, gliding from where it was drawn to where it was last seen. */
-type Seen = { report: Report; from: Flat; to: Flat; since: number; heading: number; track?: { path: Path; from: number; to: number } };
-
-const turnBetween = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+type Seen = {
+  report: Report;
+  from: Flat;
+  to: Flat;
+  since: number;
+  /** Which way it was drawn before, and which way it points at the end. */
+  was: number;
+  heading: number;
+  track?: { path: Path; from: number; to: number; forward: boolean };
+};
 
 export class Traffic {
   vehicles: Vehicle[] = [];
+  /** The trip someone tapped. */
+  picked?: string;
   private seen = new Map<string, Seen>();
   /** When each kind of real one was last heard from. */
   private heard: Partial<Record<Report["kind"], number>> = {};
+  private reach = 10;
 
   /** Takes in the latest from the live feed. */
   report(reports: Report[], now = Date.now() / 1000) {
@@ -196,27 +243,31 @@ export class Traffic {
       const from: Flat = here && Math.hypot(here.x - to[0], here.y - to[1]) < TOO_FAR ? [here.x, here.y] : to;
       const moved = Math.hypot(to[0] - from[0], to[1] - from[1]);
       const said = report.bearing === undefined ? undefined : ((report.bearing - 90) * Math.PI) / 180;
-      const heading = report.kind !== "plane" && moved > 25 ? Math.atan2(to[1] - from[1], to[0] - from[0]) : (said ?? known?.heading ?? 0);
-      this.seen.set(report.id, { report, from, to, since: now, heading, track: report.kind === "rail" ? alongTrack(from, to) : undefined });
+      const heading = said ?? (moved > 25 ? Math.atan2(to[1] - from[1], to[0] - from[0]) : (known?.heading ?? 0));
+      const track = report.kind === "rail" ? alongTrack(from, to, heading) : undefined;
+      this.seen.set(report.id, { report, from, to, since: now, was: here?.heading ?? heading, heading, track });
     }
   }
 
-  private spot({ report, from, to, since, heading, track }: Seen, now: number, behind = 0) {
+  private spot(seen: Seen, now: number, behind = 0) {
+    const { report, from, to, since, was, heading, track } = seen;
     const age = now - since;
+    // Nothing swings around all at once.
+    const turn = (way: number) => was + turnBetween(was, way) * ease(age / 3);
     if (report.kind === "plane") {
       // Planes keep going the way they were headed, while easing over to that line.
-      const ease = Math.min(1, age / 4);
+      const over = ease(age / 4);
       const far = (report.speed ?? 0) * age;
-      return { x: mix(from[0], to[0], ease) + Math.cos(heading) * far, y: mix(from[1], to[1], ease) + Math.sin(heading) * far, heading };
+      return { x: mix(from[0], to[0], over) + Math.cos(heading) * far, y: mix(from[1], to[1], over) + Math.sin(heading) * far, heading: turn(heading) };
     }
     const t = Math.min(1, age / GLIDE);
     if (track) {
-      const along = mix(track.from, track.to, t);
-      const forward = Math.abs(track.to - track.from) > 5 ? track.to > track.from : Math.abs(turnBetween(track.path.at(along).heading, heading)) < Math.PI / 2;
-      const there = track.path.at(along - (forward ? behind : -behind));
-      return { ...there, heading: forward ? there.heading : there.heading + Math.PI };
+      const there = track.path.ride(mix(track.from, track.to, t) + (track.forward ? -behind : behind), this.reach);
+      return { ...there, heading: track.forward ? there.heading : there.heading + Math.PI };
     }
-    return { x: mix(from[0], to[0], t) - Math.cos(heading) * behind, y: mix(from[1], to[1], t) - Math.sin(heading) * behind, heading };
+    const curve = bend(from, was, to, heading, t);
+    const way = turn(curve.heading ?? heading);
+    return { x: curve.x - Math.cos(way) * behind, y: curve.y - Math.sin(way) * behind, heading: way };
   }
 
   /** Works out where everything is right now. Trains have two cars, drawn this many meters long. */
@@ -224,9 +275,11 @@ export class Traffic {
     const live = (kind: Report["kind"]) => now - (this.heard[kind] ?? 0) < FORGET_AFTER;
     // The timetable starts over every day. Smaller numbers are more exact.
     const seconds = now % 86400;
+    this.reach = Math.min(16, Math.max(8, carLength / 4));
+    const { reach } = this;
     const all: Vehicle[] = [
-      ...(live("bus") ? [] : pretend("bus", seconds, 0)),
-      ...(live("rail") ? [] : [...pretend("max", seconds, carLength), ...pretend("streetcar", seconds, 0)]),
+      ...(live("bus") ? [] : pretend("bus", seconds, 0, reach)),
+      ...(live("rail") ? [] : [...pretend("max", seconds, carLength, reach), ...pretend("streetcar", seconds, 0, reach)]),
       ...(live("plane") ? [] : planes(seconds)),
       ...boats(seconds),
     ];
@@ -239,7 +292,7 @@ export class Traffic {
       const spot = this.spot(seen, now);
       const model = kind === "plane" ? "plane" : kind === "bus" ? "bus" : STREETCARS.includes(name) ? "streetcar" : "max";
       const color = model === "max" ? (LINE_COLORS[name] ?? BUS) : model === "streetcar" ? STREETCAR : BUS;
-      const one = { id, model, color, sign, ...spot, up: kind === "plane" ? lower(high) : 0 } as const;
+      const one = { id, trip: id, line: name, model, color, sign, ...spot, up: kind === "plane" ? lower(high) : 0 } as const;
       all.push(one);
       if (model === "max") all.push({ ...one, ...this.spot(seen, now, carLength), id: `${id} 1`, sign: undefined });
     }
@@ -248,11 +301,40 @@ export class Traffic {
   }
 }
 
+/** Such as "14 Hawthorne/Foster". Nothing for boats, or planes that don't give a flight. */
+export function lineName({ line, model }: Vehicle): string | undefined {
+  if (!line) return undefined;
+  return model === "plane" ? `Flight ${line}` : ((lineNames as Record<string, string>)[line] ?? `Line ${line}`);
+}
+
+/** The street or track a line follows, if it's one of those in routes.json. */
+export const lineRoute = ({ line }: Vehicle) => routes.find(({ kind, name }) => kind !== "boat" && name === line)?.path as LngLat[] | undefined;
+
+/** A curve from one spot to another that leaves and arrives in the right directions, the way a turn at a corner would. */
+function bend(from: Flat, leaving: number, to: Flat, arriving: number, t: number): { x: number; y: number; heading?: number } {
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+  const far = Math.hypot(dx, dy);
+  if (far < 8) return { x: mix(from[0], to[0], t), y: mix(from[1], to[1], t) };
+  // Less pull when that direction makes little sense, or it would loop around.
+  const pull = (way: number): Flat => {
+    const size = Math.max(0, Math.cos(way) * dx + Math.sin(way) * dy);
+    return [Math.cos(way) * size, Math.sin(way) * size];
+  };
+  const [a, b] = [pull(leaving), pull(arriving)];
+  const at = (i: 0 | 1) => from[i] + a[i] * (t - 2 * t * t + t ** 3) + [dx, dy][i] * (3 * t * t - 2 * t ** 3) + b[i] * (t ** 3 - t * t);
+  const speed = (i: 0 | 1) => a[i] * (1 - 4 * t + 3 * t * t) + [dx, dy][i] * 6 * (t - t * t) + b[i] * (3 * t * t - 2 * t);
+  const [sx, sy] = [speed(0), speed(1)];
+  return { x: at(0), y: at(1), heading: Math.hypot(sx, sy) > far * 0.05 ? Math.atan2(sy, sx) : undefined };
+}
+
 /** The stretch of track between two spots, if both are on the same line. */
-function alongTrack(from: Flat, to: Flat) {
+function alongTrack(from: Flat, to: Flat, heading: number) {
   for (const { path } of tracks) {
     const [a, b] = [path.nearest(from), path.nearest(to)];
-    if (a.away < 60 && b.away < 60 && Math.abs(b.along - a.along) < 2000) return { path, from: a.along, to: b.along };
+    if (a.away < 60 && b.away < 60 && Math.abs(b.along - a.along) < 2000) {
+      const forward = Math.abs(b.along - a.along) > 60 ? b.along > a.along : Math.abs(turnBetween(path.ride(b.along, 8).heading, heading)) < Math.PI / 2;
+      return { path, from: a.along, to: b.along, forward };
+    }
   }
   return undefined;
 }

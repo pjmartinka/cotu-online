@@ -24,6 +24,8 @@ export class Hands {
     private readonly map: MapLibreMap,
     private readonly crowd: Crowd,
     private readonly people: PeopleLayer,
+    /** Whether something else here can be tapped. */
+    private readonly tappable: (x: number, y: number) => boolean,
     private readonly onTouch: () => void,
   ) {
     this.area = map.getContainer();
@@ -65,6 +67,11 @@ export class Hands {
     return this.people.personAt(x, y, event.pointerType === "mouse" ? 14 : 24);
   }
 
+  private overOther(event: PointerEvent) {
+    const { x, y } = this.at(event);
+    return this.allowed && event.target instanceof HTMLCanvasElement && this.tappable(x, y);
+  }
+
   private down = (event: PointerEvent) => {
     if (event.button !== 0) return;
     const walker = this.find(event);
@@ -77,7 +84,7 @@ export class Hands {
   private move = (event: PointerEvent) => {
     const touch = this.touches.get(event.pointerId);
     if (!touch) {
-      if (event.pointerType === "mouse" && !event.buttons) this.map.getCanvas().style.cursor = this.find(event) ? "grab" : "";
+      if (event.pointerType === "mouse" && !event.buttons) this.map.getCanvas().style.cursor = this.find(event) ? "grab" : this.overOther(event) ? "pointer" : "";
       return;
     }
     const here = this.at(event);

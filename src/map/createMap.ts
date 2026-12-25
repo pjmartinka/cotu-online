@@ -2,7 +2,7 @@ import { AttributionControl, type GeoJSONSource, Map as MapLibreMap, type Vector
 import { Crowd } from "../people/Crowd";
 import { Hands } from "../people/Hands";
 import { PeopleLayer } from "../people/PeopleLayer";
-import { Traffic } from "../traffic/Traffic";
+import { Traffic, lineRoute } from "../traffic/Traffic";
 import { TrafficLayer } from "../traffic/TrafficLayer";
 import { keepAddress, spotInAddress } from "./address";
 import { FIELD_OF_VIEW, MAX_ZOOM, MIN_ZOOM, PORTLAND_BOUNDS, START } from "./camera";
@@ -10,7 +10,7 @@ import { type LngLat, fromMeters, toMeters } from "./ground";
 import { IdleCamera } from "./IdleCamera";
 import { FIRST_LABEL, cityStyle } from "./layers";
 import { SketchLayer } from "./sketch/SketchLayer";
-import { CITY, PICKING, WEATHER_CREDIT } from "./sources";
+import { CITY, PICKING, ROUTE, WEATHER_CREDIT } from "./sources";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -59,11 +59,23 @@ export async function createWorld(container: HTMLElement): Promise<World> {
   const traffic = new Traffic();
   const people = new PeopleLayer(crowd, () => sketch.depth);
   const camera = new IdleCamera(map, () => crowd.walkers);
-  const hands = new Hands(map, crowd, people, () => camera.stop());
+  const vehicles = new TrafficLayer(traffic, () => sketch.depth);
+  const hands = new Hands(map, crowd, people, (x, y) => Boolean(vehicles.vehicleAt(x, y)), () => camera.stop());
+  // Tapping a bus or train shows its line. Tapping anything else puts that away.
+  map.on("click", ({ point }) => {
+    if (!hands.allowed) return;
+    const tapped = vehicles.vehicleAt(point.x, point.y);
+    traffic.picked = tapped?.trip;
+    const path = tapped && lineRoute(tapped);
+    map.getSource<GeoJSONSource>(ROUTE)?.setData({
+      type: "FeatureCollection",
+      features: path ? [{ type: "Feature", properties: { color: tapped.color }, geometry: { type: "LineString", coordinates: path } }] : [],
+    });
+  });
   keepAddress(map, () => !camera.running);
   map.once("style.load", () => {
     map.addLayer(sketch, FIRST_LABEL);
-    map.addLayer(new TrafficLayer(traffic, () => sketch.depth));
+    map.addLayer(vehicles);
     map.addLayer(people);
   });
 

@@ -119,6 +119,8 @@ on the map, behind any buildings in the way.
 - **Everyone else sees made-up ones** following real routes in
   `src/traffic/routes.json`. Those also take over if a feed stops answering. To
   refresh the routes, run `node scripts/update-routes.mjs`.
+- **Tapping a bus or train** shows its line and route. The names are TriMet's own,
+  in `src/traffic/lineNames.json`.
 - **Boats are always made up.** The free ship feeds are closing or need a contact
   address sent along.
 - **Size:** like people, vehicles are drawn larger than life.
@@ -137,7 +139,8 @@ on the map, behind any buildings in the way.
   Realistic proportions looked creepy.
 - **Roaming:** people walk the real streets from the map data and go wherever they
   like, drifting loosely toward the middle of town. Now and then someone takes a
-  balloon farther off, partly because bridges aren't walkable yet.
+  balloon farther off, partly because bridges aren't walkable yet. That's the only
+  time balloons come out.
 - **Things to do** depend on where someone is: boats on the water, bikes on the
   street, picnics on the grass, and guitars or headstands anywhere.
 - **Opening an event** pops the people who are going into place around its sign.

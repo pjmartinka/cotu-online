@@ -10,6 +10,7 @@ export const CITY = "city";
 export const BRIDGES = "river-bridges";
 export const PLACES = "places";
 export const PICKING = "picking";
+export const ROUTE = "route";
 
 export const WEATHER_CREDIT = 'Weather by <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a>';
 
@@ -28,6 +29,8 @@ export const sources: Record<string, SourceSpecification> = {
   [BRIDGES]: { type: "geojson", data: riverBridges as FeatureCollection },
   // The circle shown while someone picks where they live.
   [PICKING]: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+  // Where the bus or train that someone tapped goes.
+  [ROUTE]: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
   // Names of neighborhoods and particular spots.
   [PLACES]: { type: "geojson", data: placePoints },
 };
