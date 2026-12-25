@@ -1,52 +1,11 @@
-import type {
-  DataDrivenPropertyValueSpecification,
-  ExpressionSpecification,
-  LayerSpecification,
-  StyleSpecification,
-} from "maplibre-gl";
-import { houseColors, palette, towerColors } from "./palette";
-import { AERIAL, BRIDGES, CITY, sources } from "./sources";
-import type { Background } from "./types";
+import type { Polygon } from "geojson";
+import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
+import cityLimits from "./cityLimits.json";
+import { palette } from "./palette";
+import { BRIDGES, CITY, PLACES, sources } from "./sources";
 
-// The inner quotes matter: without them the browser rejects a font name with a
-// digit-led word in it, and every label comes out tiny.
-const FONT = ['"M PLUS Rounded 1c"'];
-
-// Used when the data has no height at all. The map provider already fills in
-// 5 meters for most buildings that OpenStreetMap has no height for.
-const FALLBACK_HEIGHT_METERS = 5;
-const HOUSE_COLORS_START_METERS = 3;
-const HOUSE_MAX_METERS = 12;
-
-const height: ExpressionSpecification = [
-  "coalesce",
-  ["get", "render_height"],
-  FALLBACK_HEIGHT_METERS,
-];
-
-const buildingColor = [
-  "case",
-  ["<", height, HOUSE_MAX_METERS],
-  // The map data groups buildings of equal height together, so height is the
-  // only thing we can vary color by. One color per meter gives a good mix.
-  [
-    "match",
-    ["round", height],
-    ...houseColors.flatMap((color, i) => [i + HOUSE_COLORS_START_METERS, color]),
-    towerColors.mid,
-  ],
-  [
-    "interpolate",
-    ["linear"],
-    height,
-    HOUSE_MAX_METERS,
-    towerColors.mid,
-    60,
-    towerColors.tall,
-    160,
-    towerColors.tallest,
-  ],
-] as unknown as DataDrivenPropertyValueSpecification<string>;
+// The inner quotes matter: map labels need them to accept some font names.
+const FONT = ['"Macondo Swash Caps"'];
 
 // Road widths in pixels at zoom 12, 15 and 18.
 function width(z12: number, z15: number, z18: number): ExpressionSpecification {
@@ -58,29 +17,48 @@ function classIn(...names: string[]): ExpressionSpecification {
 }
 
 const notTunnel: ExpressionSpecification = ["!=", ["get", "brunnel"], "tunnel"];
-
-const highway = classIn("motorway", "trunk");
-const mainRoad = classIn("primary", "secondary", "tertiary");
+const mainRoad = classIn("motorway", "trunk", "primary", "secondary", "tertiary");
 const sideRoad = classIn("minor", "service");
+const inPortland: ExpressionSpecification = ["within", cityLimits as Polygon];
 
-// Ground colors. Hidden when the aerial photo is showing.
+// Locals say "SE Division", not "Southeast Division".
+const name: ExpressionSpecification = ["coalesce", ["get", "name:en"], ["get", "name"], ""];
+const shortName = [
+  "case",
+  ...(["Northeast", "Northwest", "Southeast", "Southwest"] as const).flatMap((word) => [
+    ["==", ["slice", name, 0, word.length + 1], `${word} `],
+    ["concat", word[0] + (word.endsWith("east") ? "E" : "W"), ["slice", name, word.length]],
+  ]),
+  name,
+] as unknown as ExpressionSpecification;
+
+// Flat color for the ground. The sketch layer turns it into pencil and paint.
 const ground: LayerSpecification[] = [
+  { id: "paper", type: "background", paint: { "background-color": palette.paper } },
   {
-    id: "woods",
+    id: "grass",
     type: "fill",
     source: CITY,
     "source-layer": "landcover",
-    filter: classIn("wood", "grass"),
-    paint: { "fill-color": palette.moss, "fill-opacity": 0.6 },
+    filter: classIn("grass"),
+    paint: { "fill-color": palette.grass },
   },
   {
-    id: "parks",
+    id: "reserves",
     type: "fill",
     source: CITY,
     "source-layer": "park",
     // This layer also holds historic districts, which are neighborhoods, not greenery.
     filter: ["!", classIn("historic", "protected_site")],
-    paint: { "fill-color": palette.moss, "fill-opacity": 0.85 },
+    paint: { "fill-color": palette.grass },
+  },
+  {
+    id: "woods",
+    type: "fill",
+    source: CITY,
+    "source-layer": "landcover",
+    filter: classIn("wood"),
+    paint: { "fill-color": palette.woods },
   },
   {
     id: "water",
@@ -97,86 +75,53 @@ const ground: LayerSpecification[] = [
     filter: notTunnel,
     paint: { "line-color": palette.river, "line-width": width(0.5, 1.5, 4) },
   },
-];
-
-const roads: LayerSpecification[] = [
   {
     id: "paths",
     type: "line",
     source: CITY,
     "source-layer": "transportation",
-    minzoom: 15,
+    minzoom: 15.5,
     filter: ["all", classIn("path"), notTunnel],
-    paint: {
-      "line-color": palette.street,
-      "line-width": width(0.3, 0.8, 3),
-      "line-dasharray": [2, 1.5],
-    },
+    paint: { "line-color": palette.street, "line-width": width(0.3, 1, 5) },
   },
   {
     id: "rail",
     type: "line",
     source: CITY,
     "source-layer": "transportation",
-    minzoom: 12,
+    minzoom: 13,
     filter: ["all", classIn("rail", "transit"), notTunnel],
-    paint: { "line-color": palette.rail, "line-width": width(0.5, 1.2, 3) },
+    paint: { "line-color": palette.rail, "line-width": width(0.5, 1.4, 6) },
   },
   {
     id: "side-roads",
     type: "line",
     source: CITY,
     "source-layer": "transportation",
-    minzoom: 12.5,
+    minzoom: 13,
     filter: ["all", sideRoad, notTunnel],
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": palette.street, "line-width": width(0.4, 3, 18) },
-  },
-  {
-    id: "main-road-edges",
-    type: "line",
-    source: CITY,
-    "source-layer": "transportation",
-    filter: ["all", ["any", mainRoad, highway], notTunnel],
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: { "line-color": palette.streetEdge, "line-width": width(2.2, 8, 34) },
+    paint: { "line-color": palette.street, "line-width": width(0.4, 3.4, 26) },
   },
   {
     id: "main-roads",
     type: "line",
     source: CITY,
     "source-layer": "transportation",
-    filter: ["all", ["any", mainRoad, highway], notTunnel],
+    filter: ["all", mainRoad, notTunnel],
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": palette.street, "line-width": width(1.2, 6, 30) },
+    paint: { "line-color": palette.street, "line-width": width(1.4, 7, 40) },
   },
   {
     id: "bridges",
     type: "line",
     source: BRIDGES,
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": palette.rose, "line-width": width(2.4, 7, 32) },
+    paint: { "line-color": palette.rose, "line-width": width(2.6, 7, 34) },
   },
 ];
 
-const buildings: LayerSpecification[] = [
-  {
-    id: "buildings",
-    type: "fill-extrusion",
-    source: CITY,
-    "source-layer": "building",
-    minzoom: 13,
-    filter: ["!=", ["get", "hide_3d"], true],
-    paint: {
-      "fill-extrusion-color": buildingColor,
-      "fill-extrusion-height": height,
-      "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-      "fill-extrusion-vertical-gradient": true,
-    },
-  },
-];
-
-const halo = { "text-halo-color": palette.street, "text-halo-width": 1.6 };
+const halo = { "text-halo-color": palette.paper, "text-halo-width": 1.8, "text-halo-blur": 0.6 };
 
 const labels: LayerSpecification[] = [
   {
@@ -184,12 +129,14 @@ const labels: LayerSpecification[] = [
     type: "symbol",
     source: CITY,
     "source-layer": "transportation_name",
-    minzoom: 15,
+    minzoom: 16,
+    filter: inPortland,
     layout: {
       "symbol-placement": "line",
-      "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+      "symbol-spacing": 420,
+      "text-field": shortName,
       "text-font": FONT,
-      "text-size": 12,
+      "text-size": 14,
     },
     paint: { "text-color": palette.ink, ...halo },
   },
@@ -198,68 +145,58 @@ const labels: LayerSpecification[] = [
     type: "symbol",
     source: CITY,
     "source-layer": "waterway",
-    filter: classIn("river"),
+    // Lettering is never covered by the clouds, so stay inside the city limits.
+    filter: ["all", ["==", ["get", "name"], "Willamette River"], inPortland],
     layout: {
       "symbol-placement": "line",
-      "symbol-spacing": 500,
-      "text-field": ["get", "name"],
+      "symbol-spacing": 600,
+      "text-field": name,
       "text-font": FONT,
-      "text-size": 16,
-      "text-letter-spacing": 0.12,
+      "text-size": 19,
+      "text-letter-spacing": 0.16,
     },
-    paint: { "text-color": palette.street },
+    paint: { "text-color": palette.riverInk },
   },
   {
     id: "neighborhood-names",
     type: "symbol",
     source: CITY,
     "source-layer": "place",
+    minzoom: 12.5,
     maxzoom: 16.5,
-    // The whole map is Portland, so its own name would only be in the way.
-    filter: ["all", classIn("neighbourhood", "suburb", "town", "city"), ["!=", ["get", "name"], "Portland"]],
+    filter: ["all", classIn("neighbourhood", "suburb"), inPortland],
     layout: {
-      "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+      "text-field": name,
       "text-font": FONT,
-      "text-size": ["interpolate", ["linear"], ["zoom"], 11, 13, 15, 17],
+      "text-size": 14,
       "text-max-width": 7,
-      "text-padding": 12,
+      "text-padding": 24,
     },
-    paint: { "text-color": palette.ink, ...halo, "text-halo-width": 2 },
+    paint: { "text-color": "#6f6b70", ...halo },
+  },
+  {
+    id: "place-names",
+    type: "symbol",
+    source: PLACES,
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": FONT,
+      "text-size": ["interpolate", ["linear"], ["zoom"], 11, 15, 13, 21, 16, 30],
+      "text-max-width": 6,
+      "text-line-height": 0.95,
+      "text-padding": 6,
+    },
+    paint: { "text-color": palette.ink, ...halo, "text-halo-width": 2.4 },
   },
 ];
 
-const aerial: LayerSpecification = {
-  id: "aerial-photo",
-  type: "raster",
-  source: AERIAL,
-  layout: { visibility: "none" },
-};
+// The sketch layer goes in just before this one, over the ground and under the
+// lettering. Future layers (people, events) go on the end.
+export const FIRST_LABEL = labels[0].id;
 
-// Drawing order, bottom to top. Future layers (people, events) go on the end.
 export const cityStyle: StyleSpecification = {
   version: 8,
   // No "glyphs" address on purpose: labels then use the site's own web font.
   sources,
-  sky: {
-    "sky-color": palette.sky,
-    "horizon-color": palette.mist,
-    "fog-color": palette.mist,
-  },
-  light: { anchor: "viewport", color: "#ffffff", intensity: 0.32, position: [1.3, 210, 35] },
-  layers: [
-    { id: "ground", type: "background", paint: { "background-color": palette.mist } },
-    ...ground,
-    aerial,
-    ...roads,
-    ...buildings,
-    ...labels,
-  ],
+  layers: [...ground, ...labels],
 };
-
-// Which layers each background shows. Anything not named here is always on.
-export function layerVisibility(background: Background): Record<string, boolean> {
-  const drawn = background === "drawn";
-  const result: Record<string, boolean> = { [aerial.id]: !drawn };
-  for (const layer of [...ground, ...roads]) result[layer.id] = drawn;
-  return result;
-}

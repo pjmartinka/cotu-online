@@ -1,16 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import "@fontsource/m-plus-rounded-1c/latin-400.css";
-import "@fontsource/m-plus-rounded-1c/latin-700.css";
-import "@fontsource/m-plus-rounded-1c/latin-800.css";
+import "@fontsource/macondo-swash-caps/latin-400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "COTU",
-  description: "A little model of Portland to explore.",
+  title: "COTU, Center of the Universe",
+  description: "A hand-drawn Portland to explore.",
 };
 
-export const viewport: Viewport = { themeColor: "#dbe2de" };
+export const viewport: Viewport = { themeColor: "#fcfaf5" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

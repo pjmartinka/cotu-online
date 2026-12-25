@@ -15,8 +15,8 @@ export const FIELD_OF_VIEW = 10;
 export const MIN_ZOOM = 11;
 export const MAX_ZOOM = 19;
 
-// The map can't be dragged beyond the Portland area: [west, south], [east, north].
+// The map can't be dragged beyond the clouds: [west, south], [east, north].
 export const PORTLAND_BOUNDS: LngLatBoundsLike = [
-  [-122.95, 45.38],
-  [-122.38, 45.68],
+  [-122.9, 45.39],
+  [-122.41, 45.695],
 ];

@@ -1,0 +1,539 @@
+import {
+  type CustomLayerInterface,
+  type CustomRenderMethodInput,
+  type Map as MapLibreMap,
+  MercatorCoordinate,
+  type VectorTileSource,
+} from "maplibre-gl";
+import cityLimits from "../cityLimits.json";
+import { places } from "../places";
+import { ink } from "../palette";
+import { CITY } from "../sources";
+import { EXTENT, type TileAddress, VERTEX_BYTES } from "./buildTile";
+import {
+  MAX_PLACES,
+  buildingFragment,
+  buildingVertex,
+  paperFragment,
+  paperVertex,
+  treeFragment,
+  treeVertex,
+} from "./shaders";
+import type { TileReply, TileRequest } from "./worker";
+
+// The map data goes no deeper than zoom 14, and has no buildings before 13.
+const FIRST_ZOOM = 13;
+const LAST_ZOOM = 14;
+const FIRST_TREE_ZOOM = 14.2;
+const TILES_TO_REMEMBER = 28;
+const RISE_MILLISECONDS = 700;
+
+type Bounds = [number, number, number, number];
+const WHOLE_TILE: Bounds = [0, 0, EXTENT, EXTENT];
+
+type Tile = {
+  address: TileAddress;
+  state: "loading" | "ready" | "failed";
+  lastUsed: number;
+  readyAt: number;
+  indexCount: number;
+  treeCount: number;
+  buildings: WebGLVertexArrayObject | null;
+  trees: WebGLVertexArrayObject | null;
+  buffers: WebGLBuffer[];
+};
+
+type Program = { program: WebGLProgram; at: (name: string) => WebGLUniformLocation | null };
+
+const keyOf = ({ z, x, y }: TileAddress) => `${z}/${x}/${y}`;
+
+// Positions are measured from here, not from the edge of the world map, because
+// graphics cards only keep about seven digits.
+const ORIGIN = MercatorCoordinate.fromLngLat([-122.6712, 45.5202]);
+const METER = ORIGIN.meterInMercatorCoordinateUnits();
+
+// The square of ground covered by the picture of the city limits.
+const CITY_BOX = (() => {
+  const northwest = MercatorCoordinate.fromLngLat([-122.93, 45.71]);
+  const east = MercatorCoordinate.fromLngLat([-122.38, 45.71]);
+  return { left: northwest.x, top: northwest.y, size: east.x - northwest.x };
+})();
+
+/** Draws buildings and trees, and turns the whole map into a pencil sketch. */
+export class SketchLayer implements CustomLayerInterface {
+  readonly id = "sketch";
+  readonly type = "custom" as const;
+  readonly renderingMode = "3d" as const;
+
+  private map!: MapLibreMap;
+  private gl!: WebGL2RenderingContext;
+  private worker!: Worker;
+  private tiles = new Map<string, Tile>();
+  private building!: Program;
+  private tree!: Program;
+  private paper!: Program;
+  private noise!: WebGLTexture;
+  private city!: WebGLTexture;
+  private corners!: WebGLBuffer;
+  private emptyVao!: WebGLVertexArrayObject;
+  private framebuffer!: WebGLFramebuffer;
+  private depth!: WebGLRenderbuffer;
+  private mapPicture!: WebGLTexture;
+  private colorPicture!: WebGLTexture;
+  private facePicture!: WebGLTexture;
+  private width = 0;
+  private height = 0;
+  private calm = false;
+
+  onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
+    this.map = map;
+    this.gl = gl as WebGL2RenderingContext;
+    this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.building = this.compile(buildingVertex, buildingFragment);
+    this.tree = this.compile(treeVertex, treeFragment);
+    this.paper = this.compile(paperVertex, paperFragment);
+    this.noise = this.makeNoise();
+    this.city = this.makeCityShape();
+    this.setUpPictures();
+
+    this.corners = this.gl.createBuffer()!;
+    this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.corners);
+    this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), this.gl.STATIC_DRAW);
+    this.emptyVao = this.gl.createVertexArray()!;
+
+    this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    this.worker.onmessage = (event: MessageEvent<TileReply>) => this.receive(event.data);
+  }
+
+  onRemove() {
+    const { gl } = this;
+    this.worker.terminate();
+    for (const tile of this.tiles.values()) this.forget(tile);
+    this.tiles.clear();
+    for (const { program } of [this.building, this.tree, this.paper]) gl.deleteProgram(program);
+    for (const texture of [this.noise, this.city, this.mapPicture, this.colorPicture, this.facePicture]) gl.deleteTexture(texture);
+    gl.deleteRenderbuffer(this.depth);
+    gl.deleteFramebuffer(this.framebuffer);
+    gl.deleteBuffer(this.corners);
+    gl.deleteVertexArray(this.emptyVao);
+  }
+
+  render(_: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
+    const { gl } = this;
+    const matrix = args.defaultProjectionData.mainMatrix as ArrayLike<number>;
+    const zoom = this.map.getZoom();
+    this.fitPictures(gl.drawingBufferWidth, gl.drawingBufferHeight);
+
+    // Keep what the map has drawn so far: ground, water, streets, bridges.
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.mapPicture);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, this.width, this.height);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.noise);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
+    gl.viewport(0, 0, this.width, this.height);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthRange(0, 1);
+    gl.colorMask(true, true, true, true);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clearDepth(1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (zoom >= FIRST_ZOOM) this.drawTiles(matrix, zoom);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.width, this.height);
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    this.drawPaper(matrix, zoom);
+    gl.bindVertexArray(null);
+  }
+
+  private drawTiles(matrix: ArrayLike<number>, zoom: number) {
+    const { gl } = this;
+    const now = performance.now();
+    const pieces = this.choosePieces(now);
+    const ratio = this.width / this.map.getContainer().clientWidth;
+    const pixelsPerMeter = METER * 512 * 2 ** zoom * ratio;
+    const bearing = (this.map.getBearing() * Math.PI) / 180;
+    let rising = false;
+
+    const place = (program: Program, tile: Tile) => {
+      const { z, x, y } = tile.address;
+      const size = 1 / 2 ** z / EXTENT;
+      const left = x / 2 ** z;
+      const top = y / 2 ** z;
+      const age = this.calm ? 1 : Math.min(1, (now - tile.readyAt) / RISE_MILLISECONDS);
+      if (age < 1) rising = true;
+      gl.uniformMatrix4fv(program.at("u_matrix"), false, moveAndScale(matrix, left, top, size, METER / 10));
+      gl.uniform3f(program.at("u_tile"), left - ORIGIN.x, top - ORIGIN.y, size);
+      gl.uniform1f(program.at("u_rise"), 1 - (1 - age) ** 3);
+    };
+
+    gl.useProgram(this.building.program);
+    this.setPlaces(this.building);
+    gl.uniform2f(this.building.at("u_screen_right"), Math.cos(bearing), Math.sin(bearing));
+    gl.uniform3fv(this.building.at("u_white"), ink.white);
+    gl.uniform3fv(this.building.at("u_shade"), ink.shade);
+    gl.uniform3fv(this.building.at("u_glass"), ink.glass);
+    gl.uniform3fv(this.building.at("u_ochre"), ink.ochre);
+    gl.uniform3fv(this.building.at("u_blush"), ink.blush);
+    for (const { tile, bounds } of pieces) {
+      place(this.building, tile);
+      gl.uniform4fv(this.building.at("u_bounds"), bounds);
+      gl.bindVertexArray(tile.buildings);
+      gl.drawElements(gl.TRIANGLES, tile.indexCount, gl.UNSIGNED_INT, 0);
+    }
+
+    if (zoom >= FIRST_TREE_ZOOM) {
+      gl.useProgram(this.tree.program);
+      this.setPlaces(this.tree);
+      gl.uniform1f(this.tree.at("u_pixels_per_decimeter"), pixelsPerMeter / 10);
+      gl.uniform2f(this.tree.at("u_viewport"), this.width, this.height);
+      gl.uniform3fv(this.tree.at("u_leaf"), ink.leaf);
+      gl.uniform3fv(this.tree.at("u_leaf_dark"), ink.leafDark);
+      for (const { tile } of pieces) {
+        if (tile.treeCount === 0) continue;
+        place(this.tree, tile);
+        gl.bindVertexArray(tile.trees);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tile.treeCount);
+      }
+    }
+    if (rising) this.map.triggerRepaint();
+  }
+
+  private drawPaper(matrix: ArrayLike<number>, zoom: number) {
+    const { gl, paper } = this;
+    const whole = Math.floor(zoom);
+    const ratio = this.width / this.map.getContainer().clientWidth;
+    gl.useProgram(paper.program);
+    this.setPlaces(paper);
+    for (const [unit, name, texture] of [
+      [1, "u_map", this.mapPicture],
+      [2, "u_color", this.colorPicture],
+      [3, "u_face", this.facePicture],
+      [4, "u_city", this.city],
+    ] as const) {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.uniform1i(paper.at(name), unit);
+    }
+    gl.uniformMatrix3fv(paper.at("u_screen_to_ground"), false, screenToGround(matrix));
+    gl.uniform2f(paper.at("u_pixel"), 1 / this.width, 1 / this.height);
+    gl.uniform1f(paper.at("u_ratio"), ratio);
+    gl.uniform1f(paper.at("u_ground_scale"), 512 * 2 ** whole);
+    gl.uniform1f(paper.at("u_zoom_step"), zoom - whole);
+    gl.uniform1f(paper.at("u_near"), Math.min(1, Math.max(0, (zoom - 13) / 2.5)));
+    gl.uniform3fv(paper.at("u_paper"), ink.paper);
+    gl.uniform3fv(paper.at("u_ink"), ink.ink);
+    gl.uniform3fv(paper.at("u_pencil"), ink.pencil);
+    gl.uniform3fv(paper.at("u_wash"), ink.wash);
+    gl.uniform3fv(paper.at("u_cloud"), ink.cloud);
+    gl.uniform3fv(paper.at("u_cloud_shade"), ink.cloudShade);
+    gl.uniform1f(paper.at("u_meter"), METER);
+    gl.uniform4f(paper.at("u_city_bounds"), CITY_BOX.left - ORIGIN.x, CITY_BOX.top - ORIGIN.y, CITY_BOX.size, CITY_BOX.size);
+    gl.bindVertexArray(this.emptyVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  private setPlaces(program: Program) {
+    const { gl } = this;
+    const shown = places.slice(0, MAX_PLACES);
+    const data = new Float32Array(MAX_PLACES * 3);
+    shown.forEach((p, i) => {
+      const at = MercatorCoordinate.fromLngLat([p.longitude, p.latitude]);
+      data.set([at.x - ORIGIN.x, at.y - ORIGIN.y, p.radius * METER], i * 3);
+    });
+    gl.uniform3fv(program.at("u_places"), data);
+    gl.uniform1i(program.at("u_place_count"), shown.length);
+    gl.uniform1i(program.at("u_noise"), 0);
+  }
+
+  // Which tiles to draw. While one is still loading, a coarser or finer one
+  // that's already here stands in for it.
+  private choosePieces(now: number): { tile: Tile; bounds: Bounds }[] {
+    const wanted = this.map.coveringTiles({ tileSize: 512, minzoom: FIRST_ZOOM, maxzoom: LAST_ZOOM, roundZoom: false });
+    const pieces: { tile: Tile; bounds: Bounds }[] = [];
+    const use = (tile: Tile, bounds: Bounds) => {
+      tile.lastUsed = now;
+      pieces.push({ tile, bounds });
+    };
+    for (const { canonical } of wanted) {
+      const address = { z: canonical.z, x: canonical.x, y: canonical.y };
+      const tile = this.request(address, now);
+      if (tile?.state === "ready") {
+        use(tile, WHOLE_TILE);
+        continue;
+      }
+      const parent = this.tiles.get(keyOf({ z: address.z - 1, x: address.x >> 1, y: address.y >> 1 }));
+      if (parent?.state === "ready") {
+        const half = EXTENT / 2;
+        const x = (address.x & 1) * half;
+        const y = (address.y & 1) * half;
+        use(parent, [x, y, x + half, y + half]);
+        continue;
+      }
+      for (let i = 0; i < 4; i++) {
+        const child = this.tiles.get(keyOf({ z: address.z + 1, x: address.x * 2 + (i & 1), y: address.y * 2 + (i >> 1) }));
+        if (child?.state === "ready") use(child, WHOLE_TILE);
+      }
+    }
+    this.tidy();
+    return pieces;
+  }
+
+  private request(address: TileAddress, now: number): Tile | undefined {
+    const key = keyOf(address);
+    const known = this.tiles.get(key);
+    if (known) {
+      known.lastUsed = now;
+      return known;
+    }
+    const template = this.map.getSource<VectorTileSource>(CITY)?.tiles?.[0];
+    if (!template) return undefined;
+    const url = template.replace("{z}", `${address.z}`).replace("{x}", `${address.x}`).replace("{y}", `${address.y}`);
+    const tile: Tile = {
+      address,
+      state: "loading",
+      lastUsed: now,
+      readyAt: 0,
+      indexCount: 0,
+      treeCount: 0,
+      buildings: null,
+      trees: null,
+      buffers: [],
+    };
+    this.tiles.set(key, tile);
+    this.worker.postMessage({ key, url, address } satisfies TileRequest);
+    return tile;
+  }
+
+  private receive({ key, shapes }: TileReply) {
+    const tile = this.tiles.get(key);
+    if (!tile) return;
+    if (!shapes) {
+      // Leave a gap for now, and ask again if it's still in view in a while.
+      tile.state = "failed";
+      setTimeout(() => {
+        if (this.tiles.get(key) === tile) this.tiles.delete(key);
+      }, 5000);
+      return;
+    }
+    const { gl } = this;
+    const fill = (target: number, data: AllowSharedBufferSource) => {
+      const buffer = gl.createBuffer()!;
+      tile.buffers.push(buffer);
+      gl.bindBuffer(target, buffer);
+      gl.bufferData(target, data, gl.STATIC_DRAW);
+    };
+
+    tile.buildings = gl.createVertexArray();
+    gl.bindVertexArray(tile.buildings);
+    fill(gl.ARRAY_BUFFER, shapes.vertices);
+    gl.vertexAttribPointer(0, 2, gl.SHORT, false, VERTEX_BYTES, 0);
+    gl.vertexAttribPointer(1, 4, gl.UNSIGNED_SHORT, false, VERTEX_BYTES, 4);
+    gl.vertexAttribPointer(2, 2, gl.BYTE, false, VERTEX_BYTES, 12);
+    gl.vertexAttribPointer(3, 2, gl.UNSIGNED_BYTE, false, VERTEX_BYTES, 14);
+    for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
+    fill(gl.ELEMENT_ARRAY_BUFFER, shapes.indices);
+    tile.indexCount = shapes.indices.length;
+
+    tile.trees = gl.createVertexArray();
+    gl.bindVertexArray(tile.trees);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.corners);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    fill(gl.ARRAY_BUFFER, shapes.trees);
+    gl.vertexAttribPointer(1, 4, gl.SHORT, false, 8, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribDivisor(1, 1);
+    tile.treeCount = shapes.trees.length / 4;
+
+    // Handing the map back exactly as it expects it.
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    tile.state = "ready";
+    tile.readyAt = performance.now();
+    this.map.triggerRepaint();
+  }
+
+  private tidy() {
+    if (this.tiles.size <= TILES_TO_REMEMBER) return;
+    const oldest = [...this.tiles].sort((a, b) => a[1].lastUsed - b[1].lastUsed);
+    for (const [key, tile] of oldest.slice(0, this.tiles.size - TILES_TO_REMEMBER)) {
+      this.forget(tile);
+      this.tiles.delete(key);
+    }
+  }
+
+  private forget(tile: Tile) {
+    this.gl.deleteVertexArray(tile.buildings);
+    this.gl.deleteVertexArray(tile.trees);
+    for (const buffer of tile.buffers) this.gl.deleteBuffer(buffer);
+  }
+
+  private setUpPictures() {
+    const { gl } = this;
+    const picture = () => {
+      const texture = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return texture;
+    };
+    const smooth = (filter: number) => {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    };
+    gl.activeTexture(gl.TEXTURE0);
+    this.mapPicture = picture();
+    smooth(gl.LINEAR);
+    this.colorPicture = picture();
+    smooth(gl.LINEAR);
+    // Face numbers must never be blended with their neighbors.
+    this.facePicture = picture();
+    smooth(gl.NEAREST);
+    this.depth = gl.createRenderbuffer()!;
+    this.framebuffer = gl.createFramebuffer()!;
+  }
+
+  private fitPictures(width: number, height: number) {
+    if (width === this.width && height === this.height) return;
+    this.width = width;
+    this.height = height;
+    const { gl } = this;
+    gl.activeTexture(gl.TEXTURE0);
+    for (const texture of [this.mapPicture, this.colorPicture, this.facePicture]) {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    }
+    gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
+    const before = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.colorPicture, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.facePicture, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depth);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, before);
+  }
+
+  // A square of random dots, always the same ones, that repeats without a seam.
+  private makeNoise() {
+    const { gl } = this;
+    const size = 256;
+    const data = new Uint8Array(size * size * 4);
+    let state = 20261225;
+    for (let i = 0; i < data.length; i++) {
+      state = Math.imul(state ^ (state >>> 15), 0x2c1b3c6d) + 0x9e3779b9;
+      data[i] = (state >>> 11) & 255;
+    }
+    const texture = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return texture;
+  }
+
+  // A small blurred picture of Portland's shape, used to place the clouds.
+  private makeCityShape() {
+    const { gl } = this;
+    const size = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const pen = canvas.getContext("2d", { willReadFrequently: true })!;
+    pen.fillStyle = "#fff";
+    pen.beginPath();
+    for (const [longitude, latitude] of cityLimits.coordinates[0]) {
+      const at = MercatorCoordinate.fromLngLat([longitude, latitude]);
+      pen.lineTo(((at.x - CITY_BOX.left) / CITY_BOX.size) * size, ((at.y - CITY_BOX.top) / CITY_BOX.size) * size);
+    }
+    pen.fill();
+    const pixels = pen.getImageData(0, 0, size, size).data;
+    let shape = Float32Array.from({ length: size * size }, (_, i) => pixels[i * 4 + 3]);
+    // Averaging each spot with its neighbors, a few times over, softens the edge.
+    const reach = 3;
+    for (const step of [1, size, 1, size, 1, size]) {
+      shape = shape.map((_, i) => {
+        let sum = 0;
+        for (let k = -reach; k <= reach; k++) sum += shape[i + k * step] ?? 0;
+        return sum / (reach * 2 + 1);
+      });
+    }
+    const texture = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, size, size, 0, gl.RED, gl.UNSIGNED_BYTE, Uint8Array.from(shape));
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return texture;
+  }
+
+  private compile(vertex: string, fragment: string): Program {
+    const { gl } = this;
+    const program = gl.createProgram()!;
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, vertex],
+      [gl.FRAGMENT_SHADER, fragment],
+    ] as const) {
+      const shader = gl.createShader(type)!;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        throw new Error(`The drawing code didn't compile: ${gl.getShaderInfoLog(shader)}`);
+      }
+      gl.attachShader(program, shader);
+      gl.deleteShader(shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Error(`The drawing code didn't link: ${gl.getProgramInfoLog(program)}`);
+    }
+    const found = new Map<string, WebGLUniformLocation | null>();
+    const at = (name: string) => {
+      if (!found.has(name)) found.set(name, gl.getUniformLocation(program, name));
+      return found.get(name)!;
+    };
+    return { program, at };
+  }
+}
+
+// The map's matrix, moved to (x, y) and scaled. Worked out here in full
+// precision before the graphics card rounds it.
+function moveAndScale(m: ArrayLike<number>, x: number, y: number, size: number, up: number) {
+  const out = new Float32Array(16);
+  for (let i = 0; i < 4; i++) {
+    out[i] = m[i] * size;
+    out[4 + i] = m[4 + i] * size;
+    out[8 + i] = m[8 + i] * up;
+    out[12 + i] = m[i] * x + m[4 + i] * y + m[12 + i];
+  }
+  return out;
+}
+
+// From a spot on the screen back to a spot on flat ground.
+function screenToGround(m: ArrayLike<number>) {
+  const [a, b, c] = [m[0], m[1], m[3]];
+  const [d, e, f] = [m[4], m[5], m[7]];
+  const g = m[0] * ORIGIN.x + m[4] * ORIGIN.y + m[12];
+  const h = m[1] * ORIGIN.x + m[5] * ORIGIN.y + m[13];
+  const i = m[3] * ORIGIN.x + m[7] * ORIGIN.y + m[15];
+  const inverse = [
+    e * i - f * h, c * h - b * i, b * f - c * e,
+    f * g - d * i, a * i - c * g, c * d - a * f,
+    d * h - e * g, b * g - a * h, a * e - b * d,
+  ];
+  const largest = Math.max(...inverse.slice(6).map(Math.abs), Math.abs(inverse[8]));
+  return new Float32Array(inverse.map((value) => value / largest));
+}

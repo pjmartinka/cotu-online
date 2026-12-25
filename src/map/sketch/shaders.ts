@@ -1,0 +1,409 @@
+// The drawing happens in two steps.
+//
+// 1. Buildings and trees are painted to two hidden pictures: one holds their
+//    color and inner pencil marks, the other gives every flat face its own
+//    number.
+// 2. The "paper" step looks at the whole screen at once. Wherever the face
+//    number or the ground color changes, it puts a wobbly pencil line, and it
+//    adds paper grain, crayon strokes and loose watercolor.
+//
+// Everything is tied to positions on the ground, not on the screen, so the
+// marks stay put when you move the map.
+
+export const MAX_PLACES = 24;
+
+// How finished the drawing is at a spot on the ground: 1 near a place, 0 away
+// from it, with a ragged edge like the end of brush strokes.
+const finished = /* glsl */ `
+uniform vec3 u_places[${MAX_PLACES}]; // position and radius
+uniform int u_place_count;
+uniform sampler2D u_noise;
+
+float finishedAt(vec2 ground) {
+  vec2 q = ground * 180.0;
+  float ragged = textureLod(u_noise, q, 0.0).r * 0.6 + textureLod(u_noise, q * 4.7, 0.0).g * 0.4;
+  float result = 0.0;
+  for (int i = 0; i < u_place_count; i++) {
+    float d = distance(ground, u_places[i].xy) / u_places[i].z;
+    result = max(result, 1.0 - smoothstep(0.72, 1.08, d + (ragged - 0.5) * 0.9));
+  }
+  return result;
+}
+`;
+
+export const buildingVertex = /* glsl */ `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_position;
+layout(location = 1) in vec4 a_measures; // height, along, top, face
+layout(location = 2) in vec4 a_facing;   // normal x, y
+layout(location = 3) in vec2 a_seed;
+uniform mat4 u_matrix;
+uniform vec3 u_tile; // ground position of the tile corner, and size of one unit
+uniform float u_rise;
+out vec2 v_position;
+out vec2 v_wall; // along, up, in meters
+out float v_finished;
+flat out float v_face;
+flat out float v_top;
+flat out float v_seed;
+flat out vec2 v_normal;
+${finished}
+void main() {
+  gl_Position = u_matrix * vec4(a_position, a_measures.x * u_rise, 1.0);
+  v_position = a_position;
+  v_wall = vec2(a_measures.y, a_measures.x) * 0.1;
+  v_top = a_measures.z * 0.1;
+  v_face = a_measures.w;
+  v_seed = a_seed.x / 255.0;
+  v_normal = a_facing.xy;
+  v_finished = finishedAt(u_tile.xy + a_position * u_tile.z);
+}
+`;
+
+export const buildingFragment = /* glsl */ `#version 300 es
+precision highp float;
+in vec2 v_position;
+in vec2 v_wall;
+in float v_finished;
+flat in float v_face;
+flat in float v_top;
+flat in float v_seed;
+flat in vec2 v_normal;
+uniform vec4 u_bounds;
+uniform vec2 u_screen_right; // which way on the ground is right on the screen
+uniform sampler2D u_noise;
+uniform vec3 u_white;
+uniform vec3 u_shade;
+uniform vec3 u_glass;
+uniform vec3 u_ochre;
+uniform vec3 u_blush;
+layout(location = 0) out vec4 out_color; // color, and how dark the pencil is
+layout(location = 1) out vec4 out_face;  // face number, finished, 1
+
+float random(float n) {
+  return fract(sin(v_seed * 91.7 + n * 47.3) * 4375.85);
+}
+
+// A pencil line wherever "value" crosses a multiple of "every". It fades out
+// before lines get so close together that they would turn into gray mush.
+float ruled(float value, float every, float weight) {
+  float perPixel = fwidth(value);
+  float d = abs(fract(value / every + 0.5) - 0.5) * every;
+  float line = 1.0 - smoothstep(weight * 0.4, weight * 0.4 + 1.0, d / perPixel);
+  return line * smoothstep(2.6, 5.5, every / perPixel);
+}
+
+// Breaks lines up so they look drawn by hand.
+float pressure(vec2 at) {
+  return smoothstep(0.28, 0.62, texture(u_noise, at).b);
+}
+
+void main() {
+  if (v_position.x < u_bounds.x || v_position.y < u_bounds.y ||
+      v_position.x >= u_bounds.z || v_position.y >= u_bounds.w) discard;
+
+  bool roof = dot(v_normal, v_normal) < 0.01;
+  bool tall = v_top > 45.0;
+  float style = random(1.0);
+  vec3 color = u_white;
+  float ink = 0.0;
+
+  // A few buildings get a color wash; the rest stay paper white.
+  vec3 wash = u_white;
+  float pick = random(2.0);
+  if (tall && pick < 0.4) wash = u_glass;
+  else if (pick < 0.07) wash = u_ochre;
+  else if (pick < 0.13) wash = u_blush;
+  else if (pick < 0.16) wash = u_glass;
+
+  if (roof) {
+    color = mix(u_white, wash, tall ? 0.0 : 0.75);
+    if (random(3.0) < 0.22) {
+      ink = ruled(v_position.x + v_position.y * 0.6, 5.0, 0.6) * 0.35 * pressure(v_position / 90.0);
+    }
+  } else {
+    float shade = smoothstep(-0.25, 0.35, dot(normalize(v_normal), u_screen_right));
+    color = mix(u_white, wash, 0.9);
+    color = mix(color, color * u_shade, shade);
+
+    float along = v_wall.x;
+    float up = v_wall.y;
+    // Lines wander a little instead of being ruler straight.
+    float drift = (texture(u_noise, vec2(along / 160.0, v_seed)).g - 0.5) * 0.9;
+    float floorHeight = tall ? 3.9 : 3.3;
+    float level = floor((up + drift) / floorHeight);
+    float floors = ruled(up + drift, floorHeight, 0.7) * pressure(vec2(along / 70.0, level * 0.137 + v_seed));
+
+    if (style < 0.42) {
+      ink = floors * 0.8;
+    } else if (style < 0.66) {
+      // Rows of windows, some left out.
+      vec2 cell = vec2(along / 3.2, (up + drift) / floorHeight);
+      vec2 inCell = fract(cell);
+      float shown = step(0.25, texture(u_noise, (floor(cell) + 0.5) / 256.0 + v_seed).r);
+      vec2 soft = fwidth(cell) * 0.8;
+      vec2 box = smoothstep(vec2(0.24, 0.26) - soft, vec2(0.24, 0.26) + soft, inCell) *
+                 (1.0 - smoothstep(vec2(0.72, 0.74) - soft, vec2(0.72, 0.74) + soft, inCell));
+      ink = box.x * box.y * shown * 0.62 * smoothstep(3.0, 6.0, 1.0 / max(fwidth(cell.x), fwidth(cell.y)));
+      ink *= step(1.0, up);
+    } else if (style < 0.84) {
+      ink = max(ruled(along + drift, 2.4, 0.6) * pressure(vec2(floor(along / 2.4) * 0.173, up / 90.0)) * 0.65,
+                ruled(up + drift, floorHeight * 4.0, 0.8) * 0.6);
+    } else {
+      // Only a hint: a few short strokes near the top.
+      ink = floors * smoothstep(0.45, 0.95, up / v_top) * 0.7;
+    }
+    // Darker faces get extra diagonal hatching.
+    ink = max(ink, shade * 0.4 * ruled(along + up * 0.9, 1.9, 0.6) * pressure(vec2(along + up, along - up) / 60.0));
+  }
+
+  out_color = vec4(color, ink);
+  float face = floor(v_face + 0.5);
+  out_face = vec4(mod(face, 256.0) / 255.0, floor(face / 256.0) / 255.0, v_finished, 1.0);
+}
+`;
+
+export const treeVertex = /* glsl */ `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_corner;
+layout(location = 1) in vec4 a_tree; // x, y, size, seed
+uniform mat4 u_matrix;
+uniform vec3 u_tile;
+uniform float u_rise;
+uniform float u_pixels_per_decimeter;
+uniform vec2 u_viewport;
+out vec2 v_corner;
+flat out float v_seed;
+flat out float v_finished;
+flat out float v_face;
+${finished}
+void main() {
+  v_corner = a_corner;
+  v_seed = a_tree.w / 255.0;
+  v_finished = finishedAt(u_tile.xy + a_tree.xy * u_tile.z);
+  v_face = 1.0 + mod(a_tree.x * 37.0 + a_tree.y * 101.0 + a_tree.w, 65534.0);
+  // Trees thin out towards the unfinished parts.
+  float there = step(v_seed * 0.85 + 0.1, v_finished) * u_rise;
+  float size = a_tree.z * there;
+  gl_Position = u_matrix * vec4(a_tree.xy, size * 0.55, 1.0);
+  gl_Position.xy += a_corner * vec2(0.5, 0.6) * size * u_pixels_per_decimeter * 2.0 / u_viewport * gl_Position.w;
+  if (there < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}
+`;
+
+export const treeFragment = /* glsl */ `#version 300 es
+precision highp float;
+in vec2 v_corner;
+flat in float v_seed;
+flat in float v_finished;
+flat in float v_face;
+uniform sampler2D u_noise;
+uniform vec3 u_leaf;
+uniform vec3 u_leaf_dark;
+layout(location = 0) out vec4 out_color;
+layout(location = 1) out vec4 out_face;
+void main() {
+  float bumps = texture(u_noise, v_corner * 0.012 + v_seed * 7.3).r;
+  float r = length(v_corner) * (0.86 + bumps * 0.36);
+  if (r > 0.92) discard;
+  float shade = smoothstep(-0.1, 0.75, v_corner.x * 0.75 - v_corner.y * 0.55);
+  vec3 color = mix(u_leaf, u_leaf_dark, shade * 0.75);
+  color *= 0.93 + 0.14 * fract(v_seed * 17.0);
+  // A curl of shadow on the far side.
+  float curl = smoothstep(0.1, 0.0, abs(length(v_corner + vec2(0.22, -0.2)) - 0.62)) * step(0.0, v_corner.x - v_corner.y * 0.4);
+  out_color = vec4(color, curl * 0.45);
+  float face = floor(v_face + 0.5);
+  out_face = vec4(mod(face, 256.0) / 255.0, floor(face / 256.0) / 255.0, v_finished, 1.0);
+}
+`;
+
+export const paperVertex = /* glsl */ `#version 300 es
+precision highp float;
+uniform mat3 u_screen_to_ground;
+out vec3 v_ground;
+void main() {
+  vec2 corner = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
+  v_ground = u_screen_to_ground * vec3(corner, 1.0);
+  gl_Position = vec4(corner, 0.0, 1.0);
+}
+`;
+
+export const paperFragment = /* glsl */ `#version 300 es
+precision highp float;
+in vec3 v_ground;
+uniform sampler2D u_map;
+uniform sampler2D u_color;
+uniform sampler2D u_face;
+uniform vec2 u_pixel;        // size of one screen pixel, 0 to 1 scale
+uniform float u_ratio;       // physical pixels per CSS pixel
+uniform float u_ground_scale; // ground position to pixels, at a whole zoom level
+uniform float u_zoom_step;   // how far between two whole zoom levels
+uniform float u_near;        // 0 at city scale, 1 at street scale
+uniform vec3 u_paper;
+uniform vec3 u_ink;
+uniform vec3 u_pencil;
+uniform vec3 u_wash;
+uniform sampler2D u_city;    // white inside the city limits, black outside, soft edge
+uniform vec4 u_city_bounds;  // left, top, width, height on the ground
+uniform vec3 u_cloud;
+uniform vec3 u_cloud_shade;
+uniform float u_meter;
+out vec4 out_final;
+${finished}
+
+// Noise pinned to the ground. It blends between two sizes while zooming, so
+// marks keep roughly the same size on screen.
+vec4 grain(vec2 q, float size) {
+  return mix(texture(u_noise, q / (256.0 * size)), texture(u_noise, q * 2.0 / (256.0 * size)), u_zoom_step);
+}
+
+float faceAt(vec2 uv) {
+  vec4 f = texture(u_face, uv);
+  return f.a < 0.5 ? 0.0 : floor(f.r * 255.0 + 0.5) + floor(f.g * 255.0 + 0.5) * 256.0;
+}
+
+const vec2 AROUND[8] = vec2[8](
+  vec2(1.0, 0.0), vec2(0.707, 0.707), vec2(0.0, 1.0), vec2(-0.707, 0.707),
+  vec2(-1.0, 0.0), vec2(-0.707, -0.707), vec2(0.0, -1.0), vec2(0.707, -0.707));
+
+// How much of a small circle around this pixel belongs to a different face.
+float outline(vec2 uv, float radius) {
+  float here = faceAt(uv);
+  float different = 0.0;
+  for (int i = 0; i < 8; i++) {
+    different += step(0.5, abs(faceAt(uv + AROUND[i] * radius * u_pixel) - here));
+  }
+  return smoothstep(0.1, 0.55, different / 8.0);
+}
+
+float groundLine(vec2 uv, float radius) {
+  vec2 r = radius * u_pixel;
+  vec3 dx = texture(u_map, uv + vec2(r.x, 0.0)).rgb - texture(u_map, uv - vec2(r.x, 0.0)).rgb;
+  vec3 dy = texture(u_map, uv + vec2(0.0, r.y)).rgb - texture(u_map, uv - vec2(0.0, r.y)).rgb;
+  return smoothstep(0.035, 0.16, length(dx) + length(dy));
+}
+
+// Round puffs packed side by side. Gives how deep inside a puff this spot is
+// (1 in the middle, 0 at the rim), and which way the middle lies.
+vec3 puff(vec2 p) {
+  vec2 cell = floor(p);
+  vec3 best = vec3(0.0);
+  for (int x = -1; x <= 1; x++) {
+    for (int y = -1; y <= 1; y++) {
+      vec2 at = cell + vec2(float(x), float(y));
+      vec4 dice = textureLod(u_noise, (at + 0.5) / 256.0, 0.0);
+      vec2 away = p - (at + 0.15 + dice.rg * 0.7);
+      float depth = 1.0 - length(away) / (0.75 + dice.b * 0.35);
+      if (depth > best.x) best = vec3(depth, away);
+    }
+  }
+  return best;
+}
+
+// Clouds cover everything past the city limits, thin at first, then solid.
+vec3 cover(vec3 drawing, vec2 ground) {
+  vec2 meters = ground / u_meter;
+  float metersPerPixel = length(fwidth(meters)) * 0.7;
+  float outside = 1.0 - texture(u_city, (ground - u_city_bounds.xy) / u_city_bounds.zw).r;
+  if (outside < 0.12) return drawing;
+
+  vec3 result = drawing;
+  // Three banks of cloud. The later ones start further out and are thicker.
+  for (int i = outside > 0.97 ? 2 : 0; i < 3; i++) {
+    float bank = float(i);
+    float size = 820.0 + bank * 330.0;
+    vec3 big = puff(meters / size + bank * 13.7);
+    vec3 small = puff(meters / (size * 0.42) + bank * 7.1);
+    // Little puffs fill the gaps between the big ones.
+    vec3 one = small.x * 0.62 > big.x ? vec3(small.x * 0.62, small.yz) : big;
+    float start = 0.14 + bank * 0.17;
+    // Only the last bank closes every gap, so the first two keep round edges.
+    float level = mix(0.9, bank < 1.5 ? 0.16 : -0.02, smoothstep(start, start + 0.4, outside));
+    float inCloud = one.x - level;
+    float soft = metersPerPixel / size * 1.6;
+    // Skip the last wisps, which would only be stray dots.
+    float formed = 1.0 - smoothstep(0.55, 0.72, level);
+    float cloud = smoothstep(-soft, soft, inCloud) * formed;
+    float rim = 1.0 - smoothstep(0.5, 1.6, abs(inCloud) / soft / u_ratio * 1.4);
+    // Undersides are a little blue.
+    float belly = smoothstep(-0.15, 0.75, one.y * 0.45 + one.z);
+    vec3 paint = mix(u_cloud, u_cloud_shade, belly * (0.95 - 0.6 * smoothstep(0.7, 1.0, outside)));
+    result = mix(result, paint, cloud * (0.82 + 0.09 * bank));
+    result = mix(result, u_pencil, rim * formed * smoothstep(0.12, 0.3, length(one.yz)) * (bank < 1.5 ? mix(0.4, 0.62, u_near) : 0.0) * (1.0 - smoothstep(0.5, 0.85, outside)));
+  }
+  return result;
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy * u_pixel;
+  vec2 ground = v_ground.xy / v_ground.z;
+  vec2 q = ground * u_ground_scale;
+
+  vec4 broad = grain(q, 20.0);
+  vec4 fine = grain(q + 71.0, 8.0);
+  vec4 tooth = grain(q, 0.9);
+
+  // The hand is never quite steady.
+  vec2 wobble = ((broad.rg - 0.5) * 3.4 + (fine.rg - 0.5) * 1.5) * u_ratio;
+  vec2 wobbleAgain = ((broad.ba - 0.5) * 4.4 + (fine.ba - 0.5) * 1.5) * u_ratio;
+  vec2 lineUv = uv + wobble * u_pixel;
+  vec2 againUv = uv + wobbleAgain * u_pixel;
+  // Color is laid down loosely, slightly off the lines.
+  vec2 paintUv = uv + (wobble * 0.5 + vec2(1.1, -0.9) * u_ratio * u_near) * u_pixel;
+
+  vec4 face = texture(u_face, paintUv);
+  bool built = face.a > 0.5;
+  float done = built ? face.b : finishedAt(ground);
+  float weight = 0.45 + 0.75 * fine.b;
+
+  // Crayon strokes, all slanting the same way.
+  vec2 slant = vec2(q.x * 0.82 + q.y * 0.57, q.y * 0.82 - q.x * 0.57);
+  float strokes = grain(vec2(slant.x * 0.09, slant.y * 0.9), 1.6).g;
+
+  vec3 color;
+  float ink = 0.0;
+  if (built) {
+    vec4 paint = texture(u_color, paintUv);
+    color = mix(u_paper, paint.rgb, 0.25 + 0.75 * done);
+    ink = texture(u_color, lineUv).a * mix(0.12, 1.0, done);
+  } else {
+    vec3 map = texture(u_map, paintUv).rgb;
+    // The river and the bridges hold the city together, so they stay colored.
+    float river = smoothstep(0.06, 0.16, map.b - map.r);
+    float bridge = smoothstep(0.2, 0.4, map.r - map.g);
+    float keep = max(max(river * 0.62, bridge), 0.16 + 0.84 * done);
+    float tint = clamp(distance(map, u_paper) * 3.0, 0.0, 1.0);
+    map += (strokes - 0.5) * 0.24 * tint * (1.0 - bridge);
+    map += (broad.g - 0.5) * 0.1 * tint;
+    color = mix(u_paper, map, keep);
+    // From far away the finished places read as patches of warm color.
+    float patchy = done * (1.0 - u_near) * (1.0 - river) * (1.0 - bridge);
+    color = mix(color, color * u_wash, patchy * (0.3 + 0.7 * strokes));
+
+    // A short hatched shadow beside each building.
+    float shadow = 0.0;
+    for (int i = 1; i <= 3; i++) {
+      shadow = max(shadow, step(0.5, texture(u_face, lineUv + vec2(-1.5, 0.35) * float(i) * u_ratio * u_near * u_pixel).a));
+    }
+    color *= 1.0 - shadow * done * u_near * (0.1 + 0.16 * strokes);
+
+    ink = groundLine(lineUv, 0.8 * u_ratio) * mix(0.34, 0.6, done) * weight;
+  }
+
+  vec3 result = mix(color, built ? u_ink : u_pencil, clamp(ink, 0.0, 1.0));
+
+  // Outlines, gone over twice.
+  float reach = mix(0.55, 0.95, u_near) * u_ratio;
+  float line = outline(lineUv, reach) * weight;
+  float again = outline(againUv, reach * 0.7) * (1.3 - weight) * 0.55 * u_near;
+  float strength = mix(0.3, 0.85, done) * mix(0.5, 1.0, u_near);
+  result = mix(result, mix(u_pencil, u_ink, 0.35 + 0.65 * done), clamp(max(line, again) * strength, 0.0, 1.0));
+
+  result = cover(result, ground);
+
+  // Paper tooth: pencil and paint skip over the dips.
+  float lightness = 1.0 - dot(result, vec3(0.3, 0.5, 0.2));
+  result += (tooth.r - 0.5) * (0.035 + 0.16 * lightness);
+  out_final = vec4(clamp(result, 0.0, 1.0), 1.0);
+}
+`;

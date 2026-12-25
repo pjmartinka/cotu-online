@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: var(--mist);
+  background: var(--paper);
 }
 
 .city-map {
@@ -11,22 +11,27 @@
 }
 
 .city-map .maplibregl-canvas:focus-visible {
-  outline: 3px solid var(--rose);
+  outline: 3px solid var(--ink);
   outline-offset: -3px;
 }
 
 .wordmark {
   position: absolute;
-  top: 18px;
+  top: 16px;
   left: 24px;
   margin: 0;
-  font-size: 2.25rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.01em;
+  font-size: 3.5rem;
+  font-weight: 400;
+  line-height: 0.9;
   color: var(--ink);
-  text-shadow: 0 0 6px var(--street), 0 0 14px var(--street);
+  text-shadow: 0 0 6px var(--paper), 0 0 16px var(--paper);
   pointer-events: none;
+}
+
+.wordmark span {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.25rem;
 }
 
 .dock {
@@ -42,20 +47,19 @@
 .city button {
   min-height: 44px;
   padding: 0 18px;
-  border: 0;
-  border-radius: 22px;
-  background: var(--street);
+  /* Uneven corners, like a box drawn by hand. */
+  border: 2px solid var(--ink);
+  border-radius: 24px 20px 26px 18px / 20px 26px 18px 24px;
+  background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-weight: 700;
+  font-size: 1.1rem;
   cursor: pointer;
-  /* A solid lower lip, like a moulded plastic key. */
-  box-shadow: 0 3px 0 var(--street-edge);
 }
 
 .city button:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--street-edge);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .city button:disabled {
@@ -79,26 +83,8 @@
   margin: auto;
   fill: none;
   stroke: currentColor;
-  stroke-width: 3;
+  stroke-width: 2.4;
   stroke-linecap: round;
-}
-
-.switch {
-  display: flex;
-  border-radius: 22px;
-  background: var(--street);
-  box-shadow: 0 3px 0 var(--street-edge);
-}
-
-.city .switch button,
-.city .switch button:active {
-  transform: none;
-  box-shadow: none;
-}
-
-.city .switch button[aria-pressed="true"] {
-  background: var(--rose-deep);
-  color: #fff;
 }
 
 .notice {
@@ -110,8 +96,10 @@
   max-width: min(22rem, calc(100vw - 48px));
   margin: 0;
   padding: 16px 22px;
-  border-radius: 20px;
-  background: var(--street);
+  border: 2px solid var(--ink);
+  border-radius: 24px 18px 26px 16px / 16px 26px 18px 24px;
+  background: var(--paper);
+  font-size: 1.15rem;
   color: var(--ink);
   text-align: center;
 }
@@ -120,15 +108,10 @@
   margin: 0 0 12px;
 }
 
-.notice-low {
-  top: auto;
-  bottom: 72px;
-}
-
 .city .maplibregl-ctrl-attrib {
-  font: 0.72rem/1.5 var(--font);
+  font: 0.7rem/1.5 system-ui, sans-serif;
   color: var(--ink);
-  background: rgb(248 250 249 / 0.85);
+  background: rgb(252 250 245 / 0.85);
 }
 
 .city .maplibregl-ctrl-attrib a {
@@ -139,7 +122,7 @@
   .wordmark {
     top: 14px;
     left: 16px;
-    font-size: 1.75rem;
+    font-size: 2.75rem;
   }
 
   .dock {

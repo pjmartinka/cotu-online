@@ -1,11 +1,7 @@
 :root {
-  --font: "M PLUS Rounded 1c", ui-rounded, system-ui, sans-serif;
-  --mist: #dbe2de;
-  --street: #f8faf9;
-  --street-edge: #b4c1bb;
-  --ink: #16443f;
-  --rose: #d8436b;
-  --rose-deep: #a92c50;
+  --font: "Macondo Swash Caps", ui-rounded, system-ui, sans-serif;
+  --paper: #fcfaf5;
+  --ink: #2b2a35;
 }
 
 body {
