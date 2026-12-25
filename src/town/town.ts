@@ -59,6 +59,17 @@ export async function askTown(invite: Invite, save?: Saving): Promise<Town | Ref
   return town;
 }
 
+/** What became of a feature request. "old" means the Sheet's script is from before there were any. */
+export type RequestAnswer = "noted" | "old" | Refusal;
+
+export async function sendRequest(invite: Invite, request: { text: string; from?: string }): Promise<RequestAnswer> {
+  const answer = (await askScript(invite, { request })) as { noted?: boolean; error?: string; people?: unknown };
+  if (answer.noted) return "noted";
+  if (answer.error === "link" || answer.error === "full") return answer.error;
+  if (answer.people) return "old";
+  throw new Error(`The request wasn't saved: ${answer.error ?? "nothing readable"}`);
+}
+
 // The script takes a few seconds to answer, so the last answer is shown until then.
 export function loadCopy(): Town | undefined {
   try {

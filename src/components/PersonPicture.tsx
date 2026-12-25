@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { FACE_SCALE } from "../people/draw/body";
+import { FACE_SCALE, frameOf } from "../people/draw/body";
 import { eyeSpot } from "../people/draw/face";
 import { drawPerson, faceHeight } from "../people/drawPerson";
 import type { Look } from "../people/look";
 
 /** Which part to show. */
-export type Crop = "all" | "head" | "face" | "eyes" | "nose" | "mouth" | "legs" | "feet";
+export type Crop = "all" | "chest" | "head" | "face" | "eyes" | "nose" | "mouth" | "legs" | "feet";
 
 type Props = {
   look: Look;
@@ -28,6 +28,7 @@ function viewOf(crop: Crop, look: Look): View {
   if (crop === "eyes") return { middle: face + eyeSpot(look).y * FACE_SCALE - 4, tall: 34 };
   if (crop === "nose") return { middle: face + 7, tall: 32 };
   if (crop === "mouth") return { middle: face + 20, tall: 32 };
+  if (crop === "chest") return { middle: (frameOf(look).shoulder + frameOf(look).hip) / 2 + 1, tall: 76 };
   if (crop === "legs") return { middle: -23, tall: 66 };
   if (crop === "feet") return { middle: -8, tall: 32 };
   return { middle: -88, tall: 206 };
@@ -45,6 +46,8 @@ export function PersonPicture({ look, width, height, crop = "all", lively = fals
     element.width = width * sharp;
     element.height = height * sharp;
     const target = viewOf(crop, look);
+    // Nothing hangs or gets carried in front of a shirt that's being picked.
+    const shown = crop === "chest" ? { ...look, extra: 0, hair: 0, beard: 0 } : look;
     const moving = lively && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let request = 0;
     let last = 0;
@@ -61,7 +64,7 @@ export function PersonPicture({ look, width, height, crop = "all", lively = fals
       pen.clearRect(0, 0, element.width, element.height);
       const breath = moving ? 1 + Math.sin(time / 480) * 0.008 : 1;
       pen.setTransform(scale, 0, 0, scale * breath, element.width / 2, element.height / 2 - view.middle * scale);
-      drawPerson(pen, look, { mood: moving && time % 3400 < 130 ? "blink" : "calm" });
+      drawPerson(pen, shown, { mood: moving && time % 3400 < 130 ? "blink" : "calm" });
       if (moving) request = requestAnimationFrame(draw);
     };
     if (moving) request = requestAnimationFrame(draw);

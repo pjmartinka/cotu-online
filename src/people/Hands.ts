@@ -84,7 +84,9 @@ export class Hands {
   private move = (event: PointerEvent) => {
     const touch = this.touches.get(event.pointerId);
     if (!touch) {
-      if (event.pointerType === "mouse" && !event.buttons) this.map.getCanvas().style.cursor = this.find(event) ? "grab" : this.overOther(event) ? "pointer" : "";
+      if (event.pointerType !== "mouse" || event.buttons) return;
+      this.people.hovered = this.find(event);
+      this.map.getCanvas().style.cursor = this.people.hovered ? "grab" : this.overOther(event) ? "pointer" : "";
       return;
     }
     const here = this.at(event);

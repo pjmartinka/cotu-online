@@ -119,7 +119,7 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe }: Prop
   );
 }
 
-const THUMBNAILS: Record<Crop, [number, number]> = { all: [70, 104], head: [70, 76], face: [70, 66], eyes: [74, 48], nose: [74, 48], mouth: [74, 48], legs: [70, 76], feet: [70, 44] };
+const THUMBNAILS: Record<Crop, [number, number]> = { all: [70, 104], chest: [78, 86], head: [70, 76], face: [70, 66], eyes: [74, 48], nose: [74, 48], mouth: [74, 48], legs: [70, 76], feet: [70, 44] };
 
 function Choices({ option, look, current, onPick }: { option: Option; look: Look; current: number; onPick: (value: number) => void }) {
   const { feature, label } = option;

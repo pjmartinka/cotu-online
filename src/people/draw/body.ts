@@ -1,6 +1,6 @@
 // Bodies and clothes, standing on (0, 0) with y pointing down the page.
 import { COLORS, type Look, SKINS, slide } from "../look";
-import { INK, type Pen, type Spot, brightness, darker, dot, flip, heart, inside, lettering, limb, line, mix, outline, shape, star, through } from "./pen";
+import { INK, type Pen, type Spot, brightness, darker, dot, flip, heart, inside, poster, limb, line, mix, outline, shape, star, through } from "./pen";
 
 export const FACE_SCALE = 0.74;
 
@@ -348,7 +348,7 @@ const PRINTS = {
   },
 };
 
-// Shirts with something to say. The words go across the chest.
+// Shirts with something to say. The words fill the whole front.
 const SLOGANS = {
   sports: ["EVERYBODY", "WATCHES", "WOMEN’S", "SPORTS"],
   polycule: ["POLYCULE", "SOFTBALL"],
@@ -357,18 +357,26 @@ const SLOGANS = {
   tour: ["LATE", "CAPITALISM", "WORLD TOUR"],
   dadRock: ["DIVORCED", "DAD", "ROCK"],
   fine: ["I’M NORMAL", "ABOUT", "TRAINS"],
-  house: ["IN THIS HOUSE", "WE BELIEVE"],
+  house: ["IN THIS HOUSE", "WE BELIEVE", "THE BUS", "IS COMING"],
 };
 type Slogan = keyof typeof SLOGANS;
 
-function drawSlogan(pen: Pen, slogan: Slogan, second: string, frame: Frame) {
-  const lines = SLOGANS[slogan];
-  const wide = Math.min(frame.shoulders, frame.waist) * 1.75;
-  const top = frame.shoulder + 11;
-  if (slogan !== "house") return lettering(pen, lines, 0, top + 14, wide, 28, second);
-  // The yard sign, small print and all.
-  lettering(pen, lines, 0, top + 4, wide, 10, second);
-  RAINBOW.forEach((color, i) => line(pen, color, 2.4, [-wide * 0.42, top + 13 + i * 3.4], [wide * (i % 2 ? 0.42 : 0.3), top + 13 + i * 3.4]));
+/** The color for words on a shirt. If the chosen one would be hard to read, it's black or white. */
+const printColor = (shirt: string, wanted: string) => (Math.abs(brightness(shirt) - brightness(wanted)) > 0.3 ? wanted : brightness(shirt) > 0.5 ? INK : LIGHT);
+
+/** Whether their shirt has something to say. */
+export const hasSlogan = (look: Look) => TOPS[look.top].slogan !== undefined;
+
+/** Their shirt on its own, held up for reading. It's 200 wide and 180 tall, around (0, 0). */
+export function drawShirt(pen: Pen, look: Look) {
+  const { slogan } = TOPS[look.top];
+  if (!slogan) return;
+  const color = COLORS[look.topColor];
+  const right: Spot[] = [[26, -84], [52, -78], [95, -46], [76, -18], [62, -28], [64, 84]];
+  const edge = () => outline(pen, right, flip(right), [[0, -70]]);
+  pen.lineJoin = "round";
+  shape(pen, color, edge, 8);
+  poster(pen, SLOGANS[slogan], -56, -56, 112, 130, printColor(color, COLORS[look.topColor2]));
 }
 
 // How long the sleeves are (0 none, 1 to the wrist), the neckline, and how far
@@ -424,7 +432,7 @@ const TOPS: Top[] = [
   { sleeve: 0, neck: "none", print: "barrel", loose: 6, low: 8, straps: true },
   { sleeve: 1, neck: "round", print: "hearts", loose: 1 },
   { sleeve: 0, neck: "none", print: "poncho", low: 5, flare: 14 },
-  ...(Object.keys(SLOGANS) as Slogan[]).map((slogan): Top => ({ sleeve: 0.42, neck: "round", loose: 1, slogan })), // 49 to 56
+  ...(Object.keys(SLOGANS) as Slogan[]).map((slogan): Top => ({ sleeve: 0.45, neck: "round", loose: 3.5, low: 6, slogan })), // 49 to 56
 ];
 
 const reach = (from: Spot, to: Spot, t: number): Spot => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
@@ -485,11 +493,12 @@ export function drawTorso(pen: Pen, look: Look, frame: Frame) {
     [shoulders * 0.4, shoulder - 1], [shoulders * 0.9, shoulder + 6], [shoulders + chest * 0.7 + loose * 0.5, shoulder + 18],
     [waist + loose, hip - 13], [hips + loose + flare * 0.3, hip - 2], [hips + loose + flare - (top.low ? 0 : 2), low],
   ];
+  const wordsWide = (Math.min(shoulders, waist) + loose) * 1.62;
   const edge = () => outline(pen, right, [right[5], [0, low + 3], [-right[5][0], low]], flip(right));
   shape(pen, top.bib ? second : color, edge, 0);
   inside(pen, edge, () => {
     if (top.print) PRINTS[top.print](pen, color, second, { top: shoulder, low, wide: waist + 14 });
-    if (top.slogan) drawSlogan(pen, top.slogan, second, frame);
+    if (top.slogan) poster(pen, SLOGANS[top.slogan], -wordsWide / 2, shoulder + 9, wordsWide, low - shoulder - 13, printColor(color, COLORS[look.topColor2]));
     if (top.neck === "open") {
       shape(pen, second, () => outline(pen, [[-shoulders * 0.4, shoulder - 6], [-5, shoulder + 14], [-6, low + 5]], [[6, low + 5], [5, shoulder + 14], [shoulders * 0.4, shoulder - 6]]), 2.8);
     }
@@ -501,7 +510,7 @@ export function drawTorso(pen: Pen, look: Look, frame: Frame) {
         dot(pen, "#f3cf4a", s * 9, shoulder + 17, 2.4);
       }
     }
-    if (look.chest > 1 && !top.bib && !top.print) for (const s of [-1, 1]) line(pen, fold, 2.2, [s * 4, shoulder + 19 + chest], [s * 9, shoulder + 21 + chest], [s * 14, shoulder + 18 + chest]);
+    if (look.chest > 1 && !top.bib && !top.print && !top.slogan) for (const s of [-1, 1]) line(pen, fold, 2.2, [s * 4, shoulder + 19 + chest], [s * 9, shoulder + 21 + chest], [s * 14, shoulder + 18 + chest]);
     if (top.buttons && top.neck !== "open") for (let y = shoulder + (top.neck === "v" ? 24 : 12); y < low - 3; y += 9) dot(pen, brightness(color) > 0.6 ? darker(color, 0.6) : LIGHT, 0, y, 1.9);
     if (top.pocket) line(pen, fold, 2.4, [-11, hip - 2], [-8, hip - 12], [8, hip - 12], [11, hip - 2]);
   });

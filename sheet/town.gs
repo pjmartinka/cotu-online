@@ -8,6 +8,10 @@ const SITE = "https://pjmartinka.github.io/cotu-online/";
 const PEOPLE = "People";
 const INVITE = "Invite link";
 const TRIMET_ID = "B7"; // Where the TriMet app ID goes on that tab.
+const REQUESTS = "Feature requests";
+const REQUEST_COLUMNS = ["Sent", "From", "Request"];
+const MOST_REQUESTS = 1000;
+const REQUEST_LENGTH = 500;
 const COLUMNS = ["Name", "Near home", "Favorite place", "Look", "ID", "Last changed"];
 const MOST_PEOPLE = 150;
 const DAYS_AHEAD = 42;
@@ -15,7 +19,7 @@ const NAME_LENGTH = 16;
 // Roughly Portland: west, south, east, north. Homes have to be in it. Events don't.
 const AREA = [-122.9, 45.4, -122.4, 45.7];
 
-/** Run this once by hand. It makes the two tabs and checks the calendar. */
+/** Run this once by hand. It makes the tabs and checks the calendar. */
 function setUp() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
   if (!book.getSheetByName(PEOPLE)) {
@@ -43,8 +47,21 @@ function setUp() {
     invite.getRange(TRIMET_ID).setNumberFormat("@").setBackground("#fff3cf");
     invite.setColumnWidth(1, 220).setColumnWidth(2, 700);
   }
+  requestsTab(book);
   const found = readCalendar(new Date()).length;
   console.log("All set. Found " + found + " upcoming events in " + CALENDAR + ".");
+}
+
+/** Where feature requests go. Made the first time it's needed. */
+function requestsTab(book) {
+  const kept = book.getSheetByName(REQUESTS);
+  if (kept) return kept;
+  const tab = book.insertSheet(REQUESTS, book.getNumSheets());
+  tab.getRange(1, 1, tab.getMaxRows(), REQUEST_COLUMNS.length).setNumberFormat("@").setWrap(true);
+  tab.getRange(1, 1, 1, REQUEST_COLUMNS.length).setValues([REQUEST_COLUMNS]).setFontWeight("bold");
+  tab.setFrozenRows(1);
+  tab.setColumnWidth(1, 160).setColumnWidth(2, 120).setColumnWidth(3, 600);
+  return tab;
 }
 
 /** What you see when you open the web app link yourself. */
@@ -69,6 +86,7 @@ function reply(asked) {
   const word = String(book.getSheetByName(INVITE).getRange("B2").getValue()).trim();
   if (!word || asked.word !== word) return { error: "link" };
   if (asked.live) return { moving: whatsMoving(String(book.getSheetByName(INVITE).getRange(TRIMET_ID).getValue()).trim()) };
+  if (asked.request) return saveRequest(book, asked.request);
   const sheet = book.getSheetByName(PEOPLE);
   if (asked.save) {
     const problem = savePerson(sheet, asked.save);
@@ -108,11 +126,32 @@ function tidySpot(spot) {
   return longitude >= west && longitude <= east && latitude >= south && latitude <= north ? [longitude, latitude] : null;
 }
 
+// Text that starts with one of these would become a formula.
+const plainText = (text, longest) => String(text || "").replace(/^[\s=+\-@']+/, "").trim().slice(0, longest);
+const timeNow = () => Utilities.formatDate(new Date(), "America/Los_Angeles", "MMM d yyyy, h:mm a");
+
+/** Adds a feature request to the bottom of its tab. */
+function saveRequest(book, asked) {
+  const text = plainText(asked.text, REQUEST_LENGTH);
+  if (!text) return { error: "broken" };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const tab = requestsTab(book);
+    const row = tab.getLastRow() + 1;
+    if (row > MOST_REQUESTS) return { error: "full" };
+    tab.getRange(row, 1, 1, REQUEST_COLUMNS.length).setNumberFormat("@").setValues([[timeNow(), plainText(asked.from, NAME_LENGTH), text]]);
+    SpreadsheetApp.flush();
+    return { noted: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /** Adds someone, or updates them. Says what's wrong if it can't. */
 function savePerson(sheet, asked) {
   const id = String(asked.id);
-  // A name that starts with one of these would become a formula.
-  const name = String(asked.name).replace(/^[\s=+\-@']+/, "").trim().slice(0, NAME_LENGTH);
+  const name = plainText(asked.name, NAME_LENGTH);
   const home = tidySpot(asked.home);
   const favorite = tidySpot(asked.favorite);
   const choices = Object.entries(asked.look || {}).filter(([key, value]) => /^[a-zA-Z]{1,30}$/.test(key) && Number.isInteger(value) && value >= 0 && value < 1000);
@@ -127,11 +166,10 @@ function savePerson(sheet, asked) {
     const known = ids.indexOf(id);
     if (known < 0 && ids.length >= MOST_PEOPLE) return "full";
     const row = known < 0 ? sheet.getLastRow() + 1 : known + 2;
-    const changed = Utilities.formatDate(new Date(), "America/Los_Angeles", "MMM d yyyy, h:mm a");
     sheet
       .getRange(row, 1, 1, COLUMNS.length)
       .setNumberFormat("@")
-      .setValues([[name, writeSpot(home), writeSpot(favorite), JSON.stringify(Object.fromEntries(choices)), id, changed]]);
+      .setValues([[name, writeSpot(home), writeSpot(favorite), JSON.stringify(Object.fromEntries(choices)), id, timeNow()]]);
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();

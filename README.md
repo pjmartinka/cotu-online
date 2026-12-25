@@ -160,6 +160,8 @@ on the map, behind any buildings in the way.
   to pick them up, and let go while moving to throw them. In water they splash,
   then swim to shore or find a boat. They stay around wherever they land. Only the
   person doing it sees it.
+- **Shirts that say something** are too small to read on the map, so a big copy
+  pops up over whoever is tapped, hovered over or followed.
 - **Size:** people are drawn many times larger than life, or they'd be specks.
 - **Reduced motion:** for visitors whose device asks for less movement, people
   stand still, the rain hangs still, and the camera doesn't wander.
@@ -167,7 +169,8 @@ on the map, behind any buildings in the way.
 ## The shared town
 
 Everyone's characters live in a Google Sheet. A small script inside it,
-`sheet/town.gs`, passes them to the website and reads the shared calendar. It
+`sheet/town.gs`, passes them to the website and reads the shared calendar. The
+lightbulb button adds to its Feature requests tab, for anyone with an invite. It
 runs as the Sheet's owner, and is only allowed to use that Sheet, to read (never
 change) calendars, and to fetch the live traffic.
 

@@ -5,17 +5,20 @@ import { View, byZoom, metersPerPixel } from "../map/View";
 import type { Crowd, Walker } from "./Crowd";
 import type { Puff } from "./play";
 import { WATER } from "./buildGround";
+import { drawShirt, hasSlogan } from "./draw/body";
 import { ACTS, BEATS, drawAct } from "./draw/acts";
 import type { Pen } from "./draw/pen";
 import { HAND, drawBalloon, drawPerson, drawPuff } from "./drawPerson";
 
-type Picture = "person" | "act" | "name" | "puff";
+type Picture = "person" | "act" | "name" | "puff" | "shirt";
 
 // How much of the drawing each picture covers, in the units of drawPerson.ts.
 // What people are up to can take twice the width.
 const CELL = { left: -60, top: -214, width: 120, height: 222, detail: 1.25 };
 const ACT = { ...CELL, left: -120, width: 240 };
 const NAME = { left: 0, top: -30, width: 340, height: 60, detail: 1 };
+const SHIRT = { left: -102, top: -92, width: 204, height: 184, detail: 1.6, count: 4 };
+const SHIRT_FOR = 5; // Seconds, after a tap.
 const PUFF = { left: -56, top: -30, width: 112, height: 60, detail: 1 };
 
 const WALK_FRAMES = 6;
@@ -48,6 +51,8 @@ export class PeopleLayer implements CustomLayerInterface {
 
   /** Someone the camera is following, who keeps walking wherever they are. */
   followed?: Walker;
+  /** Whoever the mouse is over. */
+  hovered?: Walker;
 
   private map!: MapLibreMap;
   private gl!: WebGL2RenderingContext;
@@ -124,6 +129,7 @@ export class PeopleLayer implements CustomLayerInterface {
     placed.sort((a, b) => b.depth - a.depth);
     for (const spot of placed) this.addPerson(sheet, view, spot, now / 1000);
     for (const puff of crowd.puffs) this.addPuff(sheet, view, puff);
+    for (const spot of placed) this.addShirt(sheet, view, spot);
     this.placed = placed;
     this.quads.draw(sheet);
 
@@ -145,6 +151,7 @@ export class PeopleLayer implements CustomLayerInterface {
       person: { ...CELL, count: walkers.length * 11 },
       act: { ...ACT, count: walkers.length * (BEATS + 1) },
       name: { ...NAME, count: walkers.length },
+      shirt: SHIRT,
       puff: { ...PUFF, count: Object.keys(PUFF_WIDTH).length + 2 },
     };
     return (this.sheet = new PictureSheet(this.gl, cells));
@@ -237,6 +244,18 @@ export class PeopleLayer implements CustomLayerInterface {
       const name = sheet.get("name", `${i}`, (pen) => drawName(pen, person.name, isMe));
       quads.addBox(view, name, x - wide, y + 6, x + wide, y + 6 + NAME.height * size, { depth, solid: named, hides: isMe ? 0 : hides });
     }
+  }
+
+  /** Holds up a shirt that says something, big enough to read, for anyone getting attention. */
+  private addShirt(sheet: PictureSheet<Picture>, view: View, { walker, i, x, y }: Placed) {
+    const { person: { look }, pokes, flight, play } = walker;
+    if (!hasSlogan(look) || flight || (play && play.kind !== "hop")) return;
+    const tapped = this.crowd.time - (pokes[pokes.length - 1] ?? -Infinity) < SHIRT_FOR;
+    if (!tapped && walker !== this.followed && walker !== this.hovered) return;
+    const wide = 62;
+    const tall = (wide * SHIRT.height) / SHIRT.width;
+    const middle = y - heightAt(view.zoom) * 1.2 - tall;
+    this.quads.addBox(view, sheet.get("shirt", `${i}`, (pen) => drawShirt(pen, look)), x - wide, middle - tall, x + wide, middle + tall, { depth: -1, hides: 0 });
   }
 
   private actPicture(sheet: PictureSheet<Picture>, i: number, { person }: Walker, { name, start }: NonNullable<Walker["act"]>) {

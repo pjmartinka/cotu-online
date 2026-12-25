@@ -18,6 +18,7 @@ import { EventsPanel } from "./EventsPanel";
 import { Logo } from "./Logo";
 import { Maker } from "./Maker";
 import { PersonPicture } from "./PersonPicture";
+import { RequestBox } from "./RequestBox";
 import { WeatherCorner, WeatherSky, useWeather } from "./WeatherSky";
 import { WhoAreYou } from "./WhoAreYou";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -67,6 +68,7 @@ export function CityMap() {
   const weather = useWeather();
   const [panel, setPanel] = useState(false);
   const [pickedId, setPickedId] = useState<string>();
+  const [requesting, setRequesting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -134,10 +136,10 @@ export function CityMap() {
   useEffect(() => {
     const camera = world.current?.camera;
     if (!ready || !camera) return;
-    camera.allow(stage === "welcome" || (stage === "play" && !panel));
+    camera.allow(stage === "welcome" || (stage === "play" && !panel && !requesting));
     if (stage === "welcome") camera.begin();
     else if (stage !== "play") camera.stop();
-  }, [ready, stage, panel]);
+  }, [ready, stage, panel, requesting]);
 
   const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
 
@@ -329,7 +331,12 @@ export function CityMap() {
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12" /></svg>
           </button>
           {stage === "play" && (
-            <button type="button" className="home" disabled={!ready} onClick={() => world.current?.map.flyTo(START)}>Downtown</button>
+            <button type="button" className="round" aria-label="Request a feature" title="Request a feature" onClick={() => setRequesting(true)}>
+              <svg className="bulb" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 17c0-2.4-3.4-3.6-3.4-7.6a6.4 6.4 0 0 1 12.8 0c0 4-3.4 5.2-3.4 7.6z" />
+                <path d="M9.4 20h5.2M10.6 22.6h2.8" />
+              </svg>
+            </button>
           )}
           {stage === "play" && me && <button type="button" disabled={!ready} onClick={findMe}>Find me</button>}
         </div>
@@ -355,6 +362,8 @@ export function CityMap() {
           onClose={() => setPanel(false)}
         />
       )}
+
+      {stage === "play" && requesting && <RequestBox invite={invite} from={me?.name} onClose={() => setRequesting(false)} />}
 
       {weather && stage === "play" && <WeatherCorner weather={weather} />}
 

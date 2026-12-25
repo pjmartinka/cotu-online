@@ -19,7 +19,7 @@ export function WhoAreYou({ friends, onClaim, onNew, onCancel }: Props) {
   const picked = friends?.find(({ id }) => id === pickedId);
   const sorted = [...(friends ?? [])].sort((a, b) => a.name.localeCompare(b.name));
   return (
-    <section className="who" role="dialog" aria-label="Which one is you?">
+    <section className="popup who" role="dialog" aria-label="Which one is you?">
       <h2>Which one is you?</h2>
       {!friends && <p role="status">Finding your friends…</p>}
       {friends && !friends.length && <p>Nobody has moved in yet. You’re the first!</p>}
@@ -33,7 +33,7 @@ export function WhoAreYou({ friends, onClaim, onNew, onCancel }: Props) {
           </li>
         ))}
       </ul>
-      <div className="who-end">
+      <div className="popup-end">
         <button type="button" onClick={onCancel}>Back</button>
         <button type="button" onClick={onNew}>I’m new here</button>
         <button type="button" className="gold" disabled={!picked} onClick={() => picked && onClaim(picked)}>That’s me</button>

@@ -108,7 +108,7 @@ export const TABS: Tab[] = [
     options: [slider("ears", "Size", "Smaller", "Bigger"), pictures("earring", "Earrings"), colors("earringColor", "Earring color", FRAME_COLORS, "earring")],
   },
   { name: "Hat", view: "head", options: [{ kind: "pictures", feature: "hat", label: "Hat", first: [0, 20, 2] }, colors("hatColor", "Color", COLORS, "hat")] },
-  { name: "Top", view: "all", options: [colors("topColor", "Color", COLORS), colors("topColor2", "Pattern, or the shirt underneath", COLORS), { kind: "pictures", feature: "top", label: "Style", crop: "all", first: [0, 49, 50, 51, 52, 53, 54, 55, 56] }] },
+  { name: "Top", view: "chest", options: [colors("topColor", "Color", COLORS), colors("topColor2", "Pattern, or the shirt underneath", COLORS), { kind: "pictures", feature: "top", label: "Style", crop: "chest", first: [0, 49, 50, 51, 52, 53, 54, 55, 56] }] },
   {
     name: "Bottoms",
     view: "all",
