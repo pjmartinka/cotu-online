@@ -25,9 +25,9 @@ const GAMES: Game[] = [
     name: "It Is Tempting",
     about: "a wood shop game",
     url: "https://pjmartinka.github.io/MaximumCoolidge/",
-    // Among the workshops of the Central Eastside.
-    at: [-122.6632, 45.5172],
-    up: 14,
+    // Over the bar Roadside Attraction.
+    at: [-122.65327, 45.51562],
+    up: 8,
     icon: `<svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(9 24 24)">
       <path class="edge" d="M15 5q9-4 18 0l3 6v27l-3 5q-9 4-18 0l-3-5V11Z"/>
       <path d="M15 5q9-4 18 0l3 6v27l-3 5q-9 4-18 0l-3-5V11Z" fill="#aab4be"/>
