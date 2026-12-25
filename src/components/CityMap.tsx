@@ -369,7 +369,7 @@ export function CityMap() {
             </button>
           )}
           {stage === "play" && me && (
-            <button type="button" className="round" aria-label="Say something" title="Say something" aria-expanded={saying !== undefined} onClick={() => setSaying(saying ? undefined : "typing")}>
+            <button type="button" className="round" aria-label="Say something" title="Say something" disabled={!ready} aria-expanded={saying !== undefined} onClick={() => setSaying(saying ? undefined : "typing")}>
               <svg className="chat" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 3.5c5.4 0 9.5 3 9.5 7.200s-4.100 7.200-9.5 7.200c-1 0-2-.1-2.900-.3L4.5 21l.9-4.800c-1.800-1.300-2.900-3.200-2.900-5.5 0-4.200 4.100-7.200 9.5-7.200z" />
                 <path d="M7.800 10.800h.01M12 10.800h.01M16.200 10.800h.01" />
