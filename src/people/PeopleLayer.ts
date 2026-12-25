@@ -4,12 +4,13 @@ import { type Corners, Quads } from "../map/Quads";
 import { View, byZoom, metersPerPixel } from "../map/View";
 import type { Crowd, Walker } from "./Crowd";
 import type { Puff } from "./play";
+import { REACH, isOnTop, isShaky } from "./piles";
 import { SpeechBubbles } from "./SpeechBubbles";
 import { WATER } from "./buildGround";
 import { hasWords } from "./draw/body";
 import { ACTS, BEATS, drawAct } from "./draw/acts";
 import type { Pen } from "./draw/pen";
-import { HAND, drawBalloon, drawPerson, drawPuff } from "./drawPerson";
+import { HAND, drawBalloon, drawPerson, drawPuff, headHeight } from "./drawPerson";
 
 /** Hands back the picture with this name, drawing it if it's new. */
 type Draw = (name: string, draw: (pen: Pen) => void) => Box;
@@ -98,6 +99,29 @@ export class PeopleLayer implements CustomLayerInterface {
       .sort((a, b) => a.gap - b.gap || a.distance - b.distance)[0]?.walker;
   }
 
+  /**
+   * Whose head these feet are over, if anyone's, how far right of its middle, and
+   * how far above it. Both are in heights of a person. Someone who already has a
+   * person on their head doesn't count.
+   */
+  headUnder(x: number, y: number, dropped: Walker) {
+    const tall = heightAt(this.map.getZoom());
+    const { crowd } = this;
+    return this.placed
+      .filter(({ walker }) => walker !== dropped && this.canCarry(walker))
+      .map(({ walker, x: left, y: feet }) => {
+        const angle = walker.play?.angle ?? 0;
+        const head = headHeight(walker.person.look) * tall;
+        return { walker, off: (x - left - Math.sin(angle) * head) / tall, drop: (feet - Math.cos(angle) * head - y) / tall };
+      })
+      .filter(({ walker, off, drop }) => Math.abs(off) < REACH && drop < 1.1 && drop > -0.6 && (walker.isMe || !this.behindBuilding(walker, tall)) && !crowd.piles.some(({ members }) => members.slice(0, -1).some((member) => member.walker === walker)))
+      .sort((a, b) => Math.hypot(a.off, a.drop) - Math.hypot(b.off, b.drop))[0];
+  }
+
+  private canCarry(w: Walker) {
+    return !w.flight && !w.pop && (!w.play || w.play.kind === "hop" || w.play.kind === "piled") && (w.up > 0 || this.crowd.groundAt(w.x, w.y) !== WATER);
+  }
+
   /** Whether a building is between the camera and someone's middle. */
   private behindBuilding({ x, y, up }: Walker, tall: number) {
     const bearing = (this.map.getBearing() * Math.PI) / 180;
@@ -120,13 +144,14 @@ export class PeopleLayer implements CustomLayerInterface {
     const seconds = Math.min(0.1, (now - this.lastTime) / 1000);
     this.lastTime = now;
 
+    crowd.size = view.size;
+    crowd.sight = { tall: heightAt(view.zoom) * view.size, right: [Math.cos(view.bearing), Math.sin(view.bearing)], steep: Math.sin(view.pitch) };
     const placed = crowd.walkers.map((walker, i) => ({ walker, i, ...view.place(walker.x, walker.y, walker.up), depth: view.depthAt(walker.x, walker.y, walker.up) }));
     if (this.calm) crowd.update(crowd.playing ? seconds : 0, () => false);
     else {
       const inView = new Set(placed.filter((s) => s.x > -200 && s.y > -200 && s.x < view.width + 200 && s.y < view.height + 300).map((s) => s.walker));
       crowd.update(seconds, (walker) => walker === this.followed || (view.zoom >= 13.5 && inView.has(walker)));
     }
-    crowd.size = view.size;
 
     placed.sort((a, b) => b.depth - a.depth);
     for (const spot of placed) this.addPerson(sheet, view, spot, now / 1000);
@@ -184,6 +209,7 @@ export class PeopleLayer implements CustomLayerInterface {
     // follows, show faintly through buildings so they don't get lost.
     const hides = play?.kind === "held" || (walker.guest && walker.gathering) ? 0 : isMe || walker === this.followed ? 0.65 : 1;
     const act = play ? undefined : walker.act;
+    const onTop = play?.kind === "piled" && isOnTop(crowd, walker);
     // Only for flying across town. It blows up at the start, and shrinks at the end.
     const { flight } = walker;
     const flown = flight ? crowd.time - flight.start : 0;
@@ -196,7 +222,7 @@ export class PeopleLayer implements CustomLayerInterface {
     };
     const picture = (name: string, draw: (pen: Pen) => void) => sheet.get("person", `${i} ${name} ${redrawn}`, facing(draw));
 
-    if (!swimming && !(act && ACTS[act.name].place === "water")) {
+    if (!swimming && !onTop && !(act && ACTS[act.name].place === "water")) {
       const under = play ? (crowd.groundAt(walker.x, walker.y) ?? 0) : 0;
       const ground = walker.up ? view.place(walker.x, walker.y, under === WATER ? 0 : Math.min(under, walker.up)) : { x, y };
       const wide = (38 * scale) / (1 + walker.up / 40);
@@ -235,7 +261,7 @@ export class PeopleLayer implements CustomLayerInterface {
     }
     // Spinning turns them around their middle. Lying down puts it near the ground.
     const angle = play ? play.angle : 0;
-    const pivot = play?.kind === "held" ? 145 : MIDDLE;
+    const pivot = play?.kind === "held" ? 145 : play?.kind === "piled" ? 0 : MIDDLE;
     const lowered = play?.kind === "down" ? Math.abs(Math.sin(angle)) * (MIDDLE - 16) * scale : 0;
     const narrow = play?.kind === "hop" && play.twirl ? Math.cos(((crowd.time - play.start) / (play.until - play.start)) * Math.PI * 4) : 1;
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
@@ -245,7 +271,8 @@ export class PeopleLayer implements CustomLayerInterface {
     }) as Corners;
     quads.add(view, box, corners, { depth, hides, flip: left && !redrawn });
 
-    const named = isMe ? 1 : Math.max(clamp((view.zoom - NAMES_FROM) * 3), play ? 1 : 0);
+    // Between two people, a name would cover the face below.
+    const named = onTop ? 0 : isMe ? 1 : Math.max(clamp((view.zoom - NAMES_FROM) * 3), play ? 1 : 0);
     if (named > 0) {
       const size = isMe ? 0.5 : 0.42;
       const wide = (NAME.width * size) / 2;
@@ -260,7 +287,8 @@ export class PeopleLayer implements CustomLayerInterface {
   }
 
   /** Walking, standing, or being thrown about. */
-  private posePicture(picture: Draw, { play, moving, steps, person: { look } }: Walker, time: number, holding: boolean) {
+  private posePicture(picture: Draw, walker: Walker, time: number, holding: boolean) {
+    const { play, moving, steps, person: { look } } = walker;
     const nth = (perSecond: number) => Math.floor(time * perSecond) % FRAMES;
     if (play?.kind === "down" && play.dizzy) {
       const frame = nth(6);
@@ -268,6 +296,12 @@ export class PeopleLayer implements CustomLayerInterface {
         pen.rotate(Math.sin((frame / FRAMES) * Math.PI * 2) * 0.07);
         drawPerson(pen, look, { mood: "dizzy" });
       });
+    }
+    if (play?.kind === "piled" && !isShaky(this.crowd, walker)) {
+      // Arms out, for balance.
+      const frame = nth(5);
+      const tip = Math.sin((frame / FRAMES) * Math.PI * 2) * 7;
+      return picture(`balance ${frame}`, (pen) => drawPerson(pen, look, { arms: [[[-34, -2 + tip * 0.5], [-54, -8 + tip]], [[34, -2 - tip * 0.5], [54, -8 - tip]]] }));
     }
     if (play && play.kind !== "down" && !(play.kind === "hop" && play.twirl)) {
       const frame = nth(play.kind === "swim" ? 8 : 16);

@@ -36,6 +36,9 @@ export const HAND = { x: 41, y: -88 };
 /** Where the middle of someone's face is, for close-ups. */
 export const faceHeight = (look: Look) => frameOf(look).faceY;
 
+/** How high someone's head is, compared to the height people are drawn at. Hats don't count: they squash. */
+export const headHeight = (look: Look) => (34 - frameOf(look).faceY) / 150;
+
 export function drawPerson(pen: Pen, look: Look, { step, holding = false, flail, mood = flail === undefined ? "calm" : "alarmed", arms: placed, feet: put, legless = false }: Pose = {}) {
   const frame = frameOf(look);
   const swing = step === undefined ? 0 : Math.sin(step * Math.PI * 2);

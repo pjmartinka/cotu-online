@@ -6,7 +6,7 @@ import { WATER } from "./buildGround";
 import type { Crowd, Walker } from "./Crowd";
 
 export type Play = {
-  kind: "hop" | "held" | "air" | "down" | "swim";
+  kind: "hop" | "held" | "air" | "down" | "swim" | "piled";
   size: number;
   start: number;
   /** How far they've tipped over, in turns of the page: 0 is upright. */
@@ -33,7 +33,7 @@ const LYING = Math.PI / 2;
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 
-const begin = (crowd: Crowd, w: Walker, kind: Play["kind"], size: number): Play => {
+export const begin = (crowd: Crowd, w: Walker, kind: Play["kind"], size: number): Play => {
   w.flight = undefined;
   w.flying = false;
   w.streets = undefined;

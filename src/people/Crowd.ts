@@ -5,6 +5,7 @@ import { ACTS, type ActName, actsAt } from "./draw/acts";
 import { GRASS, GROUND_CELLS, WATER } from "./buildGround";
 import { STREET_ZOOM, type Streets } from "./buildStreets";
 import type { Person } from "./crew";
+import { type Pile, type Sight, balance, nudge } from "./piles";
 import { type Play, type Puff, knockOver, moveAlong, poke, popUp, shore } from "./play";
 import type { StreetsReply, StreetsRequest } from "./streets.worker";
 
@@ -73,9 +74,12 @@ export class Crowd {
   walkers: Walker[] = [];
   /** Splashes, dust and stars, for a moment each. */
   puffs: Puff[] = [];
+  /** People standing on each other's heads. */
+  piles: Pile[] = [];
   time = 0;
   /** How many meters one screen pixel covers. */
   size = 1;
+  sight: Sight = { tall: 1, right: [1, 0], steep: 1 };
   private worker: Worker;
   private squares = new Map<string, Square | "loading" | "missing">();
 
@@ -167,6 +171,7 @@ export class Crowd {
       else if (awake(walker)) this.walk(walker, seconds);
       else walker.moving = false;
     }
+    this.piles = this.piles.filter((pile) => balance(this, pile, seconds));
     if (seconds) this.greet();
   }
 
@@ -177,6 +182,7 @@ export class Crowd {
 
   /** A tap. It pops the balloon of anyone who's up in the air. */
   poke(w: Walker) {
+    if (w.play?.kind === "piled") return nudge(this, w);
     if (w.play && w.play.kind !== "hop") return;
     poke(this, w);
   }

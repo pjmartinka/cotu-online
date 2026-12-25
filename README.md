@@ -43,6 +43,7 @@ Every change to the `main` branch is published automatically by
 | The made-up townspeople | `src/people/crew.ts` |
 | What people get up to, like kayaking and picnics | `src/people/draw/acts.ts` |
 | How people walk, what they choose to do, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
+| Standing on heads, and how easily piles fall | `src/people/piles.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
 | The made-up events | `src/events/events.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
@@ -166,6 +167,9 @@ on the map, behind any buildings in the way.
   to pick them up, and let go while moving to throw them. In water they splash,
   then swim to shore or find a boat. They stay around wherever they land. Only the
   person doing it sees it.
+- **Piles:** let go of someone gently over another person's head and they stand on
+  it. Piles sway more with every person, and landing off center tips them. Left
+  alone, they come down after about a minute. See `src/people/piles.ts`.
 - **Speech bubbles:** tap your own character, "Find me" or the chat button to give
   them something to say. It pops up for a few seconds whenever anyone gets close, one person at a
   time. In the real town it's kept in the People tab, in the Says column.

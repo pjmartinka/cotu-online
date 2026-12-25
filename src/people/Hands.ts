@@ -3,9 +3,12 @@ import { toMeters } from "../map/ground";
 import { metersPerPixel } from "../map/View";
 import type { Crowd, Walker } from "./Crowd";
 import { type PeopleLayer, heightAt } from "./PeopleLayer";
+import { standOn } from "./piles";
 import { letGo, pickUp } from "./play";
 
 const TAP_DISTANCE = 7; // Pixels. Moving further picks someone up.
+const HANG = 0.8; // How far below the pointer their feet are, in heights of a person.
+const GENTLE = 450; // Pixels a second. Anything faster is a throw.
 const TAP_TIME = 350;
 const LIFT = 24;
 const FASTEST = 2300; // Pixels a second.
@@ -110,7 +113,7 @@ export class Hands {
     const { play } = walker;
     if (play?.kind !== "held") return;
     const tall = heightAt(this.map.getZoom());
-    const { lng, lat } = this.map.unproject([x, y + tall * 0.8 + LIFT]);
+    const { lng, lat } = this.map.unproject([x, y + tall * HANG + LIFT]);
     [walker.x, walker.y] = toMeters(lng, lat);
     walker.up = (LIFT * play.size) / Math.sin((this.map.getPitch() * Math.PI) / 180);
     const swing = Math.max(-0.9, Math.min(0.9, this.speed({ path })[0] * 0.0009));
@@ -147,6 +150,12 @@ export class Hands {
       const here = this.at(event);
       touch.path = [...touch.path.filter(({ at }) => here.at - at < MEMORY), here];
       const [right, down] = this.speed(touch);
+      const head = Math.hypot(right, down) < GENTLE && this.people.headUnder(here.x, here.y + heightAt(this.map.getZoom()) * HANG, walker);
+      if (head) {
+        standOn(this.crowd, head.walker, walker, head.off, head.drop);
+        this.map.triggerRepaint();
+        return;
+      }
       const bearing = (this.map.getBearing() * Math.PI) / 180;
       // Part of an upward flick is height, and the rest is distance.
       const away = -down * 0.9;
