@@ -16,6 +16,8 @@ function classIn(...names: string[]): ExpressionSpecification {
   return ["match", ["get", "class"], names, true, false];
 }
 
+const COLUMBIA_BRIDGES = ["Interstate Bridge", "Glenn L. Jackson Memorial Bridge"];
+
 const notTunnel: ExpressionSpecification = ["!=", ["get", "brunnel"], "tunnel"];
 const mainRoad = classIn("motorway", "trunk", "primary", "secondary", "tertiary");
 const sideRoad = classIn("minor", "service");
@@ -61,21 +63,6 @@ const ground: LayerSpecification[] = [
     paint: { "fill-color": palette.woods },
   },
   {
-    id: "water",
-    type: "fill",
-    source: CITY,
-    "source-layer": "water",
-    paint: { "fill-color": palette.river },
-  },
-  {
-    id: "streams",
-    type: "line",
-    source: CITY,
-    "source-layer": "waterway",
-    filter: notTunnel,
-    paint: { "line-color": palette.river, "line-width": width(0.5, 1.5, 4) },
-  },
-  {
     id: "paths",
     type: "line",
     source: CITY,
@@ -112,10 +99,29 @@ const ground: LayerSpecification[] = [
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": palette.street, "line-width": width(1.4, 7, 40) },
   },
+  // Water goes over the streets, so none show on the river. The bridges there
+  // are models, drawn by the sketch layer.
+  {
+    id: "water",
+    type: "fill",
+    source: CITY,
+    "source-layer": "water",
+    paint: { "fill-color": palette.river },
+  },
+  {
+    id: "streams",
+    type: "line",
+    source: CITY,
+    "source-layer": "waterway",
+    filter: notTunnel,
+    paint: { "line-color": palette.river, "line-width": width(0.5, 1.5, 4) },
+  },
   {
     id: "bridges",
     type: "line",
     source: BRIDGES,
+    // Up close, models replace these lines, except on the two Columbia bridges.
+    filter: ["any", ["<", ["zoom"], 13], ["in", ["get", "name"], ["literal", COLUMBIA_BRIDGES]]],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": palette.rose, "line-width": width(2.6, 7, 34) },
   },
@@ -158,33 +164,20 @@ const labels: LayerSpecification[] = [
     paint: { "text-color": palette.riverInk },
   },
   {
-    id: "neighborhood-names",
-    type: "symbol",
-    source: CITY,
-    "source-layer": "place",
-    minzoom: 12.5,
-    maxzoom: 16.5,
-    filter: ["all", classIn("neighbourhood", "suburb"), inPortland],
-    layout: {
-      "text-field": name,
-      "text-font": FONT,
-      "text-size": 14,
-      "text-max-width": 7,
-      "text-padding": 24,
-    },
-    paint: { "text-color": "#6f6b70", ...halo },
-  },
-  {
     id: "place-names",
     type: "symbol",
     source: PLACES,
+    filter: [">=", ["zoom"], ["get", "from"]],
     layout: {
       "text-field": ["get", "name"],
       "text-font": FONT,
-      "text-size": ["interpolate", ["linear"], ["zoom"], 11, 15, 13, 21, 16, 30],
+      "text-size": ["interpolate", ["linear"], ["zoom"], 11, 16, 13, 19, 16, 26],
       "text-max-width": 6,
       "text-line-height": 0.95,
       "text-padding": 6,
+      // Below the spot, so a name never covers its own building.
+      "text-anchor": "top",
+      "text-offset": [0, 0.5],
     },
     paint: { "text-color": palette.ink, ...halo, "text-halo-width": 2.4 },
   },

@@ -1,0 +1,486 @@
+// Simple models of the bridges over the Willamette. Spans and tower heights
+// follow the real ones, but roadways sit lower than in life, because the map's
+// ground is flat and the ramps need to come down to it.
+import { ink } from "../../palette";
+import riverBridges from "../../riverBridges.json";
+import { Axis, type Flat, type Shapes, type Vec, toMeters } from "./Shapes";
+
+type Bridge = {
+  name: string;
+  /** The two river banks. */
+  from: Flat;
+  to: Flat;
+  width: number;
+  deck: number;
+  /** Where the modeled part starts and ends, in meters from the first bank. */
+  span: Flat;
+  rampWidth: number;
+  build: (b: Builder) => void;
+};
+
+const range = (from: number, to: number, steps: number) =>
+  Array.from({ length: steps + 1 }, (_, i) => from + ((to - from) * i) / steps);
+
+class Builder {
+  constructor(
+    readonly shapes: Shapes,
+    readonly axis: Axis,
+    readonly half: number,
+    readonly deck: number,
+  ) {}
+
+  line(a: Vec, b: Vec, width = 1.4) {
+    this.shapes.beam(this.axis.at(...a), this.axis.at(...b), width);
+  }
+
+  box(t0: number, t1: number, s0: number, s1: number, z0: number, z1: number, topScale = 1) {
+    const corner = (t: number, s: number): Flat => {
+      const [x, y] = this.axis.at(t, s, 0);
+      return [x, y];
+    };
+    this.shapes.prism([corner(t0, s0), corner(t1, s0), corner(t1, s1), corner(t0, s1)], z0, z1, topScale);
+  }
+
+  road(t0: number, t1: number, z = this.deck, thickness = 2) {
+    this.shapes.color = ink.roseRoad;
+    this.box(t0, t1, -this.half, this.half, z - thickness, z);
+    this.shapes.color = ink.rose;
+  }
+
+  pier(t: number, top = this.deck - 2, thickness = 7) {
+    this.box(t - thickness / 2, t + thickness / 2, -this.half * 0.95, this.half * 0.95, 0, top);
+  }
+
+  /** A curve on both sides of the road. */
+  curve(points: Flat[], width = 1.8, side = this.half) {
+    for (const s of [-side, side]) {
+      for (let i = 1; i < points.length; i++) {
+        this.line([points[i - 1][0], s, points[i - 1][1]], [points[i][0], s, points[i][1]], width);
+      }
+    }
+  }
+
+  /** Two walls of crossed beams between a lower and an upper curve. */
+  truss(t0: number, t1: number, panels: number, low: (t: number) => number, high: (t: number) => number, roof = true) {
+    const ts = range(t0, t1, panels);
+    this.curve(ts.map((t) => [t, low(t)]));
+    this.curve(ts.map((t) => [t, high(t)]));
+    ts.forEach((t, i) => {
+      for (const s of [-this.half, this.half]) {
+        this.line([t, s, low(t)], [t, s, high(t)], 1.1);
+        if (i === 0) continue;
+        const before = ts[i - 1];
+        // Diagonals lean towards the middle of the span.
+        if (i <= panels / 2) this.line([before, s, high(before)], [t, s, low(t)], 1);
+        else this.line([before, s, low(before)], [t, s, high(t)], 1);
+      }
+      if (roof && high(t) > this.deck + 5) this.line([t, -this.half, high(t)], [t, this.half, high(t)], 0.9);
+    });
+  }
+
+  /** An open tower of four legs with cross bracing, as on the lift bridges. */
+  liftTower(t: number, depth: number, bottom: number, top: number) {
+    for (const s of [-this.half, this.half]) {
+      for (const side of [t - depth / 2, t + depth / 2]) this.line([side, s, bottom], [side, s, top], 1.9);
+      const levels = range(bottom, top, 5);
+      levels.forEach((z, i) => {
+        this.line([t - depth / 2, s, z], [t + depth / 2, s, z], 1);
+        if (i > 0) this.line([t - depth / 2, s, levels[i - 1]], [t + depth / 2, s, z], 0.9);
+      });
+    }
+    for (const z of [top, top - 7]) {
+      for (const side of [t - depth / 2, t + depth / 2]) this.line([side, -this.half, z], [side, this.half, z], 1.4);
+    }
+    this.line([t, -this.half, top], [t, this.half, top - 7], 1);
+    this.line([t, this.half, top], [t, -this.half, top - 7], 1);
+  }
+
+  /** The small house for the bridge operator, beside the road. */
+  house(t: number, side: number, height: number, roof = 5) {
+    const middle = side * (this.half + 3);
+    this.box(t - 3.5, t + 3.5, middle - 3.5, middle + 3.5, 0, this.deck + height);
+    if (roof > 0) this.box(t - 4.4, t + 4.4, middle - 4.4, middle + 4.4, this.deck + height, this.deck + height + roof, 0.05);
+  }
+}
+
+const hump = (t: number, t0: number, t1: number) => 1 - ((2 * (t - t0)) / (t1 - t0) - 1) ** 2;
+
+const bridges: Bridge[] = [
+  {
+    // Suspension bridge with a pair of pointed towers.
+    name: "Saint Johns Bridge",
+    from: [-122.76662, 45.58421],
+    to: [-122.76223, 45.58629],
+    width: 18,
+    deck: 42,
+    span: [-105, 512],
+    rampWidth: 16,
+    build(b) {
+      const towers = [22, 390];
+      const top = 104;
+      b.road(-105, 512);
+      const cable = (t: number) => b.deck + 4 + (top - b.deck - 4) * ((t - 206) / 184) ** 2;
+      const points = range(towers[0], towers[1], 24).map((t): Flat => [t, cable(t)]);
+      b.curve(points, 1.8);
+      b.curve([[-105, b.deck], [towers[0], top]], 1.8);
+      b.curve([[towers[1], top], [512, b.deck]], 1.8);
+      for (const s of [-b.half, b.half]) {
+        for (const [t, z] of points) b.line([t, s, b.deck], [t, s, z], 0.45);
+        for (let t = -85; t < 15; t += 17) {
+          const z = b.deck + ((top - b.deck) * (t + 105)) / 127;
+          b.line([t, s, b.deck], [t, s, z], 0.45);
+          b.line([412 - t, s, b.deck], [412 - t, s, z], 0.45);
+        }
+      }
+      for (const t of towers) {
+        b.box(t - 6, t + 6, -b.half - 4, b.half + 4, 0, 9);
+        for (const s of [-b.half, b.half]) {
+          b.box(t - 3, t + 3, s - 2.4, s + 2.4, 9, top);
+          // Spires.
+          b.box(t - 2, t + 2, s - 1.6, s + 1.6, top, top + 17, 0.04);
+        }
+        // Pointed arches, over the road and at the top.
+        for (const [base, peak] of [[b.deck + 14, b.deck + 28], [top - 18, top - 3]]) {
+          b.line([t, -b.half, base], [t, 0, peak], 2);
+          b.line([t, b.half, base], [t, 0, peak], 2);
+          b.line([t, -b.half, peak], [t, b.half, peak], 2);
+        }
+        b.line([t, -b.half, 12], [t, b.half, b.deck - 4], 1.3);
+        b.line([t, b.half, 12], [t, -b.half, b.deck - 4], 1.3);
+      }
+      for (const t of [-60, -105, 467, 512]) b.pier(t, b.deck - 2, 4);
+    },
+  },
+  {
+    // Railroad bridge below St. Johns: a lift span between two tall towers.
+    name: "Railroad Bridge 5.1",
+    from: [-122.74956, 45.57501],
+    to: [-122.74507, 45.57871],
+    width: 10,
+    deck: 13,
+    span: [0, 540],
+    rampWidth: 8,
+    build(b) {
+      b.road(0, 540);
+      for (const [t0, t1] of [[20, 105], [105, 190], [350, 435], [435, 520]]) {
+        b.truss(t0, t1, 6, () => b.deck, (t) => b.deck + 9 + 7 * hump(t, t0, t1));
+        b.pier(t1);
+      }
+      b.truss(196, 344, 10, () => b.deck, (t) => b.deck + 13 + 10 * hump(t, 196, 344));
+      for (const t of [190, 350]) {
+        b.pier(t, b.deck - 2, 12);
+        b.liftTower(t, 12, b.deck, 70);
+      }
+    },
+  },
+  {
+    // Tied arch: the arch dives through the double roadway to its feet.
+    name: "Fremont Bridge",
+    from: [-122.68432, 45.53684],
+    to: [-122.68154, 45.53911],
+    width: 24,
+    deck: 42,
+    span: [-150, 483],
+    rampWidth: 12,
+    build(b) {
+      const middle = 166;
+      b.road(-150, 483);
+      b.road(-150, 483, b.deck - 8, 1.6);
+      const arch = (d: number) =>
+        d <= 191 ? 102 - 60 * (d / 137) ** 2 + Math.max(0, d - 137) * 0.35 : 9.5 + 25 * Math.min(1, (d - 191) / 118) ** 0.7;
+      const points = range(-309, 309, 44).map((d): Flat => [middle + d, Math.max(8, arch(Math.abs(d)))]);
+      b.curve(points, 3.4);
+      b.curve(points.filter(([, z]) => z > b.deck).map(([t, z]) => [t, z - 5]), 1.4);
+      for (const s of [-b.half, b.half]) {
+        for (const [t, z] of points) b.line([t, s, Math.min(z, b.deck - 8)], [t, s, Math.max(z, b.deck)], z > b.deck ? 0.6 : 1.2);
+      }
+      for (const [t, z] of points) if (z > b.deck + 16) b.line([t, -b.half, z], [t, b.half, z], 1);
+      for (const d of [-191, 191]) b.pier(middle + d, 9, 16);
+      for (const d of [-309, 309]) b.pier(middle + d, b.deck - 9, 6);
+    },
+  },
+  {
+    // A row of humped trusses, with a drawbridge in the middle.
+    name: "Broadway Bridge",
+    from: [-122.67535, 45.53118],
+    to: [-122.67281, 45.5326],
+    width: 16,
+    deck: 24,
+    span: [-90, 318],
+    rampWidth: 15,
+    build(b) {
+      b.road(-90, 318);
+      const joints = [-90, -4, 80, 165, 250, 318];
+      for (let i = 1; i < joints.length; i++) {
+        const [t0, t1] = [joints[i - 1] + 1, joints[i] - 1];
+        if (i === 3) {
+          // The two leaves are tallest at their hinges and thin in the middle.
+          const height = (t: number) => b.deck + 6 + 13 * Math.abs((2 * (t - t0)) / (t1 - t0) - 1) ** 1.4;
+          b.truss(t0, t1, 8, () => b.deck, height);
+        } else {
+          b.truss(t0, t1, 7, () => b.deck, (t) => b.deck + 7 + 11 * hump(t, t0, t1));
+        }
+      }
+      for (const t of joints) b.pier(t, b.deck - 2, t === 80 || t === 165 ? 14 : 6);
+      b.house(80, 1, 7, 4);
+      b.house(165, -1, 7, 4);
+    },
+  },
+  {
+    // Two decks and a lift span between two towers.
+    name: "Steel Bridge",
+    from: [-122.67055, 45.52698],
+    to: [-122.66787, 45.52808],
+    width: 22,
+    deck: 21,
+    span: [-6, 248],
+    rampWidth: 11,
+    build(b) {
+      const low = 9;
+      b.road(-6, 248);
+      b.road(-6, 248, low, 1.6);
+      const top = b.deck + 11;
+      for (const [t0, t1] of [[0, 86], [92, 150], [156, 242]]) {
+        b.truss(t0, t1, 6, () => low, (t) => top + (t0 === 92 ? 0 : 4 * hump(t, t0, t1)));
+      }
+      for (const t of [89, 153]) {
+        b.pier(t, low - 1, 10);
+        b.liftTower(t, 11, low, 68);
+        // Counterweights hang high while the span is down.
+        b.box(t - 4, t + 4, -b.half * 0.7, b.half * 0.7, 50, 60);
+      }
+      for (const t of [0, 242]) b.pier(t, low - 1);
+    },
+  },
+  {
+    // Drawbridge with two small Italian-looking towers and arched trusses.
+    name: "Burnside Bridge",
+    from: [-122.66915, 45.52309],
+    to: [-122.6659, 45.52302],
+    width: 26,
+    deck: 19,
+    span: [-20, 274],
+    rampWidth: 24,
+    build(b) {
+      b.road(-20, 274);
+      const under = (t0: number, t1: number) => (t: number) => 5 + (b.deck - 9) * hump(t, t0, t1);
+      for (const [t0, t1] of [[4, 84], [92, 162], [170, 250]]) {
+        b.truss(t0, t1, 8, under(t0, t1), () => b.deck - 2, false);
+      }
+      for (const t of [88, 166]) b.pier(t, b.deck - 2, 13);
+      for (const t of [2, 252]) b.pier(t);
+      b.house(88, 1, 11);
+      b.house(166, 1, 11);
+    },
+  },
+  {
+    // A plain, low drawbridge with a control room at each pier.
+    name: "Morrison Bridge",
+    from: [-122.67112, 45.51823],
+    to: [-122.66756, 45.51734],
+    width: 26,
+    deck: 19,
+    span: [6, 262],
+    rampWidth: 12,
+    build(b) {
+      b.road(6, 262, b.deck, 2.6);
+      for (const [t0, t1] of [[22, 100], [108, 187], [195, 262]]) {
+        b.truss(t0, t1, 8, (t) => 8 + (b.deck - 12) * hump(t, t0, t1), () => b.deck - 2.6, false);
+      }
+      for (const t of [104, 191]) {
+        b.pier(t, b.deck - 2, 14);
+        b.house(t, 1, 9, 0);
+      }
+      for (const t of [20, 260]) b.pier(t);
+    },
+  },
+  {
+    // The old lift bridge: six truss spans, two towers, two big red weights.
+    name: "Hawthorne Bridge",
+    from: [-122.67322, 45.51382],
+    to: [-122.66827, 45.51248],
+    width: 20,
+    deck: 14,
+    span: [2, 412],
+    rampWidth: 9,
+    build(b) {
+      b.road(2, 412);
+      const joints = [2, 69, 137, 211, 279, 346, 412];
+      for (let i = 1; i < joints.length; i++) {
+        const [t0, t1] = [joints[i - 1] + 1.5, joints[i] - 1.5];
+        b.truss(t0, t1, 7, () => b.deck, (t) => b.deck + 6.5 + 5 * hump(t, t0, t1));
+      }
+      for (const t of joints) b.pier(t);
+      for (const t of [137, 211]) {
+        b.liftTower(t, 9, b.deck, 54);
+        b.box(t - 3.5, t + 3.5, -b.half * 0.85, b.half * 0.85, 37, 49);
+      }
+      b.house(174, 0, 13, 3);
+    },
+  },
+  {
+    // Freeway bridge: two decks stacked in a plain truss.
+    name: "Marquam Bridge",
+    from: [-122.67104, 45.50681],
+    to: [-122.66707, 45.50928],
+    width: 22,
+    deck: 38,
+    span: [20, 393],
+    rampWidth: 13,
+    build(b) {
+      b.road(20, 393);
+      b.road(20, 393, b.deck - 9, 1.6);
+      const piers = [48, 139, 273, 364];
+      const nearest = (t: number) => Math.min(Math.abs(t - 139), Math.abs(t - 273));
+      const low = (t: number) => b.deck - 11 - 9 * Math.max(0, 1 - nearest(t) / 50) ** 1.5;
+      b.truss(20, 393, 28, low, () => b.deck - 2, false);
+      for (const t of piers) b.pier(t, low(t), 6);
+    },
+  },
+  {
+    // Cable-stayed bridge for trains, buses, bikes and feet.
+    name: "Tilikum Crossing",
+    from: [-122.66898, 45.50367],
+    to: [-122.66498, 45.50624],
+    width: 18,
+    deck: 21,
+    span: [-26, 450],
+    rampWidth: 14,
+    build(b) {
+      b.road(-26, 450, b.deck, 1.6);
+      const top = 60;
+      for (const t of [93, 331]) {
+        b.box(t - 9, t + 9, -b.half - 5, b.half + 5, 0, 4);
+        for (const s of [-1, 1]) {
+          b.line([t, s * (b.half + 3), 4], [t, s * (b.half + 1), b.deck], 3);
+          b.line([t, s * (b.half + 1), b.deck], [t, s * 3.4, top], 2.8);
+          for (let i = 1; i <= 7; i++) {
+            for (const way of [-1, 1]) {
+              b.line([t + way * i * 16.3, s * b.half, b.deck], [t, s * 4, top - 13 + i * 1.7], 0.5);
+            }
+          }
+        }
+        b.line([t, -b.half - 1, b.deck - 2], [t, b.half + 1, b.deck - 2], 2.4);
+      }
+      for (const t of [-26, 450]) b.pier(t, b.deck - 2, 4);
+    },
+  },
+  {
+    // Long, thin road on a truss that swoops down to its piers.
+    name: "Ross Island Bridge",
+    from: [-122.66754, 45.50099],
+    to: [-122.66164, 45.50146],
+    width: 14,
+    deck: 34,
+    span: [-60, 520],
+    rampWidth: 13,
+    build(b) {
+      b.road(-60, 520);
+      const piers = [52, 150, 313, 411];
+      const low = (t: number) => {
+        const d = Math.min(Math.abs(t - 150), Math.abs(t - 313));
+        return b.deck - 6 - 17 * Math.max(0, 1 - d / 78) ** 1.8;
+      };
+      b.truss(52, 411, 32, low, () => b.deck - 2, false);
+      for (const t of piers) b.pier(t, low(t), 6);
+      for (const t of [-60, -4, 465, 520]) b.pier(t, b.deck - 2, 3);
+    },
+  },
+  {
+    // Three slim arches under the road.
+    name: "Sellwood Bridge",
+    from: [-122.66757, 45.46428],
+    to: [-122.66359, 45.46427],
+    width: 18,
+    deck: 22,
+    span: [-50, 362],
+    rampWidth: 16,
+    build(b) {
+      b.road(-50, 362);
+      for (const [t0, t1] of [[-46, 83], [85, 227], [229, 358]]) {
+        const points = range(t0, t1, 14).map((t): Flat => [t, 3 + (b.deck - 6) * hump(t, t0, t1)]);
+        b.curve(points, 2.2);
+        for (const s of [-b.half, b.half]) for (const [t, z] of points) b.line([t, s, z], [t, s, b.deck], 0.9);
+      }
+      for (const t of [-46, 84, 228, 358]) b.pier(t, 5, 9);
+    },
+  },
+];
+
+const smooth = (x: number) => {
+  const c = Math.min(1, Math.max(0, x));
+  return c * c * (3 - 2 * c);
+};
+
+// The roads leading up to a bridge follow the real ones, and climb from the
+// street to the height of the bridge.
+function addRamps(shapes: Shapes, bridge: Bridge, axis: Axis) {
+  const feature = riverBridges.features.find((f) => f.properties.name === bridge.name);
+  if (!feature) return;
+  const [t0, t1] = bridge.span;
+  const lines = feature.geometry.coordinates.map((line) => {
+    const points = line.map(([longitude, latitude]) => toMeters(longitude, latitude));
+    return points.flatMap((p, i): Flat[] => {
+      if (i === 0) return [p];
+      const q = points[i - 1];
+      const steps = Math.max(1, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 9));
+      return range(0, 1, steps).slice(1).map((k): Flat => [q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k]);
+    });
+  });
+  const onBridge = (p: Flat) => {
+    const [t, side] = axis.measure(p);
+    return t > t0 && t < t1 && Math.abs(side) < bridge.width / 2 + 14;
+  };
+  const distance = (a: Flat, b: Flat) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // Where a road really ends, not just where one square of map data stops.
+  const streetEnds = lines.flatMap((line, i) =>
+    [line[0], line[line.length - 1]].filter(
+      (end) => !onBridge(end) && !lines.some((other, j) => j !== i && other.some((p) => distance(p, end) < 9)),
+    ),
+  );
+  const gateway = (p: Flat): Flat => {
+    const [t] = axis.measure(p);
+    const [x, y] = axis.at(t < (t0 + t1) / 2 ? t0 : t1, 0, 0);
+    return [x, y];
+  };
+  const heightAt = (p: Flat) =>
+    bridge.deck * Math.min(1, ...streetEnds.map((end) => smooth(distance(p, end) / Math.max(20, distance(end, gateway(end)) - 12))));
+
+  shapes.newPart();
+  const half = bridge.rampWidth / 2;
+  for (const line of lines) {
+    const edges = line.map((p, i) => {
+      const a = line[Math.max(0, i - 1)];
+      const b = line[Math.min(line.length - 1, i + 1)];
+      const length = distance(a, b) || 1;
+      const nx = (-(b[1] - a[1]) / length) * half;
+      const ny = ((b[0] - a[0]) / length) * half;
+      const z = heightAt(p) + 0.3;
+      return { left: [p[0] - nx, p[1] - ny, z] as Vec, right: [p[0] + nx, p[1] + ny, z] as Vec, z, p };
+    });
+    for (let i = 1; i < edges.length; i++) {
+      const a = edges[i - 1];
+      const b = edges[i];
+      if (onBridge([(a.p[0] + b.p[0]) / 2, (a.p[1] + b.p[1]) / 2])) continue;
+      const lower = ([x, y, z]: Vec): Vec => [x, y, Math.max(0, z - 1.8)];
+      shapes.color = ink.roseRoad;
+      shapes.polygon([a.left, b.left, b.right, a.right]);
+      shapes.color = ink.rose;
+      shapes.polygon([b.left, a.left, lower(a.left), lower(b.left)]);
+      shapes.polygon([a.right, b.right, lower(b.right), lower(a.right)]);
+      if (i % 4 === 0 && b.z > 6) shapes.beam([b.p[0], b.p[1], 0], [b.p[0], b.p[1], b.z - 1], 2);
+    }
+  }
+}
+
+export function addBridges(shapes: Shapes) {
+  shapes.color = ink.rose;
+  shapes.ownInk = true;
+  for (const bridge of bridges) {
+    const axis = new Axis(toMeters(...bridge.from), toMeters(...bridge.to));
+    shapes.newPart();
+    bridge.build(new Builder(shapes, axis, bridge.width / 2, bridge.deck));
+    addRamps(shapes, bridge, axis);
+  }
+  shapes.ownInk = false;
+}

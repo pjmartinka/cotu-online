@@ -3,6 +3,7 @@
 import { VectorTile, type VectorTileFeature, classifyRings } from "@mapbox/vector-tile";
 import earcut from "earcut";
 import { PbfReader } from "pbf";
+import { facades, replaced } from "./models/landmarks";
 
 export type TileAddress = { z: number; x: number; y: number };
 
@@ -22,8 +23,9 @@ export type TileShapes = {
 //   uint16 face       number shared by all corners of one flat face
 //   int8 nx, ny       direction the wall faces; 0, 0 for roofs
 //   uint8 seed        random number, the same for the whole building
-//   uint8 unused
-export const VERTEX_BYTES = 16;
+//   uint8 look        which landmark facade to use, 0 for none
+//   uint8 r, g, b, a  the real color, if a is not 0
+export const VERTEX_BYTES = 20;
 export const EXTENT = 4096;
 
 const DEFAULT_HEIGHT_METERS = 5;
@@ -43,6 +45,9 @@ class Vertices {
   private buffer = new ArrayBuffer(1 << 20);
   private view = new DataView(this.buffer);
   count = 0;
+  look = 0;
+  /** Real color as 0xrrggbb, or -1. */
+  real = -1;
 
   add(x: number, y: number, z: number, along: number, top: number, face: number, nx: number, ny: number, seed: number) {
     let at = this.count * VERTEX_BYTES;
@@ -62,6 +67,8 @@ class Vertices {
     v.setInt8((at += 2), nx);
     v.setInt8(at + 1, ny);
     v.setUint8(at + 2, seed);
+    v.setUint8(at + 3, this.look);
+    v.setUint32(at + 4, this.real < 0 ? 0 : ((this.real << 8) | 255) >>> 0);
     return this.count++;
   }
 
@@ -128,10 +135,21 @@ function addWalls(ring: Point[], base: number, top: number, unit: number, id: nu
   return part + 1;
 }
 
+// Where a spot given in longitude and latitude falls in this tile.
+function inTile([longitude, latitude]: [number, number], { z, x, y }: TileAddress): Point {
+  const across = (longitude + 180) / 360;
+  const down = (1 - Math.asinh(Math.tan((latitude * Math.PI) / 180)) / Math.PI) / 2;
+  return { x: (across * 2 ** z - x) * EXTENT, y: (down * 2 ** z - y) * EXTENT };
+}
+
 function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, indices: number[]) {
   const layer = tile.layers.building;
   if (!layer) return;
   const unit = metersPerUnit(address.z);
+  const near = <T extends { at: [number, number]; reach: number }>(list: T[]) =>
+    list.map((item) => ({ item, ...inTile(item.at, address), reach: item.reach / unit }));
+  const special = near(facades);
+  const hidden = near(replaced);
 
   for (let f = 0; f < layer.length; f++) {
     const feature = layer.feature(f);
@@ -140,14 +158,25 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
     const base = Math.round(Number(feature.properties.render_min_height ?? 0) * 10);
     // A few entries in the data are underground or upside down.
     if (base < 0 || top <= base) continue;
+    const color = /^#([0-9a-f]{6})$/i.exec(String(feature.properties.colour ?? ""));
+    out.real = color ? parseInt(color[1], 16) : -1;
 
     for (const polygon of classifyRings(feature.loadGeometry())) {
       let minX = Infinity;
       let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
       for (const p of polygon[0]) {
         minX = Math.min(minX, p.x);
         minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x);
+        maxY = Math.max(maxY, p.y);
       }
+      const isNear = (spot: { x: number; y: number; reach: number }) =>
+        Math.hypot(spot.x - (minX + maxX) / 2, spot.y - (minY + maxY) / 2) < spot.reach;
+      if (hidden.some(isNear)) continue;
+      // Only the tall parts: next-door buildings can be just as close.
+      out.look = top > 600 ? (special.find(isNear)?.item.look ?? 0) : 0;
       const id = hash(address.x * EXTENT + minX, address.y * EXTENT + minY);
 
       let part = 1;

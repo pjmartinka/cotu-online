@@ -18,6 +18,9 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 
 export const ink = {
   paper: rgb(palette.paper),
+  rose: rgb(palette.rose),
+  roseRoad: rgb("#f3b4bf"),
+  roseInk: rgb("#7d1c3b"),
   ink: rgb(palette.ink),
   pencil: rgb("#8a8580"),
   white: rgb("#ffffff"),

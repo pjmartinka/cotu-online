@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { START } from "../map/camera";
 import { CITY } from "../map/sources";
 import type { MapStatus } from "../map/types";
+import { Logo } from "./Logo";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./CityMap.css";
 
@@ -56,7 +57,7 @@ export function CityMap() {
       <div ref={container} className="city-map" aria-label="Map of Portland, Oregon" />
 
       <h1 className="wordmark">
-        COTU <span>Center of the Universe</span>
+        <Logo />
       </h1>
 
       <div className="dock">

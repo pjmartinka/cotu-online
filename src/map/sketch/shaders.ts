@@ -36,7 +36,8 @@ precision highp float;
 layout(location = 0) in vec2 a_position;
 layout(location = 1) in vec4 a_measures; // height, along, top, face
 layout(location = 2) in vec4 a_facing;   // normal x, y
-layout(location = 3) in vec2 a_seed;
+layout(location = 3) in vec2 a_seed;     // random seed, look
+layout(location = 4) in vec4 a_real;     // real color, if known
 uniform mat4 u_matrix;
 uniform vec3 u_tile; // ground position of the tile corner, and size of one unit
 uniform float u_rise;
@@ -46,6 +47,8 @@ out float v_finished;
 flat out float v_face;
 flat out float v_top;
 flat out float v_seed;
+flat out float v_look;
+flat out vec4 v_real;
 flat out vec2 v_normal;
 ${finished}
 void main() {
@@ -55,6 +58,8 @@ void main() {
   v_top = a_measures.z * 0.1;
   v_face = a_measures.w;
   v_seed = a_seed.x / 255.0;
+  v_look = a_seed.y;
+  v_real = a_real;
   v_normal = a_facing.xy;
   v_finished = finishedAt(u_tile.xy + a_position * u_tile.z);
 }
@@ -68,6 +73,8 @@ in float v_finished;
 flat in float v_face;
 flat in float v_top;
 flat in float v_seed;
+flat in float v_look;
+flat in vec4 v_real;
 flat in vec2 v_normal;
 uniform vec4 u_bounds;
 uniform vec2 u_screen_right; // which way on the ground is right on the screen
@@ -98,6 +105,65 @@ float pressure(vec2 at) {
   return smoothstep(0.28, 0.62, texture(u_noise, at).b);
 }
 
+// A soft-edged band: 1 between "from" and "to".
+float band(float value, float from, float to) {
+  float soft = fwidth(value) * 0.7;
+  return smoothstep(from - soft, from + soft, value) * (1.0 - smoothstep(to - soft, to + soft, value));
+}
+
+// A grid of windows. "size" is one window with its wall, "open" how much of it is glass.
+float windows(vec2 wall, vec2 size, vec2 open) {
+  vec2 cell = wall / size;
+  vec2 inCell = abs(fract(cell) - 0.5) * 2.0;
+  vec2 soft = fwidth(cell) * 1.6;
+  vec2 glass = 1.0 - smoothstep(open - soft, open + soft, inCell);
+  float clear = smoothstep(2.0, 4.0, 1.0 / max(fwidth(cell.x), fwidth(cell.y)));
+  // Too small to draw one by one, the windows blend into an even tint.
+  return mix(open.x * open.y, glass.x * glass.y, clear);
+}
+
+// Walls of particular landmarks. Changes the color and returns the pencil marks.
+float facade(float along, float up, inout vec3 color) {
+  if (v_look < 1.5) {
+    // Big Pink: rosy stone and rosy glass, in long even rows.
+    color = mix(vec3(0.95, 0.71, 0.69), vec3(0.80, 0.50, 0.53), windows(vec2(along, up), vec2(3.4, 3.8), vec2(0.72, 0.5)));
+    return ruled(up, 15.2, 0.6) * 0.3;
+  }
+  if (v_look < 2.5) {
+    // The Portland Building: teal base, cream walls with tiny square windows,
+    // and in the middle a dark glass panel, two brick-red pilasters and a keystone.
+    const vec3 cream = vec3(0.98, 0.93, 0.80);
+    const vec3 teal = vec3(0.36, 0.62, 0.62);
+    const vec3 brick = vec3(0.76, 0.40, 0.31);
+    const vec3 glass = vec3(0.33, 0.38, 0.47);
+    float across = abs(along - 30.0);
+    color = mix(cream, glass, windows(vec2(along, up), vec2(3.9, 3.9), vec2(0.36, 0.36)));
+    color = mix(color, glass, band(across, -1.0, 15.0) * band(up, 14.0, 52.0));
+    color = mix(color, brick, band(across, 5.0, 12.0) * band(up, 14.0, 46.0));
+    float flutes = ruled(along, 1.75, 0.7) * band(across, 5.0, 12.0) * band(up, 14.0, 45.0);
+    color = mix(color, brick, band(across, -1.0, 11.0 + (up - 46.0) * 0.55) * band(up, 46.0, 60.0));
+    color = mix(color, cream, band(across, 4.0, 13.0) * band(up, 45.0, 47.5));
+    // The base steps back as it goes up.
+    float base = max(band(up, -1.0, 7.0), max(band(up, 7.0, 10.5) * band(across, -1.0, 27.0), band(up, 10.5, 14.0) * band(across, -1.0, 24.0)));
+    color = mix(color, teal, base);
+    return max(flutes * 0.5, base * ruled(up, 3.5, 0.6) * 0.5);
+  }
+  if (v_look < 3.5) {
+    // Wells Fargo Center: white marble stripes running straight up.
+    color = mix(vec3(0.99), vec3(0.45, 0.47, 0.53), windows(vec2(along, up), vec2(3.0, 200.0), vec2(0.45, 0.93)));
+    return ruled(up, v_top, 0.8) * 0.5;
+  }
+  if (v_look < 4.5) {
+    // KOIN Center: warm brick with pale trim.
+    color = mix(vec3(0.84, 0.53, 0.40), vec3(0.45, 0.33, 0.36), windows(vec2(along, up), vec2(3.6, 3.8), vec2(0.42, 0.5)));
+    color = mix(color, vec3(0.97, 0.90, 0.80), band(fract(up / 19.0) * 19.0, 0.0, 1.3));
+    return 0.0;
+  }
+  // Twelve West: pale glass with fine floor lines.
+  color = mix(vec3(0.78, 0.88, 0.90), vec3(0.56, 0.72, 0.78), windows(vec2(along, up), vec2(2.4, 3.7), vec2(0.8, 0.62)));
+  return ruled(up, 3.7, 0.5) * 0.35;
+}
+
 void main() {
   if (v_position.x < u_bounds.x || v_position.y < u_bounds.y ||
       v_position.x >= u_bounds.z || v_position.y >= u_bounds.w) discard;
@@ -115,6 +181,8 @@ void main() {
   else if (pick < 0.07) wash = u_ochre;
   else if (pick < 0.13) wash = u_blush;
   else if (pick < 0.16) wash = u_glass;
+  // Where the real color is on record, use it, a little faded like old ink.
+  if (v_real.a > 0.5) wash = mix(vec3(1.0), v_real.rgb, 0.8) * 0.97 + 0.03;
 
   if (roof) {
     color = mix(u_white, wash, tall ? 0.0 : 0.75);
@@ -152,6 +220,10 @@ void main() {
     } else {
       // Only a hint: a few short strokes near the top.
       ink = floors * smoothstep(0.45, 0.95, up / v_top) * 0.7;
+    }
+    if (v_look > 0.5) {
+      ink = facade(along, up, color);
+      color = mix(color, color * u_shade, shade);
     }
     // Darker faces get extra diagonal hatching.
     ink = max(ink, shade * 0.4 * ruled(along + up * 0.9, 1.9, 0.6) * pressure(vec2(along + up, along - up) / 60.0));
@@ -217,6 +289,73 @@ void main() {
 }
 `;
 
+// Hand-made models: bridges and a few landmarks.
+const modelOutputs = /* glsl */ `
+layout(location = 0) out vec4 out_color;
+layout(location = 1) out vec4 out_face;
+void mark(vec3 color, float ownInk, float face) {
+  out_color = vec4(color, 0.0);
+  // The last number tells the paper step to outline in the model's own color.
+  out_face = vec4(mod(face, 256.0) / 255.0, (128.0 + mod(floor(face / 256.0), 128.0)) / 255.0, 1.0, ownInk > 0.5 ? 0.8 : 1.0);
+}
+`;
+
+export const meshVertex = /* glsl */ `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 a_position;
+layout(location = 1) in vec3 a_normal;
+layout(location = 2) in vec3 a_color;
+layout(location = 3) in vec2 a_mark; // own ink, face
+uniform mat4 u_matrix;
+uniform vec2 u_screen_right;
+flat out vec3 v_color;
+flat out vec2 v_mark;
+void main() {
+  gl_Position = u_matrix * vec4(a_position, 1.0);
+  float shade = smoothstep(-0.25, 0.6, dot(a_normal.xy, u_screen_right)) * (1.0 - abs(a_normal.z));
+  v_color = a_color * mix(1.0, 0.8, shade);
+  v_mark = a_mark;
+}
+`;
+
+export const beamVertex = /* glsl */ `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_corner;
+layout(location = 1) in vec3 a_from;
+layout(location = 2) in vec3 a_to;
+layout(location = 3) in vec4 a_paint; // width, color
+layout(location = 4) in vec2 a_mark;
+uniform mat4 u_matrix;
+uniform vec2 u_viewport;
+uniform float u_pixels_per_meter;
+uniform float u_ratio;
+flat out vec3 v_color;
+flat out vec2 v_mark;
+void main() {
+  vec4 from = u_matrix * vec4(a_from, 1.0);
+  vec4 to = u_matrix * vec4(a_to, 1.0);
+  vec2 along = (to.xy / to.w - from.xy / from.w) * u_viewport;
+  along = length(along) > 0.001 ? normalize(along) : vec2(1.0, 0.0);
+  // Never thinner than a pen stroke, however far away.
+  float wide = max(a_paint.x * u_pixels_per_meter, 1.15 * u_ratio);
+  vec4 here = a_corner.x < 0.0 ? from : to;
+  here.xy += (vec2(-along.y, along.x) * a_corner.y + along * a_corner.x * 0.5) * wide / u_viewport * here.w;
+  gl_Position = here;
+  v_color = a_paint.yzw * 0.93;
+  v_mark = a_mark;
+}
+`;
+
+export const modelFragment = /* glsl */ `#version 300 es
+precision highp float;
+flat in vec3 v_color;
+flat in vec2 v_mark;
+${modelOutputs}
+void main() {
+  mark(v_color, v_mark.x, v_mark.y);
+}
+`;
+
 export const paperVertex = /* glsl */ `#version 300 es
 precision highp float;
 uniform mat3 u_screen_to_ground;
@@ -243,6 +382,7 @@ uniform vec3 u_paper;
 uniform vec3 u_ink;
 uniform vec3 u_pencil;
 uniform vec3 u_wash;
+uniform vec3 u_rose_ink;
 uniform sampler2D u_city;    // white inside the city limits, black outside, soft edge
 uniform vec4 u_city_bounds;  // left, top, width, height on the ground
 uniform vec3 u_cloud;
@@ -266,14 +406,18 @@ const vec2 AROUND[8] = vec2[8](
   vec2(1.0, 0.0), vec2(0.707, 0.707), vec2(0.0, 1.0), vec2(-0.707, 0.707),
   vec2(-1.0, 0.0), vec2(-0.707, -0.707), vec2(0.0, -1.0), vec2(0.707, -0.707));
 
-// How much of a small circle around this pixel belongs to a different face.
-float outline(vec2 uv, float radius) {
+// How much of a small circle around this pixel belongs to a different face,
+// and whether a model with its own ink is involved.
+vec2 outline(vec2 uv, float radius) {
   float here = faceAt(uv);
   float different = 0.0;
+  float own = 0.0;
   for (int i = 0; i < 8; i++) {
-    different += step(0.5, abs(faceAt(uv + AROUND[i] * radius * u_pixel) - here));
+    vec2 at = uv + AROUND[i] * radius * u_pixel;
+    different += step(0.5, abs(faceAt(at) - here));
+    own = max(own, 1.0 - step(0.1, abs(texture(u_face, at).a - 0.8)));
   }
-  return smoothstep(0.1, 0.55, different / 8.0);
+  return vec2(smoothstep(0.1, 0.55, different / 8.0), own);
 }
 
 float groundLine(vec2 uv, float radius) {
@@ -283,55 +427,33 @@ float groundLine(vec2 uv, float radius) {
   return smoothstep(0.035, 0.16, length(dx) + length(dy));
 }
 
-// Round puffs packed side by side. Gives how deep inside a puff this spot is
-// (1 in the middle, 0 at the rim), and which way the middle lies.
-vec3 puff(vec2 p) {
+// Smooth noise, without the creases that plain blending would leave.
+float mist(vec2 p) {
   vec2 cell = floor(p);
-  vec3 best = vec3(0.0);
-  for (int x = -1; x <= 1; x++) {
-    for (int y = -1; y <= 1; y++) {
-      vec2 at = cell + vec2(float(x), float(y));
-      vec4 dice = textureLod(u_noise, (at + 0.5) / 256.0, 0.0);
-      vec2 away = p - (at + 0.15 + dice.rg * 0.7);
-      float depth = 1.0 - length(away) / (0.75 + dice.b * 0.35);
-      if (depth > best.x) best = vec3(depth, away);
-    }
-  }
-  return best;
+  vec2 f = p - cell;
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return textureLod(u_noise, (cell + f + 0.5) / 256.0, 0.0).r;
 }
 
-// Clouds cover everything past the city limits, thin at first, then solid.
-vec3 cover(vec3 drawing, vec2 ground) {
-  vec2 meters = ground / u_meter;
-  float metersPerPixel = length(fwidth(meters)) * 0.7;
-  float outside = 1.0 - texture(u_city, (ground - u_city_bounds.xy) / u_city_bounds.zw).r;
-  if (outside < 0.12) return drawing;
+float billow(vec2 p) {
+  return mist(p) * 0.55 + mist(p * 2.1 + 17.3) * 0.28 + mist(p * 4.3 + 5.1) * 0.12 + mist(p * 8.9 + 31.7) * 0.05;
+}
 
-  vec3 result = drawing;
-  // Three banks of cloud. The later ones start further out and are thicker.
-  for (int i = outside > 0.97 ? 2 : 0; i < 3; i++) {
-    float bank = float(i);
-    float size = 820.0 + bank * 330.0;
-    vec3 big = puff(meters / size + bank * 13.7);
-    vec3 small = puff(meters / (size * 0.42) + bank * 7.1);
-    // Little puffs fill the gaps between the big ones.
-    vec3 one = small.x * 0.62 > big.x ? vec3(small.x * 0.62, small.yz) : big;
-    float start = 0.14 + bank * 0.17;
-    // Only the last bank closes every gap, so the first two keep round edges.
-    float level = mix(0.9, bank < 1.5 ? 0.16 : -0.02, smoothstep(start, start + 0.4, outside));
-    float inCloud = one.x - level;
-    float soft = metersPerPixel / size * 1.6;
-    // Skip the last wisps, which would only be stray dots.
-    float formed = 1.0 - smoothstep(0.55, 0.72, level);
-    float cloud = smoothstep(-soft, soft, inCloud) * formed;
-    float rim = 1.0 - smoothstep(0.5, 1.6, abs(inCloud) / soft / u_ratio * 1.4);
-    // Undersides are a little blue.
-    float belly = smoothstep(-0.15, 0.75, one.y * 0.45 + one.z);
-    vec3 paint = mix(u_cloud, u_cloud_shade, belly * (0.95 - 0.6 * smoothstep(0.7, 1.0, outside)));
-    result = mix(result, paint, cloud * (0.82 + 0.09 * bank));
-    result = mix(result, u_pencil, rim * formed * smoothstep(0.12, 0.3, length(one.yz)) * (bank < 1.5 ? mix(0.4, 0.62, u_near) : 0.0) * (1.0 - smoothstep(0.5, 0.85, outside)));
-  }
-  return result;
+// Clouds cover everything past the city limits: thin wisps first, then solid.
+vec3 cover(vec3 drawing, vec2 ground) {
+  float outside = 1.0 - texture(u_city, (ground - u_city_bounds.xy) / u_city_bounds.zw).r;
+  if (outside < 0.03) return drawing;
+  // Turned to face the viewer and stretched against the tilt, so the billows
+  // look round on screen.
+  vec2 p = mat2(0.883, 0.469, -0.469, 0.883) * (ground / u_meter) / vec2(3300.0, 5400.0);
+  p += (vec2(mist(p * 1.3 + 3.0), mist(p * 1.3 + 40.0)) - 0.5) * 0.35;
+  float thick = billow(p);
+  // Light comes from the upper left, so the far side of each billow is shaded.
+  float lit = thick - billow(p + vec2(0.22, 0.24));
+  float veil = smoothstep(0.16, 0.95, outside * 1.15 + (thick - 0.5) * 1.05);
+  float body = smoothstep(0.45, 0.95, outside * 1.1 + (thick - 0.5) * 0.8);
+  vec3 cloud = mix(u_cloud_shade, u_cloud, smoothstep(-0.15, 1.0, 0.68 + lit * 1.5 + (thick - 0.5) * 0.9));
+  return mix(drawing, cloud, max(veil * veil * 0.92, body));
 }
 
 void main() {
@@ -394,10 +516,12 @@ void main() {
 
   // Outlines, gone over twice.
   float reach = mix(0.55, 0.95, u_near) * u_ratio;
-  float line = outline(lineUv, reach) * weight;
-  float again = outline(againUv, reach * 0.7) * (1.3 - weight) * 0.55 * u_near;
+  vec2 edge = outline(lineUv, reach);
+  float line = edge.x * weight;
+  float again = (1.0 - edge.y) * outline(againUv, reach * 0.7).x * (1.3 - weight) * 0.55 * u_near;
   float strength = mix(0.3, 0.85, done) * mix(0.5, 1.0, u_near);
-  result = mix(result, mix(u_pencil, u_ink, 0.35 + 0.65 * done), clamp(max(line, again) * strength, 0.0, 1.0));
+  vec3 lineColor = mix(mix(u_pencil, u_ink, 0.35 + 0.65 * done), u_rose_ink, edge.y);
+  result = mix(result, lineColor, clamp(max(line, again) * strength, 0.0, 1.0));
 
   result = cover(result, ground);
 

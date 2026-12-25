@@ -4,7 +4,7 @@ import "@fontsource/macondo-swash-caps/latin-400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "COTU, Center of the Universe",
+  title: "COTU Online",
   description: "A hand-drawn Portland to explore.",
 };
 

@@ -6,14 +6,20 @@ import {
   type VectorTileSource,
 } from "maplibre-gl";
 import cityLimits from "../cityLimits.json";
-import { places } from "../places";
+import { zones } from "../places";
 import { ink } from "../palette";
 import { CITY } from "../sources";
+import { Shapes, BEAM_FLOATS, MESH_FLOATS, METER, ORIGIN } from "./models/Shapes";
+import { addBridges } from "./models/bridges";
+import { addLandmarks } from "./models/landmarks";
 import { EXTENT, type TileAddress, VERTEX_BYTES } from "./buildTile";
 import {
   MAX_PLACES,
+  beamVertex,
   buildingFragment,
   buildingVertex,
+  meshVertex,
+  modelFragment,
   paperFragment,
   paperVertex,
   treeFragment,
@@ -47,11 +53,6 @@ type Program = { program: WebGLProgram; at: (name: string) => WebGLUniformLocati
 
 const keyOf = ({ z, x, y }: TileAddress) => `${z}/${x}/${y}`;
 
-// Positions are measured from here, not from the edge of the world map, because
-// graphics cards only keep about seven digits.
-const ORIGIN = MercatorCoordinate.fromLngLat([-122.6712, 45.5202]);
-const METER = ORIGIN.meterInMercatorCoordinateUnits();
-
 // The square of ground covered by the picture of the city limits.
 const CITY_BOX = (() => {
   const northwest = MercatorCoordinate.fromLngLat([-122.93, 45.71]);
@@ -72,6 +73,13 @@ export class SketchLayer implements CustomLayerInterface {
   private building!: Program;
   private tree!: Program;
   private paper!: Program;
+  private mesh!: Program;
+  private beam!: Program;
+  private meshVao!: WebGLVertexArrayObject;
+  private beamVao!: WebGLVertexArrayObject;
+  private meshCount = 0;
+  private beamCount = 0;
+  private modelBuffers: WebGLBuffer[] = [];
   private noise!: WebGLTexture;
   private city!: WebGLTexture;
   private corners!: WebGLBuffer;
@@ -92,6 +100,8 @@ export class SketchLayer implements CustomLayerInterface {
     this.building = this.compile(buildingVertex, buildingFragment);
     this.tree = this.compile(treeVertex, treeFragment);
     this.paper = this.compile(paperVertex, paperFragment);
+    this.mesh = this.compile(meshVertex, modelFragment);
+    this.beam = this.compile(beamVertex, modelFragment);
     this.noise = this.makeNoise();
     this.city = this.makeCityShape();
     this.setUpPictures();
@@ -100,6 +110,7 @@ export class SketchLayer implements CustomLayerInterface {
     this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.corners);
     this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), this.gl.STATIC_DRAW);
     this.emptyVao = this.gl.createVertexArray()!;
+    this.setUpModels();
 
     this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     this.worker.onmessage = (event: MessageEvent<TileReply>) => this.receive(event.data);
@@ -110,12 +121,15 @@ export class SketchLayer implements CustomLayerInterface {
     this.worker.terminate();
     for (const tile of this.tiles.values()) this.forget(tile);
     this.tiles.clear();
-    for (const { program } of [this.building, this.tree, this.paper]) gl.deleteProgram(program);
+    for (const { program } of [this.building, this.tree, this.paper, this.mesh, this.beam]) gl.deleteProgram(program);
     for (const texture of [this.noise, this.city, this.mapPicture, this.colorPicture, this.facePicture]) gl.deleteTexture(texture);
     gl.deleteRenderbuffer(this.depth);
     gl.deleteFramebuffer(this.framebuffer);
     gl.deleteBuffer(this.corners);
     gl.deleteVertexArray(this.emptyVao);
+    gl.deleteVertexArray(this.meshVao);
+    gl.deleteVertexArray(this.beamVao);
+    for (const buffer of this.modelBuffers) gl.deleteBuffer(buffer);
   }
 
   render(_: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
@@ -145,7 +159,10 @@ export class SketchLayer implements CustomLayerInterface {
     gl.clearColor(0, 0, 0, 0);
     gl.clearDepth(1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    if (zoom >= FIRST_ZOOM) this.drawTiles(matrix, zoom);
+    if (zoom >= FIRST_ZOOM) {
+      this.drawTiles(matrix, zoom);
+      this.drawModels(matrix, zoom);
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.width, this.height);
@@ -208,6 +225,69 @@ export class SketchLayer implements CustomLayerInterface {
     if (rising) this.map.triggerRepaint();
   }
 
+  private drawModels(matrix: ArrayLike<number>, zoom: number) {
+    const { gl } = this;
+    const placed = moveAndScale(matrix, ORIGIN.x, ORIGIN.y, METER, METER);
+    const ratio = this.width / this.map.getContainer().clientWidth;
+    const bearing = (this.map.getBearing() * Math.PI) / 180;
+
+    gl.useProgram(this.mesh.program);
+    gl.uniformMatrix4fv(this.mesh.at("u_matrix"), false, placed);
+    gl.uniform2f(this.mesh.at("u_screen_right"), Math.cos(bearing), Math.sin(bearing));
+    gl.bindVertexArray(this.meshVao);
+    gl.drawElements(gl.TRIANGLES, this.meshCount, gl.UNSIGNED_INT, 0);
+
+    gl.useProgram(this.beam.program);
+    gl.uniformMatrix4fv(this.beam.at("u_matrix"), false, placed);
+    gl.uniform2f(this.beam.at("u_viewport"), this.width, this.height);
+    gl.uniform1f(this.beam.at("u_pixels_per_meter"), METER * 512 * 2 ** zoom * ratio);
+    gl.uniform1f(this.beam.at("u_ratio"), ratio);
+    gl.bindVertexArray(this.beamVao);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.beamCount);
+  }
+
+  private setUpModels() {
+    const { gl } = this;
+    const shapes = new Shapes();
+    addBridges(shapes);
+    addLandmarks(shapes);
+    const fill = (target: number, data: AllowSharedBufferSource) => {
+      const buffer = gl.createBuffer()!;
+      this.modelBuffers.push(buffer);
+      gl.bindBuffer(target, buffer);
+      gl.bufferData(target, data, gl.STATIC_DRAW);
+    };
+    // Tells the graphics card how each row of numbers splits into parts.
+    const describe = (first: number, sizes: number[], total: number, perShape: number) => {
+      let offset = 0;
+      sizes.forEach((size, i) => {
+        gl.vertexAttribPointer(first + i, size, gl.FLOAT, false, total * 4, offset * 4);
+        gl.enableVertexAttribArray(first + i);
+        gl.vertexAttribDivisor(first + i, perShape);
+        offset += size;
+      });
+    };
+
+    this.meshVao = gl.createVertexArray()!;
+    gl.bindVertexArray(this.meshVao);
+    fill(gl.ARRAY_BUFFER, new Float32Array(shapes.vertices));
+    describe(0, [3, 3, 3, 2], MESH_FLOATS, 0);
+    fill(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(shapes.indices));
+    this.meshCount = shapes.indices.length;
+
+    this.beamVao = gl.createVertexArray()!;
+    gl.bindVertexArray(this.beamVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.corners);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    fill(gl.ARRAY_BUFFER, new Float32Array(shapes.beams));
+    describe(1, [3, 3, 4, 2], BEAM_FLOATS, 1);
+    this.beamCount = shapes.beams.length / BEAM_FLOATS;
+
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+  }
+
   private drawPaper(matrix: ArrayLike<number>, zoom: number) {
     const { gl, paper } = this;
     const whole = Math.floor(zoom);
@@ -233,6 +313,7 @@ export class SketchLayer implements CustomLayerInterface {
     gl.uniform3fv(paper.at("u_paper"), ink.paper);
     gl.uniform3fv(paper.at("u_ink"), ink.ink);
     gl.uniform3fv(paper.at("u_pencil"), ink.pencil);
+    gl.uniform3fv(paper.at("u_rose_ink"), ink.roseInk);
     gl.uniform3fv(paper.at("u_wash"), ink.wash);
     gl.uniform3fv(paper.at("u_cloud"), ink.cloud);
     gl.uniform3fv(paper.at("u_cloud_shade"), ink.cloudShade);
@@ -244,7 +325,7 @@ export class SketchLayer implements CustomLayerInterface {
 
   private setPlaces(program: Program) {
     const { gl } = this;
-    const shown = places.slice(0, MAX_PLACES);
+    const shown = zones.slice(0, MAX_PLACES);
     const data = new Float32Array(MAX_PLACES * 3);
     shown.forEach((p, i) => {
       const at = MercatorCoordinate.fromLngLat([p.longitude, p.latitude]);
@@ -340,7 +421,8 @@ export class SketchLayer implements CustomLayerInterface {
     gl.vertexAttribPointer(1, 4, gl.UNSIGNED_SHORT, false, VERTEX_BYTES, 4);
     gl.vertexAttribPointer(2, 2, gl.BYTE, false, VERTEX_BYTES, 12);
     gl.vertexAttribPointer(3, 2, gl.UNSIGNED_BYTE, false, VERTEX_BYTES, 14);
-    for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, VERTEX_BYTES, 16);
+    for (let i = 0; i < 5; i++) gl.enableVertexAttribArray(i);
     fill(gl.ELEMENT_ARRAY_BUFFER, shapes.indices);
     tile.indexCount = shapes.indices.length;
 

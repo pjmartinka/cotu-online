@@ -27,7 +27,10 @@ Every change to the `main` branch is published automatically by
 
 | To change | Open |
 | --- | --- |
-| Which places are drawn in full color | `src/map/places.ts` |
+| Named places, and which spots are drawn in full color | `src/map/places.ts` |
+| Bridge models | `src/map/sketch/models/bridges.ts` |
+| Landmarks with their own look | `src/map/sketch/models/landmarks.ts` |
+| The title | `src/components/Logo.tsx` |
 | Colors | `src/map/palette.ts` |
 | Pencil lines, floors, trees, paper and clouds | `src/map/sketch/shaders.ts` |
 | Starting view, tilt, and how flat the perspective looks | `src/map/camera.ts` |
@@ -54,16 +57,24 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
 
 - **One view:** there's no switch between drawn and photo. Aerial photos would
   mean loading a new batch of images with each move, so parks have drawn trees.
-- **Places, not a whole city:** the drawing is only finished around the places
-  in `places.ts`. Those are stand-ins until real events can choose them.
+- **Places, not a whole city:** the drawing is only finished in the zones in
+  `places.ts`, until real events can add their own. Names are for specific
+  spots, not big areas.
 - **Clouds** cover everything outside the city limits in `cityLimits.json`.
 - **Camera:** the map library can't draw a true parallel (axonometric) view, but
   narrowing its field of view to 10 degrees comes very close.
 - **Building heights:** many come from OpenStreetMap. Where a height isn't
   recorded, the building is drawn at 5 meters. Floors, windows, wall colors and
   street trees are made up.
-- **River bridges:** `riverBridges.json` is a copy of 13 crossings from the map
-  data (December 2026), so they can have their own color.
+- **Bridges:** the 12 over the Willamette are simple models. Spans and towers
+  follow the real ones, but roadways sit lower, because the map's ground is flat
+  and the ramps have to reach it. Ramps follow `riverBridges.json`, a copy of 13
+  crossings from the map data (December 2026). Zoomed far out, and on the
+  Columbia, bridges are plain red lines.
+- **Landmarks:** buildings use their real color where OpenStreetMap has one. Big
+  Pink, the Portland Building, Wells Fargo Center, KOIN Center and Twelve West
+  have hand-made walls. The Sandy Jug and the stag sign are models. The jug's
+  colors are a guess.
 
 ## Credits
 
@@ -72,4 +83,5 @@ available under the Open Database License, including `riverBridges.json`. Tiles 
 [OpenFreeMap](https://openfreemap.org) and
 [OpenMapTiles](https://www.openmaptiles.org/). City limits: Metro Data
 Resource Center, by way of the City of Portland's open data. Lettering: Macondo
-Swash Caps by John Vargas Beltrán. Drawn with [MapLibre](https://maplibre.org).
+Swash Caps by John Vargas Beltrán, and Cinzel Decorative by Natanael Gama for the
+title. Drawn with [MapLibre](https://maplibre.org).
