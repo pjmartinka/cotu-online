@@ -1,27 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { EventMarkers } from "../events/EventMarkers";
-import { type TownEvent, comingUp, isOn } from "../events/events";
-import { loadGoing, withAnswer } from "../events/going";
+import type { EventMarkers, Placed } from "../events/EventMarkers";
+import { isOn } from "../events/events";
 import { START } from "../map/camera";
 import { inPortland, namedPlace } from "../map/cityEdge";
 import type { World } from "../map/createMap";
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { CITY } from "../map/sources";
 import type { MapStatus } from "../map/types";
-import { type Person, crew } from "../people/crew";
+import type { Person } from "../people/crew";
 import type { Look } from "../people/look";
-import { HOME_RADIUS, MY_ID, blurHome, loadMe, saveMe } from "../people/me";
+import { HOME_RADIUS, MY_ID, blurHome } from "../people/me";
+import { useTown } from "../town/useTown";
 import { EventsPanel } from "./EventsPanel";
 import { Logo } from "./Logo";
 import { Maker } from "./Maker";
 import { PersonPicture } from "./PersonPicture";
+import { WhoAreYou } from "./WhoAreYou";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./CityMap.css";
 
-/** Opening screen, character maker, picking two spots, then the map itself. */
-type Stage = "welcome" | "maker" | "home" | "favorite" | "play";
+/** Opening screen, "which one is you?", character maker, picking two spots, then the map itself. */
+type Stage = "welcome" | "who" | "maker" | "home" | "favorite" | "play";
 type Draft = Partial<Person>;
 
 const WHOLE_CITY = { center: [-122.665, 45.53] as LngLat, zoom: 11.9 };
@@ -36,36 +37,30 @@ function placeInRing([longitude, latitude]: LngLat, i: number, count: number): F
   return [x + Math.cos(angle) * size, y + Math.sin(angle) * size];
 }
 
+const TROUBLES = {
+  unreachable: "Can’t reach your friends’ town right now.",
+  link: "This invite link has been replaced. Ask for the new one.",
+  full: "The town is full, so your character is only on this device.",
+};
+
 export function CityMap() {
   const container = useRef<HTMLDivElement>(null);
   const world = useRef<World | null>(null);
   const [status, setStatus] = useState<MapStatus>("loading");
   const [stage, setStage] = useState<Stage>();
-  const [me, setMe] = useState<Person>();
   const [draft, setDraft] = useState<Draft>({});
   const [followed, setFollowed] = useState<Person>();
   const [wandering, setWandering] = useState(false);
   const [outside, setOutside] = useState(false);
   const markers = useRef<EventMarkers | null>(null);
   const gathered = useRef(false);
-  const [events, setEvents] = useState<TownEvent[]>([]);
-  const [going, setGoing] = useState<Record<string, number>>({});
+  const [arrived, setArrived] = useState(false);
+  const { loaded, me, save, claim, invited, friends, everyone, events, waiting, trouble, retry, dismiss } = useTown();
   const [panel, setPanel] = useState(false);
   const [pickedId, setPickedId] = useState<string>();
 
   useEffect(() => {
     let cancelled = false;
-    const saved = loadMe();
-    setMe(saved);
-    setStage(saved ? "play" : "welcome");
-    setGoing(loadGoing());
-    setEvents(comingUp());
-    // So things start and finish while the page is open.
-    const clock = window.setInterval(() => {
-      setEvents(comingUp());
-      setGoing((now) => Object.fromEntries(Object.entries(now).filter(([, end]) => end > Date.now())));
-    }, 60_000);
-
     async function start() {
       // Loaded here because the map library only works inside a browser.
       const [{ createWorld }, { EventMarkers }] = await Promise.all([import("../map/createMap"), import("../events/EventMarkers")]);
@@ -73,7 +68,7 @@ export function CityMap() {
       const made = await createWorld(container.current);
       if (cancelled) return made.remove();
       world.current = made;
-      made.crowd.setPeople(saved ? [...crew, saved] : crew, MY_ID);
+      setArrived(true);
       markers.current = new EventMarkers(made.map, (id) => pickEvent.current(id));
       made.camera.onFollow = (walker) => {
         made.people.followed = walker;
@@ -101,7 +96,6 @@ export function CityMap() {
 
     return () => {
       cancelled = true;
-      window.clearInterval(clock);
       markers.current?.remove();
       markers.current = null;
       world.current?.remove();
@@ -110,6 +104,17 @@ export function CityMap() {
   }, []);
 
   const ready = status === "ready";
+
+  // Returning visitors skip the opening screen. Anyone whose character is gone
+  // from the shared town starts over.
+  const known = me !== undefined;
+  useEffect(() => {
+    if (loaded) setStage((now) => (now === undefined || now === "play" ? (known ? "play" : "welcome") : now));
+  }, [loaded, known]);
+
+  useEffect(() => {
+    if (arrived && loaded) world.current?.crowd.setPeople(everyone, MY_ID);
+  }, [arrived, loaded, everyone]);
 
   // The camera only wanders on the opening screen and the plain map.
   useEffect(() => {
@@ -120,32 +125,41 @@ export function CityMap() {
     else if (stage !== "play") camera.stop();
   }, [ready, stage, panel]);
 
-  const isGoing = useCallback((event: TownEvent) => me !== undefined && event.id in going, [me, going]);
-  const picked = useMemo(() => events.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
+  const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
+
+  // One sign for each spot: the picked event, or else whatever is on soonest.
+  const signs = useMemo(() => {
+    const spots = new Map<string, Placed>();
+    for (const event of picked ? [picked, ...(events ?? [])] : (events ?? [])) {
+      const { at } = event;
+      const key = at?.map((degrees) => degrees.toFixed(4)).join();
+      if (at && key && !spots.has(key)) spots.set(key, { ...event, at });
+    }
+    return [...spots.values()];
+  }, [events, picked]);
 
   useEffect(() => {
     if (!ready) return;
-    markers.current?.update(events.map((event) => ({ event, going: isGoing(event), now: isOn(event), picked: event === picked })));
-  }, [ready, events, isGoing, picked]);
+    markers.current?.update(signs.map((event) => ({ event, now: isOn(event), picked: event.id === picked?.id })));
+  }, [ready, signs, picked]);
 
-  // Whoever is going to something that's on now heads over there.
+  // Whoever is at something that's on now stands around there.
   useEffect(() => {
     const crowd = world.current?.crowd;
     if (!ready || !crowd) return;
     const spots = new Map<string, Flat>();
-    for (const event of events.filter((e) => isOn(e))) {
-      const ids = [...event.going, ...(isGoing(event) ? [MY_ID] : [])];
-      ids.forEach((id, i) => spots.set(id, placeInRing(event.at, i, ids.length)));
+    for (const { at, there } of signs.filter((event) => isOn(event))) {
+      there.forEach((id, i) => spots.set(id, placeInRing(at, i, there.length)));
     }
     crowd.gather(spots, !gathered.current);
     gathered.current = true;
-  }, [ready, events, isGoing]);
+  }, [ready, signs, everyone]);
 
   const showEvent = (id?: string) => {
     setPanel(true);
     setPickedId(id);
-    const event = events.find((e) => e.id === id);
-    if (!event) return;
+    const event = events?.find((e) => e.id === id);
+    if (!event?.at) return;
     // Leaves room for the panel: beside it, or above it on a phone.
     const narrow = window.innerWidth <= 560;
     world.current?.camera.stop();
@@ -187,14 +201,19 @@ export function CityMap() {
   }, []);
 
   const moveIn = (person: Person) => {
-    saveMe(person);
-    setMe(person);
+    save(person);
     setStage("play");
-    const now = world.current;
-    now?.crowd.setPeople([...crew, person], MY_ID);
-    const walker = now?.crowd.walkers.find((w) => w.isMe);
-    if (now && walker) now.camera.follow(walker);
+    setToFollow(true);
   };
+
+  // Once the new character is really on the map, go see them.
+  const [toFollow, setToFollow] = useState(false);
+  useEffect(() => {
+    const walker = toFollow && world.current?.crowd.walkers.find((w) => w.isMe);
+    if (!walker) return;
+    setToFollow(false);
+    world.current?.camera.follow(walker);
+  }, [toFollow, everyone]);
 
   const finishMaker = (name: string, look: Look) => {
     if (me) moveIn({ ...me, name, look });
@@ -229,8 +248,22 @@ export function CityMap() {
           <button type="button" className="gold big" disabled={!ready} onClick={() => setStage("maker")}>
             {ready ? "Create your character" : "Sketching the city…"}
           </button>
+          {invited && <button type="button" disabled={!ready} onClick={() => setStage("who")}>I already have one</button>}
           <button type="button" disabled={!ready} onClick={() => setStage("play")}>Just look around</button>
         </div>
+      )}
+
+      {stage === "who" && (
+        <WhoAreYou
+          friends={friends}
+          onClaim={(friend) => {
+            claim(friend);
+            setStage("play");
+            setToFollow(true);
+          }}
+          onNew={() => setStage("maker")}
+          onCancel={() => setStage(me ? "play" : "welcome")}
+        />
       )}
 
       {stage === "maker" && (
@@ -240,6 +273,7 @@ export function CityMap() {
           onDone={finishMaker}
           onCancel={() => setStage(me ? "play" : "welcome")}
           onMove={me && ((name, look) => startPicking({ ...me, name, look }))}
+          onNotMe={me && invited ? () => setStage("who") : undefined}
         />
       )}
 
@@ -279,7 +313,7 @@ export function CityMap() {
 
       {stage === "play" && !panel && (
         <div className="corner">
-          <button type="button" className="portrait" onClick={() => setStage("maker")}>
+          <button type="button" className="portrait" onClick={() => setStage(me || !invited ? "maker" : "who")}>
             {me ? <PersonPicture look={me.look} width={56} height={58} crop="head" /> : null}
             <span>{me ? me.name : "Create your character"}</span>
           </button>
@@ -291,19 +325,22 @@ export function CityMap() {
         <EventsPanel
           events={events}
           picked={picked}
-          me={me}
-          isGoing={isGoing}
+          real={invited}
+          waiting={waiting}
           onPick={showEvent}
-          onAnswer={(event, yes) => setGoing((now) => withAnswer(now, event, yes))}
-          onMakeCharacter={() => {
-            setPanel(false);
-            setStage("maker");
-          }}
           onClose={() => setPanel(false)}
         />
       )}
 
       {followed && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
+
+      {trouble !== "ok" && (stage === "play" || stage === "welcome") && (
+        <div className="trouble" role="status">
+          <p>{TROUBLES[trouble]}</p>
+          {trouble === "unreachable" && <button type="button" onClick={retry}>Try again</button>}
+          <button type="button" onClick={dismiss}>OK</button>
+        </div>
+      )}
 
       {status === "loading" && stage !== "welcome" && <p className="notice" role="status">Sketching the city…</p>}
       {status === "failed" && (

@@ -8,13 +8,10 @@ import { peopleFragment, peopleVertex } from "./peopleShaders";
 // Every person's pictures are drawn once onto one big sheet, then copied from
 // there. A cell covers this much of the drawing, in the units of drawPerson.ts.
 const CELL = { left: -60, top: -184, width: 120, height: 192 };
-const DETAIL = 1.25; // Sheet pixels per unit.
-const CELL_WIDTH = CELL.width * DETAIL;
-const CELL_HEIGHT = CELL.height * DETAIL;
-const SHEET_WIDTH = 2048;
-const PER_ROW = Math.floor(SHEET_WIDTH / CELL_WIDTH);
+const DETAIL = 1.25; // Sheet pixels per unit, unless it gets crowded.
 const NAME = { width: 340, height: 60 };
-const NAMES_PER_ROW = Math.floor(SHEET_WIDTH / NAME.width);
+// iPhones can't draw on anything bigger than this.
+const LARGEST_SHEET = 4096;
 
 const WALK_FRAMES = 6;
 const HOLD_STEPS = [undefined, 0.25, 0.75]; // Standing, and two steps.
@@ -30,6 +27,21 @@ const FLOATS = 7;
 const HEIGHTS: [number, number][] = [[11, 24], [14, 32], [16, 46], [17, 68], [18, 100], [19, 135]];
 const BALLOON_SCALE = 0.5;
 const NAMES_FROM = 15.6;
+
+type Sheet = { detail: number; width: number; height: number; perRow: number; namesPerRow: number; namesFrom: number };
+
+/** Fits everyone's pictures on one sheet, drawing them smaller in a big crowd. */
+export function planSheet(people: number): Sheet {
+  for (let detail = DETAIL; ; detail *= 0.94) {
+    for (const width of [LARGEST_SHEET / 2, LARGEST_SHEET]) {
+      const perRow = Math.floor(width / Math.ceil(CELL.width * detail));
+      const namesPerRow = Math.floor(width / NAME.width);
+      const namesFrom = Math.ceil((1 + people * FRAMES) / perRow) * Math.ceil(CELL.height * detail);
+      const height = namesFrom + Math.ceil(people / namesPerRow) * NAME.height;
+      if (height <= LARGEST_SHEET) return { detail, width, height, perRow, namesPerRow, namesFrom };
+    }
+  }
+}
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -60,7 +72,7 @@ export class PeopleLayer implements CustomLayerInterface {
   private vao!: WebGLVertexArrayObject;
   private buffer!: WebGLBuffer;
   private sheet!: WebGLTexture;
-  private sheetHeight = 1;
+  private plan = planSheet(0);
   private nameWidths: number[] = [];
   private sheetFor?: string;
   private data: number[] = [];
@@ -244,10 +256,10 @@ export class PeopleLayer implements CustomLayerInterface {
   }
 
   private addBox(box: Box, corners: number[][], depth: number, solid: number, cover: number, flip: boolean, width: number, height: number) {
-    const u0 = (flip ? box.x + box.width : box.x) / SHEET_WIDTH;
-    const u1 = (flip ? box.x : box.x + box.width) / SHEET_WIDTH;
-    const v0 = box.y / this.sheetHeight;
-    const v1 = (box.y + box.height) / this.sheetHeight;
+    const u0 = (flip ? box.x + box.width : box.x) / this.plan.width;
+    const u1 = (flip ? box.x : box.x + box.width) / this.plan.width;
+    const v0 = box.y / this.plan.height;
+    const v1 = (box.y + box.height) / this.plan.height;
     const pictures = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
     for (const k of [0, 1, 2, 0, 2, 3]) {
       const [x, y] = corners[k];
@@ -257,20 +269,23 @@ export class PeopleLayer implements CustomLayerInterface {
 
   // The first cell holds the shadow and the balloon string.
   private frame(person: number, frame: number): Box {
+    const { detail, perRow } = this.plan;
     const cell = 1 + person * FRAMES + frame;
+    const width = Math.ceil(CELL.width * detail);
+    const height = Math.ceil(CELL.height * detail);
     return {
-      x: (cell % PER_ROW) * CELL_WIDTH,
-      y: Math.floor(cell / PER_ROW) * CELL_HEIGHT,
-      width: CELL_WIDTH,
-      height: CELL_HEIGHT,
+      x: (cell % perRow) * width,
+      y: Math.floor(cell / perRow) * height,
+      width: CELL.width * detail,
+      height: CELL.height * detail,
     };
   }
 
   private nameBox(person: number): Box {
-    const rows = Math.ceil((1 + this.crowd.walkers.length * FRAMES) / PER_ROW);
+    const { namesPerRow, namesFrom } = this.plan;
     return {
-      x: (person % NAMES_PER_ROW) * NAME.width,
-      y: rows * CELL_HEIGHT + Math.floor(person / NAMES_PER_ROW) * NAME.height,
+      x: (person % namesPerRow) * NAME.width,
+      y: namesFrom + Math.floor(person / namesPerRow) * NAME.height,
       ...NAME,
     };
   }
@@ -278,10 +293,10 @@ export class PeopleLayer implements CustomLayerInterface {
   private drawSheet() {
     const { gl } = this;
     const { walkers } = this.crowd;
-    const last = this.nameBox(walkers.length - 1);
+    this.plan = planSheet(walkers.length);
     const canvas = document.createElement("canvas");
-    canvas.width = SHEET_WIDTH;
-    canvas.height = this.sheetHeight = last.y + NAME.height;
+    canvas.width = this.plan.width;
+    canvas.height = this.plan.height;
     const pen = canvas.getContext("2d")!;
 
     const shadow = pen.createRadialGradient(0, 0, 0, 0, 0, 1);
@@ -302,7 +317,7 @@ export class PeopleLayer implements CustomLayerInterface {
         const box = this.frame(i, frame);
         pen.save();
         pen.translate(box.x, box.y);
-        pen.scale(DETAIL, DETAIL);
+        pen.scale(this.plan.detail, this.plan.detail);
         pen.translate(-CELL.left, -CELL.top);
         if (frame === BALLOON) drawBalloon(pen, person.look);
         else if (frame >= HOLD) drawPerson(pen, person.look, { step: HOLD_STEPS[frame - HOLD], holding: true });

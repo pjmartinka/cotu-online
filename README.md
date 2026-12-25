@@ -41,6 +41,8 @@ Every change to the `main` branch is published automatically by
 | The made-up townspeople | `src/people/crew.ts` |
 | How people walk, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
 | The made-up events | `src/events/events.ts` |
+| Places that calendar events can name | `src/events/calendar.ts` |
+| The script inside the Google Sheet | `sheet/town.gs` |
 | The camera that wanders when nobody touches the map | `src/map/IdleCamera.ts` |
 | Buttons and messages | `src/components/` |
 
@@ -94,20 +96,45 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
 
 ## Characters and events
 
-- **Nothing is shared yet.** A visitor's character is saved only in their own
-  browser, so friends can't see each other until there's a sign-in and a
-  database. Everyone else in town is made up.
+- **Two towns:** visitors without an invite see made-up people and events. The
+  invite link opens the real town, kept in a Google Sheet. See "The shared town".
+- **No sign-in.** Each browser remembers its character. On another device, "I
+  already have one" lists everyone, and you tap yourself. Anyone with the link
+  could tap someone else, which is fine among friends.
+- **Neighbors:** made-up people fill the real town until 12 friends are in it.
 - **Home stays private.** The spot someone taps is swapped at once for a random
   one nearby, and the original is never saved.
 - **Walking** follows real streets from the map data. Trips between home and a
   favorite place go by balloon, partly because bridges aren't walkable yet.
-- **Events are samples.** Their dates are worked out from today's, so there's
-  always something coming up, and one is always on right now. People who are
-  going gather at the spot while it's on. Real ones will come from a shared
-  calendar once there's a sign-in, and stay private to friends.
+- **Events are read-only.** The real town shows the next six weeks of a shared
+  Google Calendar. An event gets a sign if it has a Portland address, or names a
+  place listed in `src/events/calendar.ts`. The rest are only in the What's on
+  list. The made-up ones always have dates coming up, and one is always on now.
 - **Size:** people are drawn many times larger than life, or they'd be specks.
 - **Reduced motion:** for visitors whose device asks for less movement, people
   stand still and the camera doesn't wander.
+
+## The shared town
+
+Everyone's characters live in a Google Sheet. A small script inside it,
+`sheet/town.gs`, passes them to the website and reads the shared calendar. It
+runs as the Sheet's owner, and is only allowed to use that Sheet and to read
+(never change) calendars.
+
+To set one up:
+
+1. Make a new Google Sheet, then open Extensions, Apps Script.
+2. Paste in `sheet/town.gs`, and put your calendar's name at the top.
+3. In Project Settings, turn on "Show appsscript.json", and paste
+   `sheet/appsscript.json` over it.
+4. Run `setUp` and allow what it asks for.
+5. Choose Deploy, New deployment, Web app, and copy its link.
+6. Paste that into the Sheet's Invite link tab. It answers with the link for friends.
+
+The invite link holds the script's address and a secret word, so neither is in
+this public code. Changing the word in the Sheet turns the old link off. After
+changing the script, choose Deploy, Manage deployments, Edit, New version, so the
+link stays the same.
 
 ## Credits
 

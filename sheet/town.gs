@@ -1,0 +1,206 @@
+// The shared town, kept in a Google Sheet. This runs inside the Sheet, not on
+// the website. The README says how to set it up.
+
+/** The name of the Google Calendar whose events show on the map. */
+const CALENDAR = "Your calendar's name";
+const SITE = "https://pjmartinka.github.io/cotu-online/";
+
+const PEOPLE = "People";
+const INVITE = "Invite link";
+const COLUMNS = ["Name", "Near home", "Favorite place", "Look", "ID", "Last changed"];
+const MOST_PEOPLE = 150;
+const DAYS_AHEAD = 42;
+const NAME_LENGTH = 16;
+// Roughly Portland: west, south, east, north.
+const AREA = [-122.9, 45.4, -122.4, 45.7];
+
+/** Run this once by hand. It makes the two tabs and checks the calendar. */
+function setUp() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  if (!book.getSheetByName(PEOPLE)) {
+    const people = book.insertSheet(PEOPLE);
+    // Plain text, or Sheets turns some names and spots into numbers and dates.
+    people.getRange(1, 1, people.getMaxRows(), COLUMNS.length).setNumberFormat("@");
+    people.getRange(1, 1, 1, COLUMNS.length).setValues([COLUMNS]).setFontWeight("bold");
+    people.setFrozenRows(1);
+  }
+  if (!book.getSheetByName(INVITE)) {
+    const invite = book.insertSheet(INVITE, 0);
+    const word = Utilities.getUuid().replace(/-/g, "").slice(0, 12);
+    invite.getRange("A1:B3").setValues([
+      ["Paste the web app link here", ""],
+      ["Secret word", word],
+      ["Send this link to friends", ""],
+    ]);
+    invite.getRange("B1:B2").setNumberFormat("@").setBackground("#fff3cf");
+    invite.getRange("B3").setFormula(
+      '=IFERROR("' + SITE + '#join=" & REGEXEXTRACT(B1, "/s/([^/]+)/exec") & "." & ENCODEURL(TRIM(B2)), "Waiting for the web app link above")',
+    );
+    invite.getRange("A5").setValue("To replace the link, change the secret word. The old link stops working right away.");
+    invite.setColumnWidth(1, 220).setColumnWidth(2, 700);
+  }
+  const found = readCalendar(new Date()).length;
+  console.log("All set. Found " + found + " upcoming events in " + CALENDAR + ".");
+}
+
+/** What you see when you open the web app link yourself. */
+function doGet() {
+  return ContentService.createTextOutput("COTU Online is running. Paste this page's address into the Invite link tab of your Sheet.");
+}
+
+/** The website asks for everything here. */
+function doPost(request) {
+  let answer;
+  try {
+    answer = reply(JSON.parse(request.postData.contents));
+  } catch (error) {
+    console.error(error);
+    answer = { error: "broken" };
+  }
+  return ContentService.createTextOutput(JSON.stringify(answer)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function reply(asked) {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const word = String(book.getSheetByName(INVITE).getRange("B2").getValue()).trim();
+  if (!word || asked.word !== word) return { error: "link" };
+  const sheet = book.getSheetByName(PEOPLE);
+  if (asked.save) {
+    const problem = savePerson(sheet, asked.save);
+    if (problem) return { error: problem };
+  }
+  return { people: readPeople(sheet), events: upcomingEvents() };
+}
+
+function readPeople(sheet) {
+  const rows = sheet.getLastRow() - 1;
+  if (rows < 1) return [];
+  return sheet
+    .getRange(2, 1, rows, COLUMNS.length)
+    .getValues()
+    .map(readRow)
+    .filter(Boolean);
+}
+
+/** One person, or nothing if the row was edited into something unreadable. */
+function readRow([name, home, favorite, look, id]) {
+  try {
+    const person = { id: String(id), name: String(name).trim(), home: readSpot(home), favorite: readSpot(favorite), look: JSON.parse(look) };
+    return person.id && person.name && person.home && person.favorite ? person : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Spots are written latitude first, so they can be pasted into Google Maps.
+const readSpot = (text) => tidySpot(String(text).split(",").map(Number).reverse());
+const writeSpot = ([longitude, latitude]) => latitude.toFixed(4) + ", " + longitude.toFixed(4);
+
+function tidySpot(spot) {
+  if (!Array.isArray(spot) || spot.length !== 2 || !spot.every(Number.isFinite)) return null;
+  const [longitude, latitude] = spot;
+  const [west, south, east, north] = AREA;
+  return longitude >= west && longitude <= east && latitude >= south && latitude <= north ? [longitude, latitude] : null;
+}
+
+/** Adds someone, or updates them. Says what's wrong if it can't. */
+function savePerson(sheet, asked) {
+  const id = String(asked.id);
+  // A name that starts with one of these would become a formula.
+  const name = String(asked.name).replace(/^[\s=+\-@']+/, "").trim().slice(0, NAME_LENGTH);
+  const home = tidySpot(asked.home);
+  const favorite = tidySpot(asked.favorite);
+  const choices = Object.entries(asked.look || {}).filter(([key, value]) => /^[a-zA-Z]{1,30}$/.test(key) && Number.isInteger(value) && value >= 0 && value < 1000);
+  if (!/^[\w-]{8,40}$/.test(id) || !name || !home || !favorite || choices.length > 100) return "broken";
+
+  // One at a time, or two friends saving together could land on the same row.
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const rows = sheet.getLastRow() - 1;
+    const ids = rows > 0 ? sheet.getRange(2, COLUMNS.indexOf("ID") + 1, rows, 1).getValues().map(([value]) => String(value)) : [];
+    const known = ids.indexOf(id);
+    if (known < 0 && ids.length >= MOST_PEOPLE) return "full";
+    const row = known < 0 ? sheet.getLastRow() + 1 : known + 2;
+    const changed = Utilities.formatDate(new Date(), "America/Los_Angeles", "MMM d yyyy, h:mm a");
+    sheet
+      .getRange(row, 1, 1, COLUMNS.length)
+      .setNumberFormat("@")
+      .setValues([[name, writeSpot(home), writeSpot(favorite), JSON.stringify(Object.fromEntries(choices)), id, changed]]);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Upcoming events, or null if the calendar can't be read. */
+function upcomingEvents() {
+  const cache = CacheService.getScriptCache();
+  const kept = cache.get("events");
+  if (kept) return JSON.parse(kept);
+  try {
+    const events = readCalendar(new Date());
+    const text = JSON.stringify(events);
+    // Google keeps at most 100 KB. Beyond that, the calendar is read each time.
+    if (text.length < 30000) cache.put("events", text, 600);
+    return events;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+function readCalendar(now) {
+  const calendar = CalendarApp.getCalendarsByName(CALENDAR)[0];
+  if (!calendar) throw new Error('There is no calendar named "' + CALENDAR + '". Check the name at the top of this script.');
+  const until = new Date(now.getTime() + DAYS_AHEAD * 86400000);
+  const { PRIVATE, CONFIDENTIAL } = CalendarApp.Visibility;
+  return calendar
+    .getEvents(now, until)
+    .filter((event) => ![PRIVATE, CONFIDENTIAL].includes(event.getVisibility()))
+    .map((event) => {
+      const allDay = event.isAllDayEvent();
+      const place = event.getLocation() || "";
+      const note = (event.getDescription() || "").slice(0, 1500);
+      return {
+        title: event.getTitle(),
+        place,
+        note,
+        at: findAddress(place) || findAddress(streetAddress(note)),
+        allDay,
+        start: (allDay ? event.getAllDayStartDate() : event.getStartTime()).getTime(),
+        end: (allDay ? event.getAllDayEndDate() : event.getEndTime()).getTime(),
+      };
+    });
+}
+
+/** The first thing in a note that looks like a Portland street address. */
+function streetAddress(note) {
+  const found = note.replace(/<[^>]*>/g, "\n").match(/\b\d{1,5} (?:N|NE|NW|S|SE|SW)\.? [A-Z0-9][^\n,;()]{2,40}/);
+  return found ? found[0] : "";
+}
+
+/** Where an address is, as [longitude, latitude], or null. Asks Google once for each. */
+function findAddress(address) {
+  const wanted = address.trim().slice(0, 200);
+  if (!wanted) return null;
+  const store = PropertiesService.getScriptProperties();
+  const key = "at:" + wanted;
+  const kept = store.getProperty(key);
+  if (kept) return JSON.parse(kept);
+  try {
+    const [west, south, east, north] = AREA;
+    const query = /portland|\bOR\b/i.test(wanted) ? wanted : wanted + ", Portland, OR";
+    const answer = Maps.newGeocoder().setBounds(south, west, north, east).setRegion("us").geocode(query);
+    if (answer.status !== "OK" && answer.status !== "ZERO_RESULTS") return null;
+    const best = (answer.results || [])[0];
+    // "Portland" alone finds the middle of the city, which isn't a place to go.
+    const vague = !best || best.types.some((type) => ["locality", "postal_code", "neighborhood", "administrative_area_level_1", "administrative_area_level_2", "country", "route"].includes(type));
+    const at = vague ? null : tidySpot([best.geometry.location.lng, best.geometry.location.lat]);
+    store.setProperty(key, JSON.stringify(at));
+    return at;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}

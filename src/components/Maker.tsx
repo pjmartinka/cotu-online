@@ -39,10 +39,12 @@ type Props = {
   onCancel: () => void;
   /** For someone already in town: pick home and favorite place again. */
   onMove?: (name: string, look: Look) => void;
+  /** For a device that thinks it belongs to someone else. */
+  onNotMe?: () => void;
 };
 
 /** The character maker. */
-export function Maker({ start, action, onDone, onCancel, onMove }: Props) {
+export function Maker({ start, action, onDone, onCancel, onMove, onNotMe }: Props) {
   const [look, setLook] = useState<Look>(() => start?.look ?? randomLook());
   const [name, setName] = useState(start?.name ?? "");
   const [tab, setTab] = useState(0);
@@ -84,6 +86,7 @@ export function Maker({ start, action, onDone, onCancel, onMove }: Props) {
         </label>
         {needsName && <p id="maker-problem" className="maker-problem" role="alert">Give your character a name first.</p>}
         <button type="button" onClick={() => setLook(randomLook())}>Surprise me</button>
+        {onNotMe && <button type="button" className="maker-not-me" onClick={onNotMe}>This isn’t me</button>}
       </div>
 
       <div className="maker-choices">

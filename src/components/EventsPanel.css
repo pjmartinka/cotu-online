@@ -90,33 +90,24 @@
   line-height: 1.35;
 }
 
-.event-detail p,
-.event-detail h3 {
+.event-detail p {
   margin: 0;
 }
 
-.event-detail h3 {
-  font-size: 1.15rem;
-  font-weight: 400;
+.event-detail .event-note {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.event-note a {
+  color: #a51f49;
 }
 
 .event-detail .event-when {
   color: #a51f49;
 }
 
-.events .event-people {
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-}
-
-.event-people li {
-  display: grid;
-  justify-items: center;
-  overflow-wrap: anywhere;
-  font-size: 0.95rem;
-  text-align: center;
-}
-
-.events .events-sample {
+.events .events-source {
   margin: 14px 0 0;
   font-size: 1rem;
   color: #5d5a66;

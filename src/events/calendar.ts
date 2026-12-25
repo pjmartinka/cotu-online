@@ -1,0 +1,82 @@
+// Turns entries from the shared Google Calendar into events for the map.
+import { inPortland } from "../map/cityEdge";
+import type { LngLat } from "../map/ground";
+import { places } from "../map/places";
+import { isSpot } from "../people/me";
+import type { TownEvent } from "./events";
+
+/** An event as `sheet/town.gs` sends it. */
+export type RawEvent = { title: string; place: string; note: string; at: LngLat | null; allDay: boolean; start: number; end: number };
+
+export const isRawEvent = (value: unknown): value is RawEvent => {
+  const { title, place, note, at, start, end } = (value ?? {}) as Record<string, unknown>;
+  return [title, place, note].every((text) => typeof text === "string") && (at === null || isSpot(at)) && Number.isFinite(start) && Number.isFinite(end);
+};
+
+// Places people name instead of giving an address.
+const known: { names: string[]; at: LngLat }[] = [
+  ...places.map(({ name, longitude, latitude }) => ({ names: [name], at: [longitude, latitude] as LngLat })),
+  { names: ["Mt Tabor", "Mt. Tabor"], at: [-122.5945, 45.5122] },
+  { names: ["Portland Art Museum", "PAM"], at: [-122.6834, 45.5162] },
+  { names: ["Pioneer Courthouse Square", "Pioneer Square"], at: [-122.6793, 45.5189] },
+  { names: ["Powell's City of Books", "Powell's"], at: [-122.6815, 45.5231] },
+  { names: ["Providence Park"], at: [-122.6917, 45.5216] },
+  { names: ["Moda Center"], at: [-122.6668, 45.5316] },
+  { names: ["OMSI"], at: [-122.6658, 45.5084] },
+];
+
+const straight = (text: string) => text.replaceAll("’", "'");
+
+function knownPlace(text: string) {
+  const words = straight(text);
+  for (const { names, at } of known) {
+    const name = names.find((n) => {
+      const start = words.indexOf(straight(n));
+      return start >= 0 && !/\w/.test(words[start - 1] ?? "") && !/\w/.test(words[start + n.length] ?? "");
+    });
+    if (name) return { name, at };
+  }
+  return undefined;
+}
+
+const SYMBOLS: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " };
+
+/** Calendar notes can hold bits of web page. This keeps the words, line breaks and links. */
+export function plainNote(note: string): string {
+  return note
+    .replace(/<a\s[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gis, (_, link: string, text: string) => (text.includes("://") ? link : `${text} ${link}`))
+    .replace(/<br\s*\/?>|<\/(p|div|li|ul|ol)>/gi, "\n")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name: string) => SYMBOLS[name])
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** Everything that isn't over yet, soonest first. Of a repeating event, only the next one. */
+export function fromCalendar(raw: RawEvent[], now = new Date()): TownEvent[] {
+  const seen = new Set<string>();
+  return raw
+    .filter(({ end }) => end > now.getTime())
+    .sort((a, b) => a.start - b.start)
+    .filter(({ title, place }) => {
+      const key = `${title}\n${place}`;
+      return !seen.has(key) && seen.add(key);
+    })
+    .map(({ title, place, note, at, allDay, start, end }) => {
+      const words = plainNote(note);
+      const named = at ? undefined : (knownPlace(place) ?? knownPlace(title) ?? knownPlace(words));
+      const spot = at ?? named?.at;
+      return {
+        id: `calendar ${title} ${place}`,
+        title: title || "Something",
+        place: place.replace(/, USA$/, "") || named?.name,
+        // Outside Portland there's only cloud, so those stay off the map.
+        at: spot && inPortland(spot) ? spot : undefined,
+        start: new Date(start),
+        end: new Date(end),
+        allDay,
+        note: words,
+        there: [],
+      };
+    });
+}

@@ -1,10 +1,18 @@
-// The visitor's own character. For now it's kept only in this browser.
+// The visitor's own character. This browser remembers it, so nobody signs in.
+// With an invite, a copy also goes to the shared town.
 import { type LngLat, fromMeters, toMeters } from "../map/ground";
 import type { Person } from "./crew";
 import { repairLook } from "./look";
 
 const KEY = "cotu-online.me";
 export const MY_ID = "me";
+
+export type Me = Person & {
+  /** Who they are in the shared town. */
+  townId?: string;
+  /** Has the town seen the latest changes? */
+  sent?: boolean;
+};
 export const NAME_LENGTH = 16;
 
 /** The circle shown for home, in meters. It always holds the real spot. */
@@ -23,21 +31,32 @@ export function blurHome([longitude, latitude]: LngLat): LngLat {
   return [Number(a.toFixed(3)), Number(b.toFixed(3))];
 }
 
-const isSpot = (value: unknown): value is LngLat => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
+export const isSpot = (value: unknown): value is LngLat => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
 
-export function loadMe(): Person | undefined {
+export function loadMe(): Me | undefined {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (!saved || typeof saved.name !== "string" || !isSpot(saved.home) || !isSpot(saved.favorite)) return undefined;
-    return { id: MY_ID, name: saved.name.slice(0, NAME_LENGTH), look: repairLook(saved.look ?? {}), home: saved.home, favorite: saved.favorite };
+    return {
+      id: MY_ID,
+      name: saved.name.slice(0, NAME_LENGTH),
+      look: repairLook(saved.look ?? {}),
+      home: saved.home,
+      favorite: saved.favorite,
+      townId: typeof saved.townId === "string" ? saved.townId : undefined,
+      sent: saved.sent === true,
+    };
   } catch {
     return undefined;
   }
 }
 
-export function saveMe({ name, look, home, favorite }: Person) {
+/** Remembers the character here, or forgets it. */
+export function saveMe(me?: Me) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ name, look, home, favorite }));
+    if (!me) return localStorage.removeItem(KEY);
+    const { name, look, home, favorite, townId, sent } = me;
+    localStorage.setItem(KEY, JSON.stringify({ name, look, home, favorite, townId, sent }));
   } catch {
     // Private windows may refuse. The character still works until the tab closes.
   }

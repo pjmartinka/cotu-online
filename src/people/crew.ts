@@ -1,5 +1,5 @@
-// Made-up characters, so the town isn't empty before friends join. The names
-// and homes are invented. This file is public: never put a real person in it.
+// Made-up characters. They're the whole town for visitors without an invite, and
+// keep it lively for friends until enough have joined. Names and homes are invented. This file is public: never put a real person in it.
 import type { LngLat } from "../map/ground";
 import { type Look, repairLook } from "./look";
 
@@ -31,3 +31,8 @@ export const crew: Person[] = [
   { id: "nutmeg", name: "Nutmeg", home: [-122.612, 45.479], favorite: [-122.5865, 45.5495], look: repairLook({ skin: 6, hair: 7, hairColor: 0, eyes: 1, mouth: 0, top: 4, topColor: 2, pantsColor: 7, balloonColor: 7, height: 2, width: 2 }) },
   { id: "old-fig", name: "Old Fig", home: [-122.7605, 45.5885], favorite: WATERFRONT, look: repairLook({ face: 4, skin: 1, hair: 4, hairColor: 7, eyes: 4, brows: 1, beard: 2, mouth: 0, hat: 3, top: 5, topColor: 6, pantsColor: 6, balloonColor: 6, height: 4, width: 2 }) },
 ];
+
+const LIVELY = 12;
+
+/** Friends, plus made-up neighbors while there are only a few. */
+export const withNeighbors = (friends: Person[]) => [...friends, ...crew.slice(0, Math.max(0, LIVELY - friends.length))];

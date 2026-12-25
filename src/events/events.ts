@@ -1,17 +1,19 @@
-// Made-up events, so there's something going on before the real calendar is
-// connected. This file is public: never put a real event or person in it.
+// Made-up events, for visitors without an invite. This file is public: never put
+// a real event or person in it.
 import type { LngLat } from "../map/ground";
 
 export type TownEvent = {
   id: string;
   title: string;
-  place: string;
-  at: LngLat;
+  place?: string;
+  /** Missing when nobody knows where it is, or it's outside Portland. */
+  at?: LngLat;
   start: Date;
   end: Date;
+  allDay?: boolean;
   note: string;
-  /** Ids of the townspeople who are going. */
-  going: string[];
+  /** Ids of the townspeople who stand around at the spot while it's on. */
+  there: string[];
 };
 
 type Sample = Omit<TownEvent, "start" | "end"> & {
@@ -22,13 +24,13 @@ type Sample = Omit<TownEvent, "start" | "end"> & {
 };
 
 const samples: Sample[] = [
-  { id: "balloon-practice", title: "Balloon practice", place: "Waterfront", at: [-122.6727, 45.516], hours: 3, note: "Hold on tight, bend your knees, and try not to land in the river.", going: ["biscuit", "tater", "waffles", "marzipan"] },
-  { id: "sketch-club", title: "Sketch club", place: "Park Blocks", at: [-122.6832, 45.5152], day: 2, hour: 18, hours: 2, note: "Draw a building you like. Wobbly lines encouraged.", going: ["marzipan", "waffles", "dot"] },
-  { id: "jug-karaoke", title: "Jug band karaoke", place: "Sandy Jug", at: [-122.58651, 45.54948], day: 4, hour: 20, hours: 3, note: "Bring something to blow into.", going: ["nutmeg", "clementine", "pogo", "sprocket"] },
-  { id: "kite-night", title: "Night kites", place: "Mount Tabor", at: [-122.5945, 45.5122], day: 5, hour: 19, hours: 2, note: "Glow sticks on the tails. Meet at the top.", going: ["sprocket", "juniper", "biscuit"] },
-  { id: "moss-walk", title: "Moss appreciation walk", place: "Washington Park", at: [-122.7075, 45.5185], day: 6, hour: 10, hours: 2, note: "Slow, damp and very green.", going: ["moss", "old-fig"] },
-  { id: "duck-regatta", title: "Paper boat regatta", place: "Laurelhurst Park", at: [-122.6259, 45.521], day: 6, hour: 14, hours: 3, note: "Fold a boat, launch it on the pond, cheer loudly. Ducks have right of way.", going: ["clementine", "dot", "juniper", "tater"] },
-  { id: "bridge-hum", title: "Bridge humming", place: "Cathedral Park", at: [-122.7605, 45.5875], day: 1, hour: 17, hours: 1, note: "Stand under the arches and hum one long note together.", going: ["pogo", "old-fig", "biscuit"] },
+  { id: "balloon-practice", title: "Balloon practice", place: "Waterfront", at: [-122.6727, 45.516], hours: 3, note: "Hold on tight, bend your knees, and try not to land in the river.", there: ["biscuit", "tater", "waffles", "marzipan"] },
+  { id: "sketch-club", title: "Sketch club", place: "Park Blocks", at: [-122.6832, 45.5152], day: 2, hour: 18, hours: 2, note: "Draw a building you like. Wobbly lines encouraged.", there: ["marzipan", "waffles", "dot"] },
+  { id: "jug-karaoke", title: "Jug band karaoke", place: "Sandy Jug", at: [-122.58651, 45.54948], day: 4, hour: 20, hours: 3, note: "Bring something to blow into.", there: ["nutmeg", "clementine", "pogo", "sprocket"] },
+  { id: "kite-night", title: "Night kites", place: "Mount Tabor", at: [-122.5945, 45.5122], day: 5, hour: 19, hours: 2, note: "Glow sticks on the tails. Meet at the top.", there: ["sprocket", "juniper", "biscuit"] },
+  { id: "moss-walk", title: "Moss appreciation walk", place: "Washington Park", at: [-122.7075, 45.5185], day: 6, hour: 10, hours: 2, note: "Slow, damp and very green.", there: ["moss", "old-fig"] },
+  { id: "duck-regatta", title: "Paper boat regatta", place: "Laurelhurst Park", at: [-122.6259, 45.521], day: 6, hour: 14, hours: 3, note: "Fold a boat, launch it on the pond, cheer loudly. Ducks have right of way.", there: ["clementine", "dot", "juniper", "tater"] },
+  { id: "bridge-hum", title: "Bridge humming", place: "Cathedral Park", at: [-122.7605, 45.5875], day: 1, hour: 17, hours: 1, note: "Stand under the arches and hum one long note together.", there: ["pogo", "old-fig", "biscuit"] },
 ];
 
 /** Every event's next time around, soonest first. */
@@ -49,14 +51,31 @@ export function comingUp(now = new Date()): TownEvent[] {
 
 export const isOn = (event: TownEvent, now = new Date()) => event.start <= now && now < event.end;
 
-/** Such as "Now, until 4 PM", "Today, 6 PM" or "Tuesday, 6 PM". */
+// Always Portland's time, even for a friend who's traveling.
+const inZone = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", ...options });
+  return (date: Date) => format.format(date);
+};
+const fullClock = inZone({ hour: "numeric", minute: "2-digit" });
+const weekdayOf = inZone({ weekday: "long" });
+const dateOf = inZone({ weekday: "short", month: "short", day: "numeric" });
+const numbersOf = inZone({ year: "numeric", month: "numeric", day: "numeric" });
+const clock = (date: Date) => fullClock(date).replace(":00", "");
+const dayNumber = (date: Date) => Math.round(Date.parse(`${numbersOf(date)} UTC`) / 86_400_000);
+
+/** Such as "Now, until 4 PM", "Today, 6 PM", "Tuesday, 6 PM" or "Thu, Jan 21, all day". */
 export function whenText(event: TownEvent, now = new Date()): string {
-  const clock = (date: Date) =>
-    date.toLocaleTimeString("en-US", { hour: "numeric", minute: date.getMinutes() ? "2-digit" : undefined });
-  if (isOn(event, now)) return `Now, until ${clock(event.end)}`;
-  const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  const days = Math.round((midnight(event.start) - midnight(now)) / 86_400_000);
-  const weekday = event.start.toLocaleDateString("en-US", { weekday: "long" });
-  const day = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days < 7 ? weekday : `Next ${weekday}`;
-  return `${day}, ${clock(event.start)}`;
+  const { start, end, allDay } = event;
+  const nameDay = (date: Date) => {
+    const days = dayNumber(date) - dayNumber(now);
+    return days === 0 ? "Today" : days === 1 ? "Tomorrow" : days > 1 && days < 7 ? weekdayOf(date) : dateOf(date);
+  };
+  if (allDay) {
+    // The end is midnight after the last day.
+    const last = new Date(end.getTime() - 3600_000);
+    const first = start < now ? now : start;
+    return dayNumber(last) > dayNumber(first) ? `${nameDay(first)} to ${nameDay(last).replace("Tomorrow", "tomorrow")}` : `${nameDay(first)}, all day`;
+  }
+  if (isOn(event, now)) return dayNumber(end) - dayNumber(now) > 1 ? `Now, until ${nameDay(end)}` : `Now, until ${clock(end)}`;
+  return `${nameDay(start)}, ${clock(start)}`;
 }

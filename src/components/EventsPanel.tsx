@@ -2,23 +2,21 @@
 
 import { useEffect, useRef } from "react";
 import { type TownEvent, isOn, whenText } from "../events/events";
-import { type Person, crew } from "../people/crew";
-import { PersonPicture } from "./PersonPicture";
 import "./EventsPanel.css";
 
 type Props = {
-  events: TownEvent[];
+  /** Missing when the shared calendar can't be read, or hasn't been yet. */
+  events?: TownEvent[];
   picked?: TownEvent;
-  me?: Person;
-  isGoing: (event: TownEvent) => boolean;
+  /** Are these from the friends' own calendar, or made up? */
+  real: boolean;
+  waiting: boolean;
   onPick: (id?: string) => void;
-  onAnswer: (event: TownEvent, yes: boolean) => void;
-  onMakeCharacter: () => void;
   onClose: () => void;
 };
 
 /** The list of what's coming up, or one event from it. */
-export function EventsPanel({ events, picked, me, isGoing, onPick, onAnswer, onMakeCharacter, onClose }: Props) {
+export function EventsPanel({ events, picked, real, waiting, onPick, onClose }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), [picked?.id]);
 
@@ -32,49 +30,43 @@ export function EventsPanel({ events, picked, me, isGoing, onPick, onAnswer, onM
       </header>
       <h2 ref={heading} tabIndex={-1}>{picked ? picked.title : "What’s on"}</h2>
       {picked ? (
-        <Detail key={picked.id} event={picked} me={me} going={isGoing(picked)} onAnswer={onAnswer} onMakeCharacter={onMakeCharacter} />
+        <div className="event-detail">
+          <p className="event-when">{whenText(picked)}{picked.place && <><br />{picked.place}</>}</p>
+          {picked.note && <p className="event-note">{withLinks(picked.note)}</p>}
+        </div>
       ) : (
         <ul>
-          {events.map((event) => (
+          {events?.map((event) => (
             <li key={event.id}>
               <button type="button" data-now={isOn(event) || undefined} onClick={() => onPick(event.id)}>
                 <strong>{event.title}</strong>
                 <span>{whenText(event)}</span>
-                <span>{event.place}{isGoing(event) && ". You’re going"}</span>
+                {event.place && <span>{event.place}</span>}
               </button>
             </li>
           ))}
         </ul>
       )}
-      <p className="events-sample">{picked ? "This one is made up." : "These are made up for now."} Real events come later.</p>
+      <p className="events-source">
+        {!real
+          ? picked ? "This one is made up." : "These are made up."
+          : waiting
+            ? "Checking the calendar…"
+            : !events
+              ? "The shared calendar can’t be read right now."
+              : picked
+                ? !picked.at && "Not on the map, because there’s no Portland address for it."
+                : events.length
+                  ? "From your shared calendar. Add or change events there."
+                  : "Nothing on the shared calendar for the next six weeks."}
+      </p>
     </section>
   );
 }
 
-type DetailProps = { event: TownEvent; me?: Person; going: boolean } & Pick<Props, "onAnswer" | "onMakeCharacter">;
-
-function Detail({ event, me, going, onAnswer, onMakeCharacter }: DetailProps) {
-  const people = [...(me && going ? [me] : []), ...crew.filter(({ id }) => event.going.includes(id))];
-  return (
-    <div className="event-detail">
-      <p className="event-when">{whenText(event)}<br />{event.place}</p>
-      <p>{event.note}</p>
-      <h3>Who’s going</h3>
-      <ul className="event-people">
-        {people.map(({ id, name, look }) => (
-          <li key={id}>
-            <PersonPicture look={look} width={56} height={60} crop="head" />
-            {name}
-          </li>
-        ))}
-      </ul>
-      {!me ? (
-        <button type="button" className="gold" onClick={onMakeCharacter}>Create your character to join</button>
-      ) : going ? (
-        <button type="button" onClick={() => onAnswer(event, false)}>I can’t make it</button>
-      ) : (
-        <button type="button" className="gold" onClick={() => onAnswer(event, true)}>I’m going</button>
-      )}
-    </div>
+/** Makes web addresses in a note tappable. */
+function withLinks(note: string) {
+  return note.split(/(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/).map((part, i) =>
+    i % 2 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part.replace(/^https?:\/\/(www\.)?/, "")}</a> : part,
   );
 }

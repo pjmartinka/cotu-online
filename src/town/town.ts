@@ -1,0 +1,73 @@
+// Talks to the script in the Google Sheet (`sheet/town.gs`), which holds
+// everyone's characters and reads the shared calendar.
+import { type RawEvent, isRawEvent } from "../events/calendar";
+import type { LngLat } from "../map/ground";
+import type { Person } from "../people/crew";
+import { type Look, repairLook } from "../people/look";
+import { NAME_LENGTH, isSpot } from "../people/me";
+import type { Invite } from "./invite";
+
+export type Town = {
+  people: Person[];
+  /** Missing when the calendar couldn't be read. */
+  events?: RawEvent[];
+};
+
+/** "link" means the invite was replaced. "full" means there's no room for more people. */
+export type Refusal = "link" | "full";
+
+const COPY = "cotu-online.town";
+const PATIENCE = 30_000;
+
+function readPerson(value: unknown): Person | undefined {
+  const { id, name, home, favorite, look } = (value ?? {}) as Record<string, unknown>;
+  if (typeof id !== "string" || typeof name !== "string" || !isSpot(home) || !isSpot(favorite)) return undefined;
+  return { id, name: name.slice(0, NAME_LENGTH), home, favorite, look: repairLook((look ?? {}) as Partial<Look>) };
+}
+
+function readTown(value: unknown): Town | undefined {
+  const { people, events } = (value ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(people)) return undefined;
+  return {
+    people: people.map(readPerson).filter((person) => person !== undefined),
+    events: Array.isArray(events) ? events.filter(isRawEvent) : undefined,
+  };
+}
+
+export type Saving = { id: string; name: string; look: Look; home: LngLat; favorite: LngLat };
+
+/** Fetches the town, first saving someone if asked. Throws if it can't be reached. */
+export async function askTown({ script, word }: Invite, save?: Saving): Promise<Town | Refusal> {
+  const response = await fetch(`https://script.google.com/macros/s/${script}/exec`, {
+    method: "POST",
+    // Sent as plain text, because Google's scripts can't answer the extra
+    // question browsers ask before sending anything else to another site.
+    body: JSON.stringify({ word, save }),
+    credentials: "omit",
+    signal: AbortSignal.timeout(PATIENCE),
+  });
+  const answer: unknown = await response.json();
+  const { error } = answer as { error?: string };
+  if (error === "link" || error === "full") return error;
+  const town = readTown(answer);
+  if (!town) throw new Error(`The town's answer made no sense: ${error ?? response.status}`);
+  return town;
+}
+
+// The script takes a few seconds to answer, so the last answer is shown until then.
+export function loadCopy(): Town | undefined {
+  try {
+    return readTown(JSON.parse(localStorage.getItem(COPY) ?? "null"));
+  } catch {
+    return undefined;
+  }
+}
+
+export function keepCopy(town?: Town) {
+  try {
+    if (town) localStorage.setItem(COPY, JSON.stringify(town));
+    else localStorage.removeItem(COPY);
+  } catch {
+    // Private windows may refuse. The next visit just starts slower.
+  }
+}
