@@ -1,0 +1,15 @@
+:root {
+  --font: "M PLUS Rounded 1c", ui-rounded, system-ui, sans-serif;
+  --mist: #dbe2de;
+  --street: #f8faf9;
+  --street-edge: #b4c1bb;
+  --ink: #16443f;
+  --rose: #d8436b;
+  --rose-deep: #a92c50;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+}

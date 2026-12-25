@@ -1,0 +1,8 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+# Copied from the maplibre-gl package by scripts/copy-map-worker.mjs
+public/maplibre/
