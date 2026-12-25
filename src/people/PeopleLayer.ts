@@ -4,6 +4,7 @@ import { type Corners, Quads } from "../map/Quads";
 import { View, byZoom, metersPerPixel } from "../map/View";
 import type { Crowd, Walker } from "./Crowd";
 import type { Puff } from "./play";
+import { SpeechBubbles } from "./SpeechBubbles";
 import { WATER } from "./buildGround";
 import { hasWords } from "./draw/body";
 import { ACTS, BEATS, drawAct } from "./draw/acts";
@@ -55,6 +56,7 @@ export class PeopleLayer implements CustomLayerInterface {
   private map!: MapLibreMap;
   private gl!: WebGL2RenderingContext;
   private quads!: Quads;
+  private bubbles!: SpeechBubbles;
   private sheet?: PictureSheet<Picture>;
   private sheetFor = "";
   private lastTime = 0;
@@ -72,11 +74,13 @@ export class PeopleLayer implements CustomLayerInterface {
     this.gl = gl as WebGL2RenderingContext;
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.quads = new Quads(this.gl, this.depth);
+    this.bubbles = new SpeechBubbles(map.getContainer(), () => map.triggerRepaint());
   }
 
   onRemove() {
     clearTimeout(this.timer);
     this.quads.remove();
+    this.bubbles.remove();
     this.sheet?.remove();
   }
 
@@ -129,6 +133,8 @@ export class PeopleLayer implements CustomLayerInterface {
     for (const puff of crowd.puffs) this.addPuff(sheet, view, puff);
     this.placed = placed;
     this.quads.draw(sheet);
+    const tall = heightAt(view.zoom);
+    this.bubbles.update(placed, view, tall, (walker) => !walker.isMe && walker !== this.followed && this.behindBuilding(walker, tall));
 
     // Keeps things moving, at half the usual pace to go easy on the battery.
     clearTimeout(this.timer);

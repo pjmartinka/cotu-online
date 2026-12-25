@@ -15,23 +15,22 @@ const REQUEST_LENGTH = 500;
 const GOING = "Going";
 const GOING_COLUMNS = ["Event", "When", "Who", "Since", "Event ID", "Person ID"];
 const MOST_GOING = 2000;
-const COLUMNS = ["Name", "Near home", "Favorite place", "Look", "ID", "Last changed"];
+const COLUMNS = ["Name", "Near home", "Favorite place", "Look", "ID", "Last changed", "Says"];
 const MOST_PEOPLE = 150;
 const DAYS_AHEAD = 42;
 const NAME_LENGTH = 16;
+const SAYS_LENGTH = 80;
 // Roughly Portland: west, south, east, north. Homes have to be in it. Events don't.
 const AREA = [-122.9, 45.4, -122.4, 45.7];
 
 /** Run this once by hand. It makes the tabs and checks the calendar. */
 function setUp() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
-  if (!book.getSheetByName(PEOPLE)) {
-    const people = book.insertSheet(PEOPLE);
-    // Plain text, or Sheets turns some names and spots into numbers and dates.
-    people.getRange(1, 1, people.getMaxRows(), COLUMNS.length).setNumberFormat("@");
-    people.getRange(1, 1, 1, COLUMNS.length).setValues([COLUMNS]).setFontWeight("bold");
-    people.setFrozenRows(1);
-  }
+  const people = book.getSheetByName(PEOPLE) || book.insertSheet(PEOPLE);
+  // Plain text, or Sheets turns some names and spots into numbers and dates.
+  people.getRange(1, 1, people.getMaxRows(), COLUMNS.length).setNumberFormat("@");
+  people.getRange(1, 1, 1, COLUMNS.length).setValues([COLUMNS]).setFontWeight("bold");
+  people.setFrozenRows(1);
   if (!book.getSheetByName(INVITE)) {
     const invite = book.insertSheet(INVITE, 0);
     const word = Utilities.getUuid().replace(/-/g, "").slice(0, 12);
@@ -117,9 +116,9 @@ function readPeople(sheet) {
 }
 
 /** One person, or nothing if the row was edited into something unreadable. */
-function readRow([name, home, favorite, look, id]) {
+function readRow([name, home, favorite, look, id, , says]) {
   try {
-    const person = { id: String(id), name: String(name).trim(), home: readSpot(home), favorite: readSpot(favorite), look: JSON.parse(look) };
+    const person = { id: String(id), name: String(name).trim(), home: readSpot(home), favorite: readSpot(favorite), look: JSON.parse(look), says: String(says).slice(0, SAYS_LENGTH) };
     return person.id && person.name && person.home && person.favorite ? person : null;
   } catch (error) {
     return null;
@@ -215,10 +214,12 @@ function savePerson(sheet, asked) {
     const known = ids.indexOf(id);
     if (known < 0 && ids.length >= MOST_PEOPLE) return "full";
     const row = known < 0 ? sheet.getLastRow() + 1 : known + 2;
+    // A page opened before people could talk doesn't mention it, so nothing changes.
+    const says = asked.says === undefined ? String(sheet.getRange(row, COLUMNS.indexOf("Says") + 1).getValue()) : plainText(asked.says, SAYS_LENGTH);
     sheet
       .getRange(row, 1, 1, COLUMNS.length)
       .setNumberFormat("@")
-      .setValues([[name, writeSpot(home), writeSpot(favorite), JSON.stringify(Object.fromEntries(choices)), id, timeNow()]]);
+      .setValues([[name, writeSpot(home), writeSpot(favorite), JSON.stringify(Object.fromEntries(choices)), id, timeNow(), says]]);
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();

@@ -20,6 +20,7 @@ import { Logo } from "./Logo";
 import { Maker } from "./Maker";
 import { PersonPicture } from "./PersonPicture";
 import { RequestBox } from "./RequestBox";
+import { SayBox } from "./SayBox";
 import { WeatherCorner, WeatherSky, useWeather } from "./WeatherSky";
 import { WhoAreYou } from "./WhoAreYou";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -66,12 +67,15 @@ export function CityMap() {
   const gathered = useRef(false);
   const summonedFor = useRef<string>(undefined);
   const [arrived, setArrived] = useState(false);
-  const { loaded, me, save, claim, invite, friends, everyone, events, go, waiting, trouble, retry, dismiss } = useTown();
+  const { loaded, me, save, claim, invite, friends, everyone, mute, events, go, waiting, trouble, retry, dismiss } = useTown();
   const invited = invite !== undefined;
   const weather = useWeather();
   const [panel, setPanel] = useState(false);
   const [pickedId, setPickedId] = useState<string>();
   const [requesting, setRequesting] = useState(false);
+  /** My own character is picked, so I can give them something to say. */
+  const [selected, setSelected] = useState(false);
+  const [typing, setTyping] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,7 +97,11 @@ export function CityMap() {
         made.people.followed = walker;
         setFollowed(walker?.person);
         setWandering(made.camera.running);
+        if (walker && !walker.isMe) setSelected(false);
       };
+      made.hands.onTap = (walker) => setSelected(walker.isMe);
+      // Only reached when nobody was tapped.
+      made.map.on("click", () => setSelected(false));
 
       // The library reports "load" even when the city data failed to arrive, so
       // an earlier failure has to win.
@@ -146,10 +154,10 @@ export function CityMap() {
   useEffect(() => {
     const camera = world.current?.camera;
     if (!ready || !camera) return;
-    camera.allow(stage === "welcome" || (stage === "play" && !panel && !requesting));
+    camera.allow(stage === "welcome" || (stage === "play" && !panel && !requesting && !typing));
     if (stage === "welcome") camera.begin();
     else if (stage !== "play") camera.stop();
-  }, [ready, stage, panel, requesting]);
+  }, [ready, stage, panel, requesting, typing]);
 
   const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
 
@@ -249,6 +257,7 @@ export function CityMap() {
     const walker = toFollow && world.current?.crowd.walkers.find((w) => w.isMe);
     if (!walker) return;
     setToFollow(false);
+    setSelected(true);
     world.current?.camera.follow(walker);
   }, [toFollow, everyone]);
 
@@ -262,12 +271,21 @@ export function CityMap() {
     if (stage === "home") {
       setOutside(false);
       setStage("favorite");
-    } else if (id && name && look && home && favorite) moveIn({ id, name, look, home, favorite });
+    } else if (id && name && look && home && favorite) moveIn({ id, name, look, home, favorite, says: me?.says });
   };
 
   const findMe = () => {
     const walker = world.current?.crowd.walkers.find((w) => w.isMe);
-    if (walker) world.current?.camera.follow(walker);
+    if (!walker) return;
+    setSelected(true);
+    world.current?.camera.follow(walker);
+  };
+
+  const say = (says: string) => {
+    if (!me) return;
+    save({ ...me, says });
+    // Close enough to see the bubble.
+    findMe();
   };
 
   const favoriteName = draft.favorite && namedPlace(draft.favorite)?.name;
@@ -385,7 +403,17 @@ export function CityMap() {
 
       {weather && stage === "play" && <WeatherCorner weather={weather} />}
 
-      {followed && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
+      {me && selected && stage === "play" && !panel && !requesting && (
+        <SayBox
+          key={me.says ?? ""}
+          says={me.says}
+          note={!invited ? "Without an invite link, only you can see this." : mute ? "Friends will see it once the Sheet’s script is updated." : undefined}
+          onSay={say}
+          onTyping={setTyping}
+        />
+      )}
+
+      {followed && !selected && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
 
       {trouble !== "ok" && (stage === "play" || stage === "welcome") && (
         <div className="trouble" role="status">

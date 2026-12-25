@@ -43,6 +43,7 @@ Every change to the `main` branch is published automatically by
 | The made-up townspeople | `src/people/crew.ts` |
 | What people get up to, like kayaking and picnics | `src/people/draw/acts.ts` |
 | How people walk, what they choose to do, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
+| Speech bubbles | `src/people/SpeechBubbles.ts` |
 | The made-up events | `src/events/events.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
@@ -165,6 +166,9 @@ on the map, behind any buildings in the way.
   to pick them up, and let go while moving to throw them. In water they splash,
   then swim to shore or find a boat. They stay around wherever they land. Only the
   person doing it sees it.
+- **Speech bubbles:** tap your own character, or "Find me", to give them something
+  to say. It pops up for a few seconds whenever anyone gets close, one person at a
+  time. In the real town it's kept in the People tab, in the Says column.
 - **Size:** people are drawn many times larger than life, or they'd be specks.
 - **Reduced motion:** for visitors whose device asks for less movement, people
   stand still, the rain hangs still, and the camera doesn't wander.

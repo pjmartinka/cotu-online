@@ -16,6 +16,7 @@ type Touch = { walker: Walker; startX: number; startY: number; began: number; ho
 /** Lets the visitor poke people, pick them up and throw them. */
 export class Hands {
   allowed = false;
+  onTap: (walker: Walker) => void = () => undefined;
   private touches = new Map<number, Touch>();
   private area: HTMLElement;
   private away = new AbortController();
@@ -136,7 +137,10 @@ export class Hands {
     const { walker, holding, began, turns } = touch;
     if (!holding) {
       this.crowd.size = this.size;
-      if (performance.now() - began < TAP_TIME) this.crowd.poke(walker);
+      if (performance.now() - began < TAP_TIME) {
+        this.crowd.poke(walker);
+        this.onTap(walker);
+      }
     } else {
       // Holding still for a moment first means dropping, not throwing.
       const { size } = this;

@@ -4,7 +4,7 @@ import { type RawEvent, isRawEvent } from "../events/calendar";
 import type { LngLat } from "../map/ground";
 import type { Person } from "../people/crew";
 import { type Look, repairLook } from "../people/look";
-import { NAME_LENGTH, isSpot } from "../people/me";
+import { NAME_LENGTH, SAYS_LENGTH, isSpot } from "../people/me";
 import type { Invite } from "./invite";
 
 export type Town = {
@@ -22,9 +22,17 @@ const COPY = "cotu-online.town";
 const PATIENCE = 30_000;
 
 function readPerson(value: unknown): Person | undefined {
-  const { id, name, home, favorite, look } = (value ?? {}) as Record<string, unknown>;
+  const { id, name, home, favorite, look, says } = (value ?? {}) as Record<string, unknown>;
   if (typeof id !== "string" || typeof name !== "string" || !isSpot(home) || !isSpot(favorite)) return undefined;
-  return { id, name: name.slice(0, NAME_LENGTH), home, favorite, look: repairLook((look ?? {}) as Partial<Look>) };
+  return {
+    id,
+    name: name.slice(0, NAME_LENGTH),
+    home,
+    favorite,
+    look: repairLook((look ?? {}) as Partial<Look>),
+    // Missing when the Sheet's script is from before people could talk.
+    says: typeof says === "string" ? says.slice(0, SAYS_LENGTH) : undefined,
+  };
 }
 
 function readTown(value: unknown): Town | undefined {
@@ -37,7 +45,7 @@ function readTown(value: unknown): Town | undefined {
   };
 }
 
-export type Saving = { id: string; name: string; look: Look; home: LngLat; favorite: LngLat };
+export type Saving = { id: string; name: string; look: Look; home: LngLat; favorite: LngLat; says?: string };
 
 /** Sends a question to the script and hands back its answer, whatever that is. */
 export async function askScript({ script, word }: Invite, question: object): Promise<object> {

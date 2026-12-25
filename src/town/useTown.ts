@@ -41,7 +41,7 @@ export function useTown() {
       }
       let answer: Town | Refusal;
       try {
-        answer = await askTown(from, saving && { id: saving.townId!, name: saving.name, look: saving.look, home: saving.home, favorite: saving.favorite }, plan && latest.current?.townId ? { ...plan, person: latest.current.townId } : undefined);
+        answer = await askTown(from, saving && { id: saving.townId!, name: saving.name, look: saving.look, home: saving.home, favorite: saving.favorite, says: saving.says }, plan && latest.current?.townId ? { ...plan, person: latest.current.townId } : undefined);
       } catch (error) {
         console.error(error);
         return setTrouble("unreachable");
@@ -64,7 +64,9 @@ export function useTown() {
       if (!asked || latest.current !== asked) return;
       const row = answer.people.find(({ id }) => id === asked.townId);
       // Whatever the Sheet says goes, even if it says they moved away.
-      remember(row && { ...row, id: MY_ID, townId: row.id, sent: true });
+      // Except that an older script can't keep what they say, so that's sent
+      // again until it can.
+      remember(row && { ...row, says: row.says ?? asked.says, id: MY_ID, townId: row.id, sent: row.says !== undefined || !asked.says });
     },
     [remember],
   );
@@ -125,6 +127,7 @@ export function useTown() {
     return invite ? withNeighbors(real) : [...crew, ...(me ? [me] : [])];
   }, [invite, friends, me]);
   const known = me !== undefined;
+  const mute = town?.people.some(({ id, says }) => id === me?.townId && says === undefined) ?? false;
   const myTownId = me?.townId;
   const events: TownEvent[] | undefined = useMemo(() => {
     const all = !invite ? comingUp(now) : town?.events && fromCalendar(town.events, town.going, now);
@@ -146,6 +149,8 @@ export function useTown() {
     /** Everyone real except the visitor. Missing until the town first answers. */
     friends: town && friends,
     everyone,
+    /** The Sheet's script is too old to pass on what people say. */
+    mute,
     /** Missing when the calendar can't be read, or hasn't been yet. */
     events,
     go,

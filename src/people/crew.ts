@@ -10,6 +10,8 @@ export type Person = {
   /** Roughly where they live. Never an exact address. */
   home: LngLat;
   favorite: LngLat;
+  /** Pops up in a speech bubble when someone gets close. */
+  says?: string;
 };
 
 const PARK_BLOCKS: LngLat = [-122.6832, 45.5152];

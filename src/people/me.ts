@@ -14,6 +14,7 @@ export type Me = Person & {
   sent?: boolean;
 };
 export const NAME_LENGTH = 16;
+export const SAYS_LENGTH = 80;
 
 /** The circle shown for home, in meters. It always holds the real spot. */
 export const HOME_RADIUS = 500;
@@ -43,6 +44,7 @@ export function loadMe(): Me | undefined {
       look: repairLook(saved.look ?? {}),
       home: saved.home,
       favorite: saved.favorite,
+      says: typeof saved.says === "string" ? saved.says.slice(0, SAYS_LENGTH) : undefined,
       townId: typeof saved.townId === "string" ? saved.townId : undefined,
       sent: saved.sent === true,
     };
@@ -55,8 +57,8 @@ export function loadMe(): Me | undefined {
 export function saveMe(me?: Me) {
   try {
     if (!me) return localStorage.removeItem(KEY);
-    const { name, look, home, favorite, townId, sent } = me;
-    localStorage.setItem(KEY, JSON.stringify({ name, look, home, favorite, townId, sent }));
+    const { name, look, home, favorite, says, townId, sent } = me;
+    localStorage.setItem(KEY, JSON.stringify({ name, look, home, favorite, says, townId, sent }));
   } catch {
     // Private windows may refuse. The character still works until the tab closes.
   }

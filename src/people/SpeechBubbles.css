@@ -1,0 +1,48 @@
+.speech {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 16px));
+  margin: 0;
+  padding: 7px 15px 9px;
+  border: 2.5px solid var(--ink);
+  border-radius: 22px 18px 24px 17px / 18px 23px 17px 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.15rem/1.2 var(--font);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  transform-origin: calc(50% + var(--tail, 0px)) calc(100% + 12px);
+  animation: speak 0.22s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+
+/* The tail points at whoever is talking, even when the bubble is kept on screen. */
+.speech::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 7px);
+  left: clamp(18px, calc(50% + var(--tail, 0px)), calc(100% - 18px));
+  width: 11px;
+  height: 11px;
+  border: solid var(--ink);
+  border-width: 0 2.5px 2.5px 0;
+  background: var(--paper);
+  transform: translateX(-50%) skewX(12deg) rotate(45deg);
+}
+
+@keyframes speak {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speech {
+    animation: none;
+  }
+}
