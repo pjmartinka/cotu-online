@@ -140,9 +140,13 @@ export function lettering(pen: Pen, lines: string[], x: number, y: number, width
   pen.restore();
 }
 
-/** Words that fill a box, each line stretched to the full width like an old gig poster. */
-export function poster(pen: Pen, lines: string[], left: number, top: number, width: number, height: number, color: string) {
+/** Turns words around the middle the right way again, on someone drawn facing left. */
+export const unmirror = (pen: Pen) => pen.getTransform().a < 0 && pen.scale(-1, 1);
+
+/** Words that fill a box around the middle, each line stretched to the full width like an old gig poster. */
+export function poster(pen: Pen, lines: string[], top: number, width: number, height: number, color: string) {
   pen.save();
+  unmirror(pen);
   pen.fillStyle = color;
   pen.textAlign = "center";
   pen.textBaseline = "alphabetic";
@@ -151,7 +155,7 @@ export function poster(pen: Pen, lines: string[], left: number, top: number, wid
   const tall = (row * 0.86) / 72; // Capital letters are about 72 tall in this size.
   lines.forEach((words, i) => {
     pen.save();
-    pen.translate(left + width / 2, top + row * (i + 0.93));
+    pen.translate(0, top + row * (i + 0.93));
     pen.scale(Math.min(width / pen.measureText(words).width, tall * 1.5), tall);
     pen.fillText(words, 0, 0);
     pen.restore();

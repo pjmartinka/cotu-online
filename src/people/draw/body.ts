@@ -1,6 +1,6 @@
 // Bodies and clothes, standing on (0, 0) with y pointing down the page.
 import { COLORS, type Look, SKINS, slide } from "../look";
-import { INK, type Pen, type Spot, brightness, darker, dot, flip, heart, inside, poster, limb, line, mix, outline, shape, star, through } from "./pen";
+import { INK, type Pen, type Spot, brightness, darker, dot, flip, heart, inside, poster, limb, line, mix, outline, shape, star, through, unmirror } from "./pen";
 
 export const FACE_SCALE = 0.74;
 
@@ -203,6 +203,7 @@ const PRINTS = {
     for (const y of [top + 15, top + 26]) line(pen, second, 3.8, ...Array.from({ length: 23 }, (_, i): Spot => [-55 + i * 5, y + (i % 2 ? 3.4 : -3.4)]));
   },
   number: (pen: Pen, _: string, second: string, { top }: Area) => {
+    unmirror(pen);
     pen.font = "bold 27px sans-serif";
     pen.textAlign = "center";
     pen.lineWidth = 4;
@@ -361,6 +362,9 @@ const SLOGANS = {
 };
 type Slogan = keyof typeof SLOGANS;
 
+/** Whether there's anything to read on their shirt. */
+export const hasWords = ({ top }: Look) => TOPS[top].slogan !== undefined || TOPS[top].print === "number";
+
 /** The color for words on a shirt. If the chosen one would be hard to read, it's black or white. */
 const printColor = (shirt: string, wanted: string) => (Math.abs(brightness(shirt) - brightness(wanted)) > 0.3 ? wanted : brightness(shirt) > 0.5 ? INK : LIGHT);
 
@@ -483,7 +487,7 @@ export function drawTorso(pen: Pen, look: Look, frame: Frame) {
   shape(pen, top.bib ? second : color, edge, 0);
   inside(pen, edge, () => {
     if (top.print) PRINTS[top.print](pen, color, second, { top: shoulder, low, wide: waist + 14 });
-    if (top.slogan) poster(pen, SLOGANS[top.slogan], -wordsWide / 2, shoulder + 9, wordsWide, low - shoulder - 13, printColor(color, COLORS[look.topColor2]));
+    if (top.slogan) poster(pen, SLOGANS[top.slogan], shoulder + 9, wordsWide, low - shoulder - 13, printColor(color, COLORS[look.topColor2]));
     if (top.neck === "open") {
       shape(pen, second, () => outline(pen, [[-shoulders * 0.4, shoulder - 6], [-5, shoulder + 14], [-6, low + 5]], [[6, low + 5], [5, shoulder + 14], [shoulders * 0.4, shoulder - 6]]), 2.8);
     }

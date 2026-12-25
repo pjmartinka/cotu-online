@@ -1,14 +1,17 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl";
-import { type Cell, PictureSheet } from "../map/PictureSheet";
+import { type Box, type Cell, PictureSheet } from "../map/PictureSheet";
 import { type Corners, Quads } from "../map/Quads";
 import { View, byZoom, metersPerPixel } from "../map/View";
 import type { Crowd, Walker } from "./Crowd";
 import type { Puff } from "./play";
 import { WATER } from "./buildGround";
+import { hasWords } from "./draw/body";
 import { ACTS, BEATS, drawAct } from "./draw/acts";
 import type { Pen } from "./draw/pen";
 import { HAND, drawBalloon, drawPerson, drawPuff } from "./drawPerson";
 
+/** Hands back the picture with this name, drawing it if it's new. */
+type Draw = (name: string, draw: (pen: Pen) => void) => Box;
 type Picture = "person" | "act" | "name" | "puff";
 
 // How much of the drawing each picture covers, in the units of drawPerson.ts.
@@ -179,7 +182,13 @@ export class PeopleLayer implements CustomLayerInterface {
     const { flight } = walker;
     const flown = flight ? crowd.time - flight.start : 0;
     const balloon = flight && !play ? clamp(Math.min(flown, flight.length - flown) / 0.5) : 0;
-    const picture = (name: string, draw: (pen: Pen) => void) => sheet.get("person", `${i} ${name}`, draw);
+    // Facing left is the same picture turned over, unless that would put words backward.
+    const redrawn = left && hasWords(look);
+    const facing = (draw: (pen: Pen) => void) => (pen: Pen) => {
+      if (redrawn) pen.scale(-1, 1);
+      draw(pen);
+    };
+    const picture = (name: string, draw: (pen: Pen) => void) => sheet.get("person", `${i} ${name} ${redrawn}`, facing(draw));
 
     if (!swimming && !(act && ACTS[act.name].place === "water")) {
       const under = play ? (crowd.groundAt(walker.x, walker.y) ?? 0) : 0;
@@ -205,7 +214,7 @@ export class PeopleLayer implements CustomLayerInterface {
     }
 
     const box = act
-      ? this.actPicture(sheet, i, walker, act)
+      ? this.actPicture((name, draw) => sheet.get("act", `${i} ${name} ${redrawn}`, facing(draw)), walker, act)
       : this.posePicture(picture, walker, time + phase, balloon > 0.4);
     const cell = act ? ACT : CELL;
     let bottom = CELL.top + CELL.height;
@@ -228,7 +237,7 @@ export class PeopleLayer implements CustomLayerInterface {
       const [ax, ay] = [cx * scale * narrow, (cy + pivot) * scale];
       return [x + ax * cos - ay * sin, y + drop - pivot * scale + lowered + ax * sin + ay * cos];
     }) as Corners;
-    quads.add(view, box, corners, { depth, hides, flip: left });
+    quads.add(view, box, corners, { depth, hides, flip: left && !redrawn });
 
     const named = isMe ? 1 : Math.max(clamp((view.zoom - NAMES_FROM) * 3), play ? 1 : 0);
     if (named > 0) {
@@ -239,13 +248,13 @@ export class PeopleLayer implements CustomLayerInterface {
     }
   }
 
-  private actPicture(sheet: PictureSheet<Picture>, i: number, { person }: Walker, { name, start }: NonNullable<Walker["act"]>) {
+  private actPicture(picture: Draw, { person }: Walker, { name, start }: NonNullable<Walker["act"]>) {
     const beat = Math.floor(((this.crowd.time - start) / ACTS[name].loop) * BEATS) % BEATS;
-    return sheet.get("act", `${i} ${name} ${beat}`, (pen) => drawAct(pen, name, person.look, beat));
+    return picture(`${name} ${beat}`, (pen) => drawAct(pen, name, person.look, beat));
   }
 
   /** Walking, standing, or being thrown about. */
-  private posePicture(picture: (name: string, draw: (pen: Pen) => void) => ReturnType<PictureSheet<Picture>["get"]>, { play, moving, steps, person: { look } }: Walker, time: number, holding: boolean) {
+  private posePicture(picture: Draw, { play, moving, steps, person: { look } }: Walker, time: number, holding: boolean) {
     const nth = (perSecond: number) => Math.floor(time * perSecond) % FRAMES;
     if (play?.kind === "down" && play.dizzy) {
       const frame = nth(6);

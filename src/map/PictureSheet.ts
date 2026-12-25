@@ -18,6 +18,7 @@ type Shelf = { cell: Cell; width: number; height: number; perRow: number; from: 
 
 // iPhones can't draw on anything bigger than this.
 const LARGEST = 4096;
+const EDGE = 2;
 
 /**
  * Drawings kept on one big picture, where the graphics card can get at them.
@@ -98,6 +99,9 @@ export class PictureSheet<Kind extends string> {
     canvas.height = height;
     pen.setTransform(detail, 0, 0, detail, -left * detail, -top * detail);
     draw(pen);
+    // An empty edge all around, or a sliver of one picture would show beside the next.
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    for (const [x0, y0, w, h] of [[0, 0, width, EDGE], [0, height - EDGE, width, EDGE], [0, 0, EDGE, height], [width - EDGE, 0, EDGE, height]]) pen.clearRect(x0, y0, w, h);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
