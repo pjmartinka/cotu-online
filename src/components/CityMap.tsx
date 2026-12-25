@@ -73,8 +73,8 @@ export function CityMap() {
   const [panel, setPanel] = useState(false);
   const [pickedId, setPickedId] = useState<string>();
   const [requesting, setRequesting] = useState(false);
-  /** My own character is picked, so I can give them something to say. */
-  const [selected, setSelected] = useState(false);
+  /** The box for giving my character something to say, when it's open. */
+  const [saying, setSaying] = useState<"shown" | "typing">();
   const [typing, setTyping] = useState(false);
 
   useEffect(() => {
@@ -97,11 +97,11 @@ export function CityMap() {
         made.people.followed = walker;
         setFollowed(walker?.person);
         setWandering(made.camera.running);
-        if (walker && !walker.isMe) setSelected(false);
+        if (walker && !walker.isMe) setSaying(undefined);
       };
-      made.hands.onTap = (walker) => setSelected(walker.isMe);
+      made.hands.onTap = (walker) => setSaying(walker.isMe ? "shown" : undefined);
       // Only reached when nobody was tapped.
-      made.map.on("click", () => setSelected(false));
+      made.map.on("click", () => setSaying(undefined));
 
       // The library reports "load" even when the city data failed to arrive, so
       // an earlier failure has to win.
@@ -257,7 +257,7 @@ export function CityMap() {
     const walker = toFollow && world.current?.crowd.walkers.find((w) => w.isMe);
     if (!walker) return;
     setToFollow(false);
-    setSelected(true);
+    setSaying("shown");
     world.current?.camera.follow(walker);
   }, [toFollow, everyone]);
 
@@ -277,7 +277,7 @@ export function CityMap() {
   const findMe = () => {
     const walker = world.current?.crowd.walkers.find((w) => w.isMe);
     if (!walker) return;
-    setSelected(true);
+    setSaying("shown");
     world.current?.camera.follow(walker);
   };
 
@@ -368,6 +368,14 @@ export function CityMap() {
               </svg>
             </button>
           )}
+          {stage === "play" && me && (
+            <button type="button" className="round" aria-label="Say something" title="Say something" aria-expanded={saying !== undefined} onClick={() => setSaying(saying ? undefined : "typing")}>
+              <svg className="chat" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3.5c5.4 0 9.5 3 9.5 7.200s-4.100 7.200-9.5 7.200c-1 0-2-.1-2.900-.3L4.5 21l.9-4.800c-1.800-1.300-2.900-3.200-2.900-5.5 0-4.200 4.100-7.200 9.5-7.200z" />
+                <path d="M7.800 10.800h.01M12 10.800h.01M16.200 10.800h.01" />
+              </svg>
+            </button>
+          )}
           {stage === "play" && me && <button type="button" disabled={!ready} onClick={findMe}>Find me</button>}
         </div>
       )}
@@ -403,17 +411,18 @@ export function CityMap() {
 
       {weather && stage === "play" && <WeatherCorner weather={weather} />}
 
-      {me && selected && stage === "play" && !panel && !requesting && (
+      {me && saying && stage === "play" && !panel && !requesting && (
         <SayBox
           key={me.says ?? ""}
           says={me.says}
+          autoFocus={saying === "typing"}
           note={!invited ? "Without an invite link, only you can see this." : mute ? "Friends will see it once the Sheet’s script is updated." : undefined}
           onSay={say}
           onTyping={setTyping}
         />
       )}
 
-      {followed && !selected && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
+      {followed && !saying && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
 
       {trouble !== "ok" && (stage === "play" || stage === "welcome") && (
         <div className="trouble" role="status">

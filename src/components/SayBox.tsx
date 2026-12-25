@@ -8,13 +8,14 @@ type Props = {
   says?: string;
   /** Who will see it, if that isn't everyone. */
   note?: string;
+  autoFocus?: boolean;
   onSay: (text: string) => void;
   /** While someone is typing, the camera shouldn't wander off. */
   onTyping: (typing: boolean) => void;
 };
 
 /** For giving your own character something to say. */
-export function SayBox({ says = "", note, onSay, onTyping }: Props) {
+export function SayBox({ says = "", note, autoFocus, onSay, onTyping }: Props) {
   const [text, setText] = useState(says);
   const said = text.trim();
   return (
@@ -29,6 +30,7 @@ export function SayBox({ says = "", note, onSay, onTyping }: Props) {
       }}
     >
       <input
+        autoFocus={autoFocus}
         aria-label="What your character says"
         placeholder="Say something…"
         maxLength={SAYS_LENGTH}

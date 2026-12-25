@@ -166,8 +166,8 @@ on the map, behind any buildings in the way.
   to pick them up, and let go while moving to throw them. In water they splash,
   then swim to shore or find a boat. They stay around wherever they land. Only the
   person doing it sees it.
-- **Speech bubbles:** tap your own character, or "Find me", to give them something
-  to say. It pops up for a few seconds whenever anyone gets close, one person at a
+- **Speech bubbles:** tap your own character, "Find me" or the chat button to give
+  them something to say. It pops up for a few seconds whenever anyone gets close, one person at a
   time. In the real town it's kept in the People tab, in the Says column.
 - **Size:** people are drawn many times larger than life, or they'd be specks.
 - **Reduced motion:** for visitors whose device asks for less movement, people
