@@ -27,12 +27,13 @@ function setUp() {
   if (!book.getSheetByName(INVITE)) {
     const invite = book.insertSheet(INVITE, 0);
     const word = Utilities.getUuid().replace(/-/g, "").slice(0, 12);
+    // Plain text first, or a word like 12e34 would turn into a number.
+    invite.getRange("B1:B2").setNumberFormat("@").setBackground("#fff3cf");
     invite.getRange("A1:B3").setValues([
       ["Paste the web app link here", ""],
       ["Secret word", word],
       ["Send this link to friends", ""],
     ]);
-    invite.getRange("B1:B2").setNumberFormat("@").setBackground("#fff3cf");
     invite.getRange("B3").setFormula(
       '=IFERROR("' + SITE + '#join=" & REGEXEXTRACT(B1, "/s/([^/]+)/exec") & "." & ENCODEURL(TRIM(B2)), "Waiting for the web app link above")',
     );
