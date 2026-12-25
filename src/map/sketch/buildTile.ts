@@ -3,6 +3,7 @@
 import { VectorTile, type VectorTileFeature, classifyRings } from "@mapbox/vector-tile";
 import earcut from "earcut";
 import { PbfReader } from "pbf";
+import { type LngLat, toWorld } from "../ground";
 import { facades, replaced } from "./models/landmarks";
 
 export type TileAddress = { z: number; x: number; y: number };
@@ -136,9 +137,8 @@ function addWalls(ring: Point[], base: number, top: number, unit: number, id: nu
 }
 
 // Where a spot given in longitude and latitude falls in this tile.
-function inTile([longitude, latitude]: [number, number], { z, x, y }: TileAddress): Point {
-  const across = (longitude + 180) / 360;
-  const down = (1 - Math.asinh(Math.tan((latitude * Math.PI) / 180)) / Math.PI) / 2;
+function inTile([longitude, latitude]: LngLat, { z, x, y }: TileAddress): Point {
+  const [across, down] = toWorld(longitude, latitude);
   return { x: (across * 2 ** z - x) * EXTENT, y: (down * 2 ** z - y) * EXTENT };
 }
 

@@ -1,7 +1,7 @@
 import type { FeatureCollection } from "geojson";
 
-// The drawing is only finished in these zones. Everywhere else stays a faint
-// pencil outline on bare paper. Later, real events can add zones of their own.
+// The drawing is finished, in full color, in these zones. Everywhere else stays
+// a faint pencil outline. Later, real events can add zones of their own.
 
 export type Zone = {
   longitude: number;
@@ -11,17 +11,13 @@ export type Zone = {
 };
 
 export const zones: Zone[] = [
-  { longitude: -122.6793, latitude: 45.5172, radius: 780 }, // Downtown and the Park Blocks
-  { longitude: -122.6735, latitude: 45.5232, radius: 520 }, // Big Pink, the stag, the waterfront
-  { longitude: -122.6838, latitude: 45.5222, radius: 380 }, // Twelve West
-  { longitude: -122.6765, latitude: 45.529, radius: 330 }, // Union Station
-  { longitude: -122.6494, latitude: 45.5091, radius: 720 }, // Ladd's Addition
-  { longitude: -122.7039, latitude: 45.5333, radius: 460 }, // Wallace Park
-  { longitude: -122.5865, latitude: 45.5495, radius: 380 }, // Sandy Jug
-  { longitude: -122.6259, latitude: 45.521, radius: 620 }, // Laurelhurst Park
-  { longitude: -122.5945, latitude: 45.5122, radius: 950 }, // Mount Tabor
-  { longitude: -122.7075, latitude: 45.5185, radius: 760 }, // Washington Park
-  { longitude: -122.7605, latitude: 45.5875, radius: 780 }, // Cathedral Park
+  { longitude: -122.6605, latitude: 45.523, radius: 4300 }, // The middle of town
+  { longitude: -122.6275, latitude: 45.514, radius: 3000 }, // Hawthorne to Mount Tabor
+  { longitude: -122.6455, latitude: 45.553, radius: 2100 }, // Alberta
+  { longitude: -122.594, latitude: 45.513, radius: 1500 }, // Mount Tabor
+  { longitude: -122.5865, latitude: 45.5495, radius: 850 }, // Sandy Jug
+  { longitude: -122.757, latitude: 45.588, radius: 1500 }, // St. Johns
+  { longitude: -122.6545, latitude: 45.4675, radius: 1300 }, // Sellwood
 ];
 
 export type Place = {
@@ -32,26 +28,55 @@ export type Place = {
   from: number;
 };
 
-export const places: Place[] = [
-  { name: "Ladd’s Circle", longitude: -122.64942, latitude: 45.50854, from: 11 },
-  { name: "Wallace Park", longitude: -122.70387, latitude: 45.53326, from: 11 },
+/** Neighborhood names give way to particular spots at this zoom level. */
+export const AREAS_UNTIL = 14.2;
+
+// Loose, the way people say them, not official borders.
+const areas: Place[] = [
+  { name: "Downtown", longitude: -122.6795, latitude: 45.517, from: 11 },
+  { name: "Northwest", longitude: -122.699, latitude: 45.5315, from: 11 },
+  { name: "St. Johns", longitude: -122.752, latitude: 45.59, from: 11 },
+  { name: "Mississippi", longitude: -122.6756, latitude: 45.5537, from: 11 },
+  { name: "Alberta", longitude: -122.6455, latitude: 45.56, from: 11 },
+  { name: "Hawthorne", longitude: -122.629, latitude: 45.512, from: 11 },
   { name: "Mount Tabor", longitude: -122.5945, latitude: 45.5122, from: 11 },
-  { name: "Cathedral Park", longitude: -122.7605, latitude: 45.5875, from: 11 },
-  { name: "Sandy Jug", longitude: -122.58651, latitude: 45.54948, from: 11 },
-  { name: "Laurelhurst Park", longitude: -122.6259, latitude: 45.521, from: 12 },
-  { name: "Washington Park", longitude: -122.7075, latitude: 45.5185, from: 12 },
-  { name: "Park Blocks", longitude: -122.6832, latitude: 45.5152, from: 13 },
-  { name: "Big Pink", longitude: -122.67595, latitude: 45.52274, from: 13.5 },
-  { name: "ZGF", longitude: -122.68384, latitude: 45.52223, from: 14 },
-  { name: "Portland Building", longitude: -122.67869, latitude: 45.51567, from: 14.5 },
-  { name: "Union Station", longitude: -122.67663, latitude: 45.5289, from: 14.5 },
+  { name: "Sellwood", longitude: -122.652, latitude: 45.468, from: 11 },
+  { name: "Forest Park", longitude: -122.765, latitude: 45.562, from: 11 },
+  { name: "Laurelhurst", longitude: -122.6235, latitude: 45.5265, from: 12 },
+  { name: "Division", longitude: -122.628, latitude: 45.5045, from: 12.4 },
+  { name: "The Pearl", longitude: -122.682, latitude: 45.529, from: 12.6 },
+  { name: "Ladd’s", longitude: -122.6494, latitude: 45.5085, from: 12.4 },
+  { name: "Kenton", longitude: -122.6865, latitude: 45.583, from: 11.6 },
+  { name: "Hollywood", longitude: -122.6205, latitude: 45.5355, from: 12 },
+  { name: "Montavilla", longitude: -122.581, latitude: 45.52, from: 12 },
+  { name: "Woodstock", longitude: -122.612, latitude: 45.479, from: 11.4 },
+  { name: "Lents", longitude: -122.567, latitude: 45.48, from: 11.4 },
+  { name: "Multnomah Village", longitude: -122.711, latitude: 45.468, from: 11.4 },
 ];
+
+const spots: Place[] = [
+  { name: "Ladd’s Circle", longitude: -122.64942, latitude: 45.50854, from: AREAS_UNTIL },
+  { name: "Wallace Park", longitude: -122.70387, latitude: 45.53326, from: AREAS_UNTIL },
+  { name: "Cathedral Park", longitude: -122.7605, latitude: 45.5875, from: 13 },
+  { name: "Sandy Jug", longitude: -122.58651, latitude: 45.54948, from: 13 },
+  { name: "Laurelhurst Park", longitude: -122.6259, latitude: 45.521, from: AREAS_UNTIL },
+  { name: "Washington Park", longitude: -122.7075, latitude: 45.5185, from: 13 },
+  { name: "Mount Tabor", longitude: -122.5945, latitude: 45.5122, from: AREAS_UNTIL },
+  { name: "Park Blocks", longitude: -122.6832, latitude: 45.5152, from: AREAS_UNTIL },
+  { name: "Big Pink", longitude: -122.67595, latitude: 45.52274, from: AREAS_UNTIL },
+  { name: "ZGF", longitude: -122.68384, latitude: 45.52223, from: AREAS_UNTIL },
+  { name: "Portland Building", longitude: -122.67869, latitude: 45.51567, from: 14.8 },
+  { name: "Union Station", longitude: -122.67663, latitude: 45.5289, from: 14.8 },
+];
+
+const toPoints = (places: Place[], kind: "area" | "spot") =>
+  places.map(({ name, longitude, latitude, from }) => ({
+    type: "Feature" as const,
+    properties: { name, from, kind },
+    geometry: { type: "Point" as const, coordinates: [longitude, latitude] },
+  }));
 
 export const placePoints: FeatureCollection = {
   type: "FeatureCollection",
-  features: places.map(({ name, longitude, latitude, from }) => ({
-    type: "Feature",
-    properties: { name, from },
-    geometry: { type: "Point", coordinates: [longitude, latitude] },
-  })),
+  features: [...toPoints(areas, "area"), ...toPoints(spots, "spot")],
 };

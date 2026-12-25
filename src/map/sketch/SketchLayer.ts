@@ -9,7 +9,8 @@ import cityLimits from "../cityLimits.json";
 import { zones } from "../places";
 import { ink } from "../palette";
 import { CITY } from "../sources";
-import { Shapes, BEAM_FLOATS, MESH_FLOATS, METER, ORIGIN } from "./models/Shapes";
+import { METER, ORIGIN } from "../ground";
+import { BEAM_FLOATS, MESH_FLOATS, Shapes } from "./models/Shapes";
 import { addBridges } from "./models/bridges";
 import { addLandmarks } from "./models/landmarks";
 import { EXTENT, type TileAddress, VERTEX_BYTES } from "./buildTile";
@@ -25,6 +26,7 @@ import {
   treeFragment,
   treeVertex,
 } from "./shaders";
+import { type Program, compile } from "./compile";
 import type { TileReply, TileRequest } from "./worker";
 
 // The map data goes no deeper than zoom 14, and has no buildings before 13.
@@ -48,8 +50,6 @@ type Tile = {
   trees: WebGLVertexArrayObject | null;
   buffers: WebGLBuffer[];
 };
-
-type Program = { program: WebGLProgram; at: (name: string) => WebGLUniformLocation | null };
 
 const keyOf = ({ z, x, y }: TileAddress) => `${z}/${x}/${y}`;
 
@@ -85,23 +85,32 @@ export class SketchLayer implements CustomLayerInterface {
   private corners!: WebGLBuffer;
   private emptyVao!: WebGLVertexArrayObject;
   private framebuffer!: WebGLFramebuffer;
-  private depth!: WebGLRenderbuffer;
+  /** How far away everything drawn is, so characters can walk behind buildings. */
+  depth!: WebGLTexture;
   private mapPicture!: WebGLTexture;
   private colorPicture!: WebGLTexture;
   private facePicture!: WebGLTexture;
   private width = 0;
   private height = 0;
   private calm = false;
+  // While nothing moves, the finished drawing is kept and shown again.
+  private finished!: WebGLTexture;
+  private finishedFramebuffer!: WebGLFramebuffer;
+  private hasFinished = false;
+  private lastMatrix = new Float64Array(16);
+  private lastChange = 0;
+  private rising = false;
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
-    this.gl = gl as WebGL2RenderingContext;
+    const gl2 = gl as WebGL2RenderingContext;
+    this.gl = gl2;
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.building = this.compile(buildingVertex, buildingFragment);
-    this.tree = this.compile(treeVertex, treeFragment);
-    this.paper = this.compile(paperVertex, paperFragment);
-    this.mesh = this.compile(meshVertex, modelFragment);
-    this.beam = this.compile(beamVertex, modelFragment);
+    this.building = compile(gl2, buildingVertex, buildingFragment);
+    this.tree = compile(gl2, treeVertex, treeFragment);
+    this.paper = compile(gl2, paperVertex, paperFragment);
+    this.mesh = compile(gl2, meshVertex, modelFragment);
+    this.beam = compile(gl2, beamVertex, modelFragment);
     this.noise = this.makeNoise();
     this.city = this.makeCityShape();
     this.setUpPictures();
@@ -112,19 +121,25 @@ export class SketchLayer implements CustomLayerInterface {
     this.emptyVao = this.gl.createVertexArray()!;
     this.setUpModels();
 
+    // Fires when more of the city arrives or fades in.
+    map.on("data", this.noteChange);
+
     this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     this.worker.onmessage = (event: MessageEvent<TileReply>) => this.receive(event.data);
   }
 
   onRemove() {
     const { gl } = this;
+    this.map.off("data", this.noteChange);
     this.worker.terminate();
     for (const tile of this.tiles.values()) this.forget(tile);
     this.tiles.clear();
     for (const { program } of [this.building, this.tree, this.paper, this.mesh, this.beam]) gl.deleteProgram(program);
-    for (const texture of [this.noise, this.city, this.mapPicture, this.colorPicture, this.facePicture]) gl.deleteTexture(texture);
-    gl.deleteRenderbuffer(this.depth);
+    for (const texture of [this.noise, this.city, this.mapPicture, this.colorPicture, this.facePicture, this.depth, this.finished]) {
+      gl.deleteTexture(texture);
+    }
     gl.deleteFramebuffer(this.framebuffer);
+    gl.deleteFramebuffer(this.finishedFramebuffer);
     gl.deleteBuffer(this.corners);
     gl.deleteVertexArray(this.emptyVao);
     gl.deleteVertexArray(this.meshVao);
@@ -132,11 +147,29 @@ export class SketchLayer implements CustomLayerInterface {
     for (const buffer of this.modelBuffers) gl.deleteBuffer(buffer);
   }
 
+  private noteChange = () => {
+    this.lastChange = performance.now();
+  };
+
   render(_: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
     const { gl } = this;
     const matrix = args.defaultProjectionData.mainMatrix as ArrayLike<number>;
     const zoom = this.map.getZoom();
     this.fitPictures(gl.drawingBufferWidth, gl.drawingBufferHeight);
+
+    // Characters keep the map redrawing. As long as the view and the city stay
+    // the same, only they need drawing again.
+    const moved = this.lastMatrix.some((value, i) => value !== matrix[i]);
+    if (moved) this.lastMatrix.set(matrix);
+    const settled = !moved && !this.rising && performance.now() - this.lastChange > 600 && this.map.areTilesLoaded();
+    if (settled && this.hasFinished) {
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.finishedFramebuffer);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, this.width, this.height, 0, 0, this.width, this.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return;
+    }
 
     // Keep what the map has drawn so far: ground, water, streets, bridges.
     gl.activeTexture(gl.TEXTURE1);
@@ -170,6 +203,12 @@ export class SketchLayer implements CustomLayerInterface {
     gl.depthMask(false);
     this.drawPaper(matrix, zoom);
     gl.bindVertexArray(null);
+    this.hasFinished = settled;
+    if (settled) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.finished);
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, this.width, this.height);
+    }
   }
 
   private drawTiles(matrix: ArrayLike<number>, zoom: number) {
@@ -222,6 +261,7 @@ export class SketchLayer implements CustomLayerInterface {
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tile.treeCount);
       }
     }
+    this.rising = rising;
     if (rising) this.map.triggerRepaint();
   }
 
@@ -313,7 +353,6 @@ export class SketchLayer implements CustomLayerInterface {
     gl.uniform3fv(paper.at("u_paper"), ink.paper);
     gl.uniform3fv(paper.at("u_ink"), ink.ink);
     gl.uniform3fv(paper.at("u_pencil"), ink.pencil);
-    gl.uniform3fv(paper.at("u_rose_ink"), ink.roseInk);
     gl.uniform3fv(paper.at("u_wash"), ink.wash);
     gl.uniform3fv(paper.at("u_cloud"), ink.cloud);
     gl.uniform3fv(paper.at("u_cloud_shade"), ink.cloudShade);
@@ -442,6 +481,7 @@ export class SketchLayer implements CustomLayerInterface {
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     tile.state = "ready";
     tile.readyAt = performance.now();
+    this.noteChange();
     this.map.triggerRepaint();
   }
 
@@ -481,8 +521,12 @@ export class SketchLayer implements CustomLayerInterface {
     // Face numbers must never be blended with their neighbors.
     this.facePicture = picture();
     smooth(gl.NEAREST);
-    this.depth = gl.createRenderbuffer()!;
+    this.depth = picture();
+    smooth(gl.NEAREST);
+    this.finished = picture();
+    smooth(gl.NEAREST);
     this.framebuffer = gl.createFramebuffer()!;
+    this.finishedFramebuffer = gl.createFramebuffer()!;
   }
 
   private fitPictures(width: number, height: number) {
@@ -491,18 +535,21 @@ export class SketchLayer implements CustomLayerInterface {
     this.height = height;
     const { gl } = this;
     gl.activeTexture(gl.TEXTURE0);
-    for (const texture of [this.mapPicture, this.colorPicture, this.facePicture]) {
+    this.hasFinished = false;
+    for (const texture of [this.mapPicture, this.colorPicture, this.facePicture, this.finished]) {
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     }
-    gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
+    gl.bindTexture(gl.TEXTURE_2D, this.depth);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, width, height, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
     const before = gl.getParameter(gl.FRAMEBUFFER_BINDING);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.colorPicture, 0);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.facePicture, 0);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depth);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.depth, 0);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.finishedFramebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.finished, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, before);
   }
 
@@ -560,34 +607,6 @@ export class SketchLayer implements CustomLayerInterface {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return texture;
-  }
-
-  private compile(vertex: string, fragment: string): Program {
-    const { gl } = this;
-    const program = gl.createProgram()!;
-    for (const [type, source] of [
-      [gl.VERTEX_SHADER, vertex],
-      [gl.FRAGMENT_SHADER, fragment],
-    ] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        throw new Error(`The drawing code didn't compile: ${gl.getShaderInfoLog(shader)}`);
-      }
-      gl.attachShader(program, shader);
-      gl.deleteShader(shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(`The drawing code didn't link: ${gl.getProgramInfoLog(program)}`);
-    }
-    const found = new Map<string, WebGLUniformLocation | null>();
-    const at = (name: string) => {
-      if (!found.has(name)) found.set(name, gl.getUniformLocation(program, name));
-      return found.get(name)!;
-    };
-    return { program, at };
   }
 }
 

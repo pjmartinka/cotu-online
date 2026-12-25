@@ -1,18 +1,7 @@
-import { MercatorCoordinate } from "maplibre-gl";
-
-// Models are measured in meters from one fixed spot by the river: x goes east,
-// y goes south, z goes up.
-export const ORIGIN = MercatorCoordinate.fromLngLat([-122.6712, 45.5202]);
-export const METER = ORIGIN.meterInMercatorCoordinateUnits();
+import type { Flat } from "../../ground";
 
 export type Color = number[];
 export type Vec = [number, number, number];
-export type Flat = [number, number];
-
-export function toMeters(longitude: number, latitude: number): Flat {
-  const at = MercatorCoordinate.fromLngLat([longitude, latitude]);
-  return [(at.x - ORIGIN.x) / METER, (at.y - ORIGIN.y) / METER];
-}
 
 export const MESH_FLOATS = 11; // position, normal, color, own-ink flag, face
 export const BEAM_FLOATS = 12; // from, to, width, color, own-ink flag, face

@@ -1,6 +1,6 @@
 // Landmarks that would look wrong as plain boxes.
-import type { Color, Flat, Shapes, Vec } from "./Shapes";
-import { toMeters } from "./Shapes";
+import { type Flat, toMeters } from "../../ground";
+import type { Color, Shapes, Vec } from "./Shapes";
 
 const rgb = (hex: string): Color => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 

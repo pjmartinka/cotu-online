@@ -1,9 +1,11 @@
 // Simple models of the bridges over the Willamette. Spans and tower heights
 // follow the real ones, but roadways sit lower than in life, because the map's
 // ground is flat and the ramps need to come down to it.
-import { ink } from "../../palette";
+import { HAWTHORNE_TRIM, bridgeColors } from "../../bridgeColors";
+import { ink, rgb } from "../../palette";
 import riverBridges from "../../riverBridges.json";
-import { Axis, type Flat, type Shapes, type Vec, toMeters } from "./Shapes";
+import { type Flat, toMeters } from "../../ground";
+import { Axis, type Color, type Shapes, type Vec } from "./Shapes";
 
 type Bridge = {
   name: string;
@@ -27,7 +29,16 @@ class Builder {
     readonly axis: Axis,
     readonly half: number,
     readonly deck: number,
+    readonly roadColor: Color,
   ) {}
+
+  /** Runs `draw` with another color, then goes back to the bridge's own. */
+  painted(color: Color, draw: () => void) {
+    const before = this.shapes.color;
+    this.shapes.color = color;
+    draw();
+    this.shapes.color = before;
+  }
 
   line(a: Vec, b: Vec, width = 1.4) {
     this.shapes.beam(this.axis.at(...a), this.axis.at(...b), width);
@@ -42,9 +53,7 @@ class Builder {
   }
 
   road(t0: number, t1: number, z = this.deck, thickness = 2) {
-    this.shapes.color = ink.roseRoad;
-    this.box(t0, t1, -this.half, this.half, z - thickness, z);
-    this.shapes.color = ink.rose;
+    this.painted(this.roadColor, () => this.box(t0, t1, -this.half, this.half, z - thickness, z));
   }
 
   pier(t: number, top = this.deck - 2, thickness = 7) {
@@ -313,7 +322,7 @@ const bridges: Bridge[] = [
       for (const t of joints) b.pier(t);
       for (const t of [137, 211]) {
         b.liftTower(t, 9, b.deck, 54);
-        b.box(t - 3.5, t + 3.5, -b.half * 0.85, b.half * 0.85, 37, 49);
+        b.painted(rgb(HAWTHORNE_TRIM), () => b.box(t - 3.5, t + 3.5, -b.half * 0.85, b.half * 0.85, 37, 49));
       }
       b.house(174, 0, 13, 3);
     },
@@ -414,7 +423,8 @@ const smooth = (x: number) => {
 
 // The roads leading up to a bridge follow the real ones, and climb from the
 // street to the height of the bridge.
-function addRamps(shapes: Shapes, bridge: Bridge, axis: Axis) {
+function addRamps(shapes: Shapes, bridge: Bridge, axis: Axis, roadColor: Color) {
+  const steel = shapes.color;
   const feature = riverBridges.features.find((f) => f.properties.name === bridge.name);
   if (!feature) return;
   const [t0, t1] = bridge.span;
@@ -463,9 +473,9 @@ function addRamps(shapes: Shapes, bridge: Bridge, axis: Axis) {
       const b = edges[i];
       if (onBridge([(a.p[0] + b.p[0]) / 2, (a.p[1] + b.p[1]) / 2])) continue;
       const lower = ([x, y, z]: Vec): Vec => [x, y, Math.max(0, z - 1.8)];
-      shapes.color = ink.roseRoad;
+      shapes.color = roadColor;
       shapes.polygon([a.left, b.left, b.right, a.right]);
-      shapes.color = ink.rose;
+      shapes.color = steel;
       shapes.polygon([b.left, a.left, lower(a.left), lower(b.left)]);
       shapes.polygon([a.right, b.right, lower(b.right), lower(a.right)]);
       if (i % 4 === 0 && b.z > 6) shapes.beam([b.p[0], b.p[1], 0], [b.p[0], b.p[1], b.z - 1], 2);
@@ -474,13 +484,15 @@ function addRamps(shapes: Shapes, bridge: Bridge, axis: Axis) {
 }
 
 export function addBridges(shapes: Shapes) {
-  shapes.color = ink.rose;
   shapes.ownInk = true;
   for (const bridge of bridges) {
+    shapes.color = rgb(bridgeColors[bridge.name]);
+    // Roadways are a much paler version, so the steelwork stands out.
+    const roadColor = shapes.color.map((value, i) => value * 0.32 + ink.paper[i] * 0.62);
     const axis = new Axis(toMeters(...bridge.from), toMeters(...bridge.to));
     shapes.newPart();
-    bridge.build(new Builder(shapes, axis, bridge.width / 2, bridge.deck));
-    addRamps(shapes, bridge, axis);
+    bridge.build(new Builder(shapes, axis, bridge.width / 2, bridge.deck, roadColor));
+    addRamps(shapes, bridge, axis, roadColor);
   }
   shapes.ownInk = false;
 }

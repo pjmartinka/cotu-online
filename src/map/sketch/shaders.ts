@@ -382,7 +382,6 @@ uniform vec3 u_paper;
 uniform vec3 u_ink;
 uniform vec3 u_pencil;
 uniform vec3 u_wash;
-uniform vec3 u_rose_ink;
 uniform sampler2D u_city;    // white inside the city limits, black outside, soft edge
 uniform vec4 u_city_bounds;  // left, top, width, height on the ground
 uniform vec3 u_cloud;
@@ -406,18 +405,19 @@ const vec2 AROUND[8] = vec2[8](
   vec2(1.0, 0.0), vec2(0.707, 0.707), vec2(0.0, 1.0), vec2(-0.707, 0.707),
   vec2(-1.0, 0.0), vec2(-0.707, -0.707), vec2(0.0, -1.0), vec2(0.707, -0.707));
 
-// How much of a small circle around this pixel belongs to a different face,
-// and whether a model with its own ink is involved.
-vec2 outline(vec2 uv, float radius) {
+// How much of a small circle around this pixel belongs to a different face. If
+// a model with its own ink is involved, "tint" gets its color, and w says so.
+float outline(vec2 uv, float radius, out vec4 tint) {
   float here = faceAt(uv);
   float different = 0.0;
-  float own = 0.0;
+  tint = vec4(0.0);
   for (int i = 0; i < 8; i++) {
     vec2 at = uv + AROUND[i] * radius * u_pixel;
     different += step(0.5, abs(faceAt(at) - here));
-    own = max(own, 1.0 - step(0.1, abs(texture(u_face, at).a - 0.8)));
+    if (abs(texture(u_face, at).a - 0.8) < 0.1) tint += vec4(texture(u_color, at).rgb, 1.0);
   }
-  return vec2(smoothstep(0.1, 0.55, different / 8.0), own);
+  if (tint.a > 0.0) tint /= tint.a;
+  return smoothstep(0.1, 0.55, different / 8.0);
 }
 
 float groundLine(vec2 uv, float radius) {
@@ -516,11 +516,12 @@ void main() {
 
   // Outlines, gone over twice.
   float reach = mix(0.55, 0.95, u_near) * u_ratio;
-  vec2 edge = outline(lineUv, reach);
-  float line = edge.x * weight;
-  float again = (1.0 - edge.y) * outline(againUv, reach * 0.7).x * (1.3 - weight) * 0.55 * u_near;
+  vec4 tint;
+  vec4 unused;
+  float line = outline(lineUv, reach, tint) * weight;
+  float again = (1.0 - tint.a) * outline(againUv, reach * 0.7, unused) * (1.3 - weight) * 0.55 * u_near;
   float strength = mix(0.3, 0.85, done) * mix(0.5, 1.0, u_near);
-  vec3 lineColor = mix(mix(u_pencil, u_ink, 0.35 + 0.65 * done), u_rose_ink, edge.y);
+  vec3 lineColor = mix(mix(u_pencil, u_ink, 0.35 + 0.65 * done), tint.rgb * 0.42, tint.a);
   result = mix(result, lineColor, clamp(max(line, again) * strength, 0.0, 1.0));
 
   result = cover(result, ground);

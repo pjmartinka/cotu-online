@@ -1,7 +1,9 @@
 import type { Polygon } from "geojson";
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
 import cityLimits from "./cityLimits.json";
+import { bridgeColors } from "./bridgeColors";
 import { palette } from "./palette";
+import { AREAS_UNTIL } from "./places";
 import { BRIDGES, CITY, PLACES, sources } from "./sources";
 
 // The inner quotes matter: map labels need them to accept some font names.
@@ -17,6 +19,13 @@ function classIn(...names: string[]): ExpressionSpecification {
 }
 
 const COLUMBIA_BRIDGES = ["Interstate Bridge", "Glenn L. Jackson Memorial Bridge"];
+
+// The same paint as the models, a little darker because these lines are thin.
+const bridgeColor = [
+  "interpolate-hcl", ["linear"], 0.1,
+  0, ["match", ["get", "name"], ...Object.entries(bridgeColors).flat(), "#8a8580"],
+  1, palette.ink,
+] as unknown as ExpressionSpecification;
 
 const notTunnel: ExpressionSpecification = ["!=", ["get", "brunnel"], "tunnel"];
 const mainRoad = classIn("motorway", "trunk", "primary", "secondary", "tertiary");
@@ -123,7 +132,7 @@ const ground: LayerSpecification[] = [
     // Up close, models replace these lines, except on the two Columbia bridges.
     filter: ["any", ["<", ["zoom"], 13], ["in", ["get", "name"], ["literal", COLUMBIA_BRIDGES]]],
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": palette.rose, "line-width": width(2.6, 7, 34) },
+    paint: { "line-color": bridgeColor, "line-width": width(3, 7, 34) },
   },
 ];
 
@@ -164,14 +173,32 @@ const labels: LayerSpecification[] = [
     paint: { "text-color": palette.riverInk },
   },
   {
-    id: "place-names",
+    // From far away: loose neighborhood names.
+    id: "area-names",
     type: "symbol",
     source: PLACES,
-    filter: [">=", ["zoom"], ["get", "from"]],
+    filter: ["all", ["==", ["get", "kind"], "area"], [">=", ["zoom"], ["get", "from"]], ["<", ["zoom"], AREAS_UNTIL]],
     layout: {
       "text-field": ["get", "name"],
       "text-font": FONT,
-      "text-size": ["interpolate", ["linear"], ["zoom"], 11, 16, 13, 19, 16, 26],
+      "text-size": ["interpolate", ["linear"], ["zoom"], 11, 17, 14, 27],
+      "text-max-width": 6,
+      "text-line-height": 0.95,
+      "text-padding": 5,
+      "symbol-sort-key": ["get", "from"],
+    },
+    paint: { "text-color": palette.ink, ...halo, "text-halo-width": 2.4 },
+  },
+  {
+    // Up close: particular spots.
+    id: "spot-names",
+    type: "symbol",
+    source: PLACES,
+    filter: ["all", ["==", ["get", "kind"], "spot"], [">=", ["zoom"], ["get", "from"]]],
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": FONT,
+      "text-size": ["interpolate", ["linear"], ["zoom"], 13, 17, 16, 26],
       "text-max-width": 6,
       "text-line-height": 0.95,
       "text-padding": 6,

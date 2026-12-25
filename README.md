@@ -28,6 +28,7 @@ Every change to the `main` branch is published automatically by
 | To change | Open |
 | --- | --- |
 | Named places, and which spots are drawn in full color | `src/map/places.ts` |
+| Bridge colors | `src/map/bridgeColors.ts` |
 | Bridge models | `src/map/sketch/models/bridges.ts` |
 | Landmarks with their own look | `src/map/sketch/models/landmarks.ts` |
 | The title | `src/components/Logo.tsx` |
@@ -57,9 +58,10 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
 
 - **One view:** there's no switch between drawn and photo. Aerial photos would
   mean loading a new batch of images with each move, so parks have drawn trees.
-- **Places, not a whole city:** the drawing is only finished in the zones in
-  `places.ts`, until real events can add their own. Names are for specific
-  spots, not big areas.
+- **Where it's in color:** the drawing is finished across the middle of town and
+  a few other spots, listed in `places.ts`. The rest stays a pencil outline until
+  events give it a reason to be colored in.
+- **Names:** loose neighborhood names from far away, particular spots up close.
 - **Clouds** cover everything outside the city limits in `cityLimits.json`.
 - **Camera:** the map library can't draw a true parallel (axonometric) view, but
   narrowing its field of view to 10 degrees comes very close.
@@ -70,7 +72,13 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
   follow the real ones, but roadways sit lower, because the map's ground is flat
   and the ramps have to reach it. Ramps follow `riverBridges.json`, a copy of 13
   crossings from the map data (December 2026). Zoomed far out, and on the
-  Columbia, bridges are plain red lines.
+  Columbia, bridges are plain lines.
+- **Bridge colors** follow the real paint: [Hawthorne](https://en.wikipedia.org/wiki/Hawthorne_Bridge),
+  [St. Johns](https://www.opb.org/news/article/oregon-bridges-green-paint-history),
+  [Broadway and Burnside](https://www.oregonlive.com/portland-bridges/2015/09/broadway_bridge_distinctive_re.html),
+  [Morrison](https://multco.us/bridges/news/completed-paint-project-honors-history-morrison-bridge-creates-safer-crossing-community)
+  and [Ross Island](https://en.wikipedia.org/wiki/Ross_Island_Bridge). Fremont, Marquam,
+  Sellwood, the railroad bridge and the Columbia bridges are best guesses.
 - **Landmarks:** buildings use their real color where OpenStreetMap has one. Big
   Pink, the Portland Building, Wells Fargo Center, KOIN Center and Twelve West
   have hand-made walls. The Sandy Jug and the stag sign are models. The jug's
