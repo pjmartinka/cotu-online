@@ -1,7 +1,7 @@
-import type { LngLatBoundsLike, LngLatLike } from "maplibre-gl";
+import type { LngLat } from "./ground";
 
 export const START = {
-  center: [-122.6712, 45.5202] as LngLatLike,
+  center: [-122.6712, 45.5202] as LngLat,
   zoom: 14.6,
   pitch: 55,
   bearing: -28,
@@ -16,7 +16,7 @@ export const MIN_ZOOM = 11;
 export const MAX_ZOOM = 19;
 
 // The map can't be dragged beyond the clouds: [west, south], [east, north].
-export const PORTLAND_BOUNDS: LngLatBoundsLike = [
+export const PORTLAND_BOUNDS: [LngLat, LngLat] = [
   [-122.9, 45.39],
   [-122.41, 45.695],
 ];

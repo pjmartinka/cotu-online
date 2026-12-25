@@ -12,7 +12,7 @@ const COLUMNS = ["Name", "Near home", "Favorite place", "Look", "ID", "Last chan
 const MOST_PEOPLE = 150;
 const DAYS_AHEAD = 42;
 const NAME_LENGTH = 16;
-// Roughly Portland: west, south, east, north.
+// Roughly Portland: west, south, east, north. Homes have to be in it. Events don't.
 const AREA = [-122.9, 45.4, -122.4, 45.7];
 
 /** Run this once by hand. It makes the two tabs and checks the calendar. */
@@ -224,7 +224,7 @@ function streetAddress(note) {
   return found ? found[0] : "";
 }
 
-/** Where an address is, as [longitude, latitude], or null. Asks Google once for each. */
+/** Where an address is, anywhere in the world, as [longitude, latitude], or null. Asks Google once for each. */
 function findAddress(address) {
   const wanted = address.trim().slice(0, 200);
   if (!wanted) return null;
@@ -234,13 +234,16 @@ function findAddress(address) {
   if (kept) return JSON.parse(kept);
   try {
     const [west, south, east, north] = AREA;
-    const query = /portland|\bOR\b/i.test(wanted) ? wanted : wanted + ", Portland, OR";
+    // Anything that doesn't name a town or state is probably in Portland.
+    const query = /[Pp]ortland|, *[A-Z]{2}\b|, *USA$/.test(wanted) ? wanted : wanted + ", Portland, OR";
     const answer = Maps.newGeocoder().setBounds(south, west, north, east).setRegion("us").geocode(query);
     if (answer.status !== "OK" && answer.status !== "ZERO_RESULTS") return null;
     const best = (answer.results || [])[0];
+    const spot = best && [best.geometry.location.lng, best.geometry.location.lat];
     // "Portland" alone finds the middle of the city, which isn't a place to go.
-    const vague = !best || best.types.some((type) => ["locality", "postal_code", "neighborhood", "administrative_area_level_1", "administrative_area_level_2", "country", "route"].includes(type));
-    const at = vague ? null : tidySpot([best.geometry.location.lng, best.geometry.location.lat]);
+    // Farther away, the name of a town is plenty, since the map only shows its direction.
+    const tooVague = ["administrative_area_level_1", "country"].concat(spot && tidySpot(spot) ? ["locality", "postal_code", "neighborhood", "administrative_area_level_2", "route"] : []);
+    const at = best && !best.types.some((type) => tooVague.includes(type)) ? spot : null;
     store.setProperty(key, JSON.stringify(at));
     return at;
   } catch (error) {

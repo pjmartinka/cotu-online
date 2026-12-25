@@ -1,13 +1,16 @@
 // Made-up events, for visitors without an invite. This file is public: never put
 // a real event or person in it.
 import type { LngLat } from "../map/ground";
+import { onTheMap } from "./faraway";
 
 export type TownEvent = {
   id: string;
   title: string;
   place?: string;
-  /** Missing when nobody knows where it is, or it's outside Portland. */
+  /** Missing when nobody knows where it is. */
   at?: LngLat;
+  /** Where it really is, if that's outside Portland. Then its sign is in the fog. */
+  away?: string;
   start: Date;
   end: Date;
   allDay?: boolean;
@@ -16,7 +19,8 @@ export type TownEvent = {
   there: string[];
 };
 
-type Sample = Omit<TownEvent, "start" | "end"> & {
+type Sample = Omit<TownEvent, "at" | "away" | "start" | "end"> & {
+  at: LngLat;
   /** 0 is Sunday. Without a day and hour, the event is always on right now. */
   day?: number;
   hour?: number;
@@ -31,12 +35,13 @@ const samples: Sample[] = [
   { id: "moss-walk", title: "Moss appreciation walk", place: "Washington Park", at: [-122.7075, 45.5185], day: 6, hour: 10, hours: 2, note: "Slow, damp and very green.", there: ["crosbie", "hillalum"] },
   { id: "duck-regatta", title: "Paper boat regatta", place: "Laurelhurst Park", at: [-122.6259, 45.521], day: 6, hour: 14, hours: 3, note: "Fold a boat, launch it on the pond, cheer loudly. Ducks have right of way.", there: ["anna", "renee", "tamera", "mannie"] },
   { id: "bridge-hum", title: "Bridge humming", place: "Cathedral Park", at: [-122.7605, 45.5875], day: 1, hour: 17, hours: 1, note: "Stand under the arches and hum one long note together.", there: ["leon", "hillalum", "heather"] },
+  { id: "hot-springs", title: "Hot springs, allegedly", place: "Bagby", at: [-122.1737, 44.9359], day: 0, hour: 9, hours: 9, note: "No cell service. Someone has to drive a Subaru.", there: ["emery", "louise", "crosbie"] },
 ];
 
 /** Every event's next time around, soonest first. */
 export function comingUp(now = new Date()): TownEvent[] {
   return samples
-    .map(({ day, hour, hours, ...event }) => {
+    .map(({ day, hour, hours, at, ...event }) => {
       const start = new Date(now);
       if (day === undefined || hour === undefined) start.setHours(now.getHours() - 1, 0, 0, 0);
       else {
@@ -44,7 +49,7 @@ export function comingUp(now = new Date()): TownEvent[] {
         start.setHours(hour, 0, 0, 0);
         if (start.getTime() + hours * 3600_000 <= now.getTime()) start.setDate(start.getDate() + 7);
       }
-      return { ...event, start, end: new Date(start.getTime() + hours * 3600_000) };
+      return { ...event, ...onTheMap(at), start, end: new Date(start.getTime() + hours * 3600_000) };
     })
     .sort((a, b) => a.start.getTime() - b.start.getTime());
 }

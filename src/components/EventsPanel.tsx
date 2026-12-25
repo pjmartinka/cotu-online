@@ -32,6 +32,7 @@ export function EventsPanel({ events, picked, real, waiting, onPick, onClose }: 
       {picked ? (
         <div className="event-detail">
           <p className="event-when">{whenText(picked)}{picked.place && <><br />{picked.place}</>}</p>
+          {picked.away && <p className="event-note">{picked.away}</p>}
           {picked.note && <p className="event-note">{withLinks(picked.note)}</p>}
         </div>
       ) : (
@@ -55,7 +56,7 @@ export function EventsPanel({ events, picked, real, waiting, onPick, onClose }: 
             : !events
               ? "The shared calendar can’t be read right now."
               : picked
-                ? !picked.at && "Not on the map, because there’s no Portland address for it."
+                ? !picked.at && "Not on the map, because there’s no address for it."
                 : events.length
                   ? "From your shared calendar. Add or change events there."
                   : "Nothing on the shared calendar for the next six weeks."}

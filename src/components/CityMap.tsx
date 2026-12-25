@@ -30,6 +30,7 @@ type Draft = Partial<Person>;
 const WHOLE_CITY = { center: [-122.665, 45.53] as LngLat, zoom: 11.9 };
 const FAVORITE_RADIUS = 130;
 const EVENT_ZOOM = 16.7;
+const FOG_ZOOM = 13.6; // For one outside Portland, so the edge of town shows too.
 
 // Down the screen, in the map's own directions.
 const TOWARD_US = Math.PI / 2 + (START.bearing * Math.PI) / 180;
@@ -185,7 +186,7 @@ export function CityMap() {
     // Leaves room for the panel: beside it, or above it on a phone.
     const narrow = window.innerWidth <= 560;
     world.current?.camera.stop();
-    world.current?.map.flyTo({ center: event.at, zoom: EVENT_ZOOM, offset: narrow ? [0, -window.innerHeight * 0.2] : [-160, 0] });
+    world.current?.map.flyTo({ center: event.at, zoom: event.away ? FOG_ZOOM : EVENT_ZOOM, offset: narrow ? [0, -window.innerHeight * 0.2] : [-160, 0] });
   };
   const pickEvent = useRef<(id: string) => void>(showEvent);
   pickEvent.current = showEvent;

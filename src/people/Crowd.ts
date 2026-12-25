@@ -1,3 +1,4 @@
+import { inPortland } from "../map/cityEdge";
 import type { Flat } from "../map/ground";
 import { fromMeters, toMeters, toWorld } from "../map/ground";
 import { ACTS, type ActName, actsAt } from "./draw/acts";
@@ -127,6 +128,9 @@ export class Crowd {
   gather(spots: Map<string, Flat>, now = false) {
     for (const walker of this.walkers) {
       const spot = spots.get(walker.person.id);
+      if (!spot) walker.pop = undefined;
+      // There's nothing to do out in the fog, so they head back to town.
+      if (walker.gathering && !spot && !walker.play && !inPortland(fromMeters([walker.x, walker.y]))) this.takeOff(walker);
       walker.gathering = spot;
       walker.guest = false;
       if (spot && now) {

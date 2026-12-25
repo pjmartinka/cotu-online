@@ -1,9 +1,9 @@
 // Turns entries from the shared Google Calendar into events for the map.
-import { inPortland } from "../map/cityEdge";
 import type { LngLat } from "../map/ground";
 import { places } from "../map/places";
 import { isSpot } from "../people/me";
 import type { TownEvent } from "./events";
+import { onTheMap } from "./faraway";
 
 /** An event as `sheet/town.gs` sends it. */
 export type RawEvent = { title: string; place: string; note: string; at: LngLat | null; allDay: boolean; start: number; end: number };
@@ -23,6 +23,12 @@ const known: { names: string[]; at: LngLat }[] = [
   { names: ["Providence Park"], at: [-122.6917, 45.5216] },
   { names: ["Moda Center"], at: [-122.6668, 45.5316] },
   { names: ["OMSI"], at: [-122.6658, 45.5084] },
+  { names: ["Mount Hood", "Mt Hood", "Mt. Hood"], at: [-121.6959, 45.3735] },
+  { names: ["Hood River"], at: [-121.5215, 45.7054] },
+  { names: ["Cannon Beach"], at: [-123.9615, 45.8918] },
+  { names: ["Astoria"], at: [-123.8313, 46.1879] },
+  { names: ["Sauvie Island"], at: [-122.8159, 45.7098] },
+  { names: ["Seattle"], at: [-122.3321, 47.6062] },
 ];
 
 const straight = (text: string) => text.replaceAll("’", "'");
@@ -70,8 +76,7 @@ export function fromCalendar(raw: RawEvent[], now = new Date()): TownEvent[] {
         id: `calendar ${title} ${place}`,
         title: title || "Something",
         place: place.replace(/, USA$/, "") || named?.name,
-        // Outside Portland there's only cloud, so those stay off the map.
-        at: spot && inPortland(spot) ? spot : undefined,
+        ...(spot && onTheMap(spot)),
         start: new Date(start),
         end: new Date(end),
         allDay,

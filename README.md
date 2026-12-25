@@ -144,9 +144,11 @@ on the map, behind any buildings in the way.
 - **Opening an event** pops the people who are going into place around its sign.
   A shared calendar doesn't say who's going, so neighbors stand in.
 - **Events are read-only.** The real town shows the next six weeks of a shared
-  Google Calendar. An event gets a sign if it has a Portland address, or names a
-  place listed in `src/events/calendar.ts`. The rest are only in the What's on
-  list. The made-up ones always have dates coming up, and one is always on now.
+  Google Calendar. An event gets a sign if it has an address, or names a place
+  listed in `src/events/calendar.ts`. The rest are only in the What's on list.
+- **Events outside Portland** get a sign in the fog, just past the edge of town in
+  their direction. See `src/events/faraway.ts`.
+- **Made-up events:** they always have dates coming up, and one is always on now.
 - **Looks** are saved as a short list of numbers, each one a position in a list.
   So new hairstyles, hats and so on always go at the end of their list, or
   everyone's character would change.
