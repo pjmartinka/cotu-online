@@ -3,7 +3,7 @@ import { type Cell, PictureSheet } from "../map/PictureSheet";
 import { Quads } from "../map/Quads";
 import { View, byZoom } from "../map/View";
 import type { Pen } from "../people/draw/pen";
-import { LENGTHS, MOVING, drawVehicle } from "./drawVehicle";
+import { LENGTHS, MOVING, drawVehicle, onWheels } from "./drawVehicle";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import type { Traffic, Vehicle } from "./Traffic";
 
@@ -73,7 +73,9 @@ export class TrafficLayer implements CustomLayerInterface {
     const frames = MOVING[model] ?? 1;
     const frame = Math.floor((now / LOOP) * frames) % frames;
     const scale = (long * LENGTHS[model]) / 100;
-    const show = { depth: view.depthAt(at.x, at.y, at.up), solid: clamp((view.zoom - FROM) * 3), hides: at.up > NEAR_GROUND ? 0 : 1 };
+    // How far its near end sticks out toward us, or a bridge would hide its own buses. Boats go under bridges.
+    const reach = onWheels(model) ? long * LENGTHS[model] * view.size * (0.5 * Math.abs(Math.sin(turn)) + 0.1) : 0;
+    const show = { depth: view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3), hides: at.up > NEAR_GROUND ? 0 : 1 };
     const { vehicle, tag } = CELLS;
     if (model === "plane") {
       // Its shadow, down on the ground.
@@ -94,8 +96,8 @@ export class TrafficLayer implements CustomLayerInterface {
 
   /** The sign is a flat board, so its corners are found in town and then on the screen. */
   private addSign(view: View, now: number) {
-    const { corners, middle } = placeSign(view);
-    const show = { depth: view.depthAt(...middle), solid: clamp((view.zoom - 13) * 2) };
+    const { corners, middle, wide } = placeSign(view);
+    const show = { depth: view.depthAt(...middle, wide), solid: clamp((view.zoom - 13) * 2) };
     const add = (part: SignPart, solid: number) => {
       if (solid > 0) this.quads.add(view, this.sheet.get("sign", part, (pen) => drawSignPart(pen, part)), corners, { ...show, solid: show.solid * solid });
     };

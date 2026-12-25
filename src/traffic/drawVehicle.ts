@@ -8,6 +8,7 @@ export type Model = "bus" | "max" | "streetcar" | "plane" | "paddleWheeler" | "t
 
 /** How long each is, compared with a bus. Trains are measured by the car. */
 export const LENGTHS: Record<Model, number> = { bus: 1, max: 1.55, streetcar: 1.4, plane: 1.9, paddleWheeler: 2.3, tug: 1.3, dragonBoat: 1.7, sailboat: 1 };
+export const onWheels = (model: Model) => model === "bus" || model === "max" || model === "streetcar";
 /** Pictures in the loop, for the ones with moving parts. */
 export const MOVING: Partial<Record<Model, number>> = { paddleWheeler: 4, dragonBoat: 4 };
 

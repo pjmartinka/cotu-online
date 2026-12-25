@@ -103,11 +103,10 @@ on the map, behind any buildings in the way.
 - **Landmarks:** buildings use their real color where OpenStreetMap has one. Big
   Pink, the Portland Building, Wells Fargo Center, KOIN Center and Twelve West
   have hand-made walls. The Sandy Jug is a model, and its colors are a guess.
-- **The Portland sign** is traced from a photo. Each word gets its green outline in
-  turn, then all the bulbs come on and chase, as [described
-  here](https://pnwphotoblog.com/goodbye-made-in-oregon-sign-2/). The timing is a
-  guess. It's drawn several times larger than life, and the stag's nose is red in
-  December.
+- **The Portland sign** is a cartoon of the real one, and about half again its real
+  size. Each word gets its green outline in turn, then all the bulbs come on, as
+  [described here](https://pnwphotoblog.com/goodbye-made-in-oregon-sign-2/). The
+  timing is a guess. The stag's nose is red in December.
 
 ## Traffic and weather
 

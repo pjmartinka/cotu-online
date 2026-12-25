@@ -2,7 +2,7 @@
 // made-up ones that keep to a timetable where it doesn't.
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { roadHeight } from "../map/sketch/models/bridges";
-import type { Model } from "./drawVehicle";
+import { type Model, onWheels } from "./drawVehicle";
 import routes from "./routes.json";
 
 export type Vehicle = {
@@ -243,7 +243,7 @@ export class Traffic {
       all.push(one);
       if (model === "max") all.push({ ...one, ...this.spot(seen, now, carLength), id: `${id} 1`, sign: undefined });
     }
-    for (const vehicle of all) if (vehicle.model === "bus" || vehicle.model === "max" || vehicle.model === "streetcar") vehicle.up = roadHeight([vehicle.x, vehicle.y]);
+    for (const vehicle of all) if (onWheels(vehicle.model)) vehicle.up = roadHeight([vehicle.x, vehicle.y]);
     this.vehicles = all;
   }
 }

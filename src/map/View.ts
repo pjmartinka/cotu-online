@@ -37,10 +37,10 @@ export class View {
   /**
    * How deep something standing here counts as. It's judged from a few pixels
    * closer, or it would be hidden by whatever it stands next to. From far away,
-   * that's most of a block.
+   * that's most of a block. Something `long` reaches that many meters closer still.
    */
-  depthAt(x: number, y: number, up: number) {
-    const closer = Math.min(60, 6 * this.size);
+  depthAt(x: number, y: number, up: number, long = 0) {
+    const closer = Math.max(long, Math.min(60, 6 * this.size));
     return this.place(x - Math.sin(this.bearing) * closer, y + Math.cos(this.bearing) * closer, up).depth;
   }
 }

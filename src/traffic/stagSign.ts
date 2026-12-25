@@ -1,79 +1,62 @@
-// The big neon "Portland Oregon" sign on the White Stag building, traced from
-// photos. The words are outlined in green one after another, then the light
-// bulbs inside them all chase around at once. The stag gets a red nose in December.
+// The "Portland Oregon" sign on the White Stag building, as a cartoon. It lights
+// up in the real one's order: the words are outlined one after another, then all
+// their bulbs come on at once. The stag gets a red nose in December.
 import { toMeters } from "../map/ground";
 import type { Cell } from "../map/PictureSheet";
 import type { Corners } from "../map/Quads";
 import type { View } from "../map/View";
-import type { Pen, Spot } from "../people/draw/pen";
+import { INK, type Pen, type Spot, dot, inside, limb, lettering, line, shape, through } from "../people/draw/pen";
 
 type Word = { width: number; strokes: Spot[][] };
 
-export const SIGN_CELL: Cell = { left: 40, top: 15, width: 410, height: 435, detail: 1.2, count: 8 };
+export const SIGN_CELL: Cell = { left: 35, top: -15, width: 430, height: 470, detail: 0.9, count: 8 };
 
-const PORTLAND: Word = {
-  width: 9,
-  strokes: [
-    [[131, 190], [126, 205], [121, 222], [114, 240], [110, 256], [106, 272]],
-    [[96, 202], [104, 192], [120, 187], [140, 181], [153, 185], [159, 197], [156, 213], [146, 228], [130, 236], [115, 239], [109, 238]],
-    [[180, 219], [172, 219], [163, 229], [160, 243], [164, 256], [172, 257], [180, 249], [185, 236], [182, 222]],
-    [[185, 238], [194, 233], [198, 222]],
-    [[197, 206], [194, 220]],
-    [[195, 218], [206, 209], [215, 207], [214, 218], [210, 232], [212, 244], [219, 244], [228, 232]],
-    [[247, 180], [238, 203], [231, 228], [233, 242], [243, 240], [256, 221]],
-    [[231, 197], [253, 190]],
-    [[260, 214], [271, 196], [283, 173], [282, 159], [274, 165], [264, 190], [258, 215], [261, 232], [269, 233], [281, 217]],
-    [[312, 189], [304, 187], [293, 196], [285, 212], [286, 225], [293, 224], [302, 207], [311, 189]],
-    [[311, 189], [306, 205], [308, 218], [318, 216]],
-    [[330, 183], [327, 201], [320, 221]],
-    [[326, 206], [337, 189], [347, 182], [351, 189], [346, 205], [345, 215], [352, 214], [365, 201]],
-    [[388, 171], [379, 172], [369, 187], [366, 203], [371, 208], [380, 195], [390, 173]],
-    [[398, 139], [391, 165], [384, 190], [386, 203], [393, 204], [403, 190]],
-  ],
+const BOWL: Spot[] = [[31, -32], [16, -41], [1, -21], [15, 0], [31, -12]];
+// Each letter as a few strokes, standing on zero, and how wide it is.
+const LETTERS: Record<string, [width: number, ...strokes: Spot[][]]> = {
+  P: [38, [[0, 0], [0, -70]], [[0, -70], [30, -69], [38, -51], [26, -34], [0, -33]]],
+  O: [50, [[26, -72], [4, -54], [2, -20], [24, 0], [47, -18], [48, -52], [26, -72]]],
+  a: [32, BOWL, [[32, -40], [32, 0]]],
+  d: [32, BOWL, [[33, -74], [32, 0]]],
+  e: [31, [[2, -20], [31, -23], [17, -41], [1, -20], [14, 0], [30, -5]]],
+  g: [32, BOWL, [[32, -40], [32, 8], [16, 20], [2, 13]]],
+  l: [8, [[0, -74], [0, -8], [8, 0]]],
+  n: [28, [[0, 0], [0, -40]], [[0, -24], [14, -40], [28, -28], [28, 0]]],
+  o: [32, [[16, -41], [1, -22], [15, 0], [31, -19], [16, -41]]],
+  r: [22, [[0, 0], [0, -40]], [[0, -24], [9, -37], [22, -37]]],
+  t: [24, [[11, -62], [11, -9], [24, 0]], [[0, -40], [24, -42]]],
 };
+const GAP = 22;
+const UPHILL = -0.13;
 
-const OREGON: Word = {
-  width: 9.5,
-  strokes: [
-    [[190, 267], [180, 268], [170, 280], [160, 299], [154, 319], [154, 338], [161, 350], [172, 351], [184, 342], [194, 325], [199, 305], [197, 289], [188, 282], [178, 290], [172, 302]],
-    [[210, 294], [209, 307], [208, 320]],
-    [[210, 305], [221, 297], [229, 297], [229, 306], [224, 319], [222, 329], [229, 326], [238, 316]],
-    [[261, 287], [251, 287], [246, 294], [250, 302], [258, 305]],
-    [[258, 305], [245, 312], [239, 321], [246, 328], [258, 325], [270, 311]],
-    [[299, 282], [290, 280], [281, 287], [273, 302], [272, 314], [278, 317], [287, 305], [300, 283]],
-    [[304, 278], [298, 300], [291, 338]],
-    [[275, 345], [284, 332], [298, 314], [310, 302]],
-    [[331, 269], [322, 271], [314, 285], [313, 301], [320, 307], [329, 300], [335, 285], [332, 272]],
-    [[336, 291], [346, 283]],
-    [[350, 266], [349, 282], [346, 301]],
-    [[349, 285], [358, 270], [368, 262], [372, 268], [370, 283], [369, 296], [377, 294], [386, 282]],
-  ],
-};
+/** Writes a word uphill from here, a little unevenly. */
+function write(text: string, x: number, y: number, size: number): Word {
+  let along = 0;
+  const strokes = [...text].flatMap((letter, i) => {
+    const [width, ...its] = LETTERS[letter];
+    const from = along;
+    along += width + GAP;
+    return its.map((stroke) =>
+      stroke.map(([right, down]): Spot => {
+        const [u, v] = [(from + right) * size, (down + (i % 2 ? 3 : -3)) * size];
+        return [x + u * Math.cos(UPHILL) - v * Math.sin(UPHILL), y + u * Math.sin(UPHILL) + v * Math.cos(UPHILL)];
+      }),
+    );
+  });
+  return { width: 13 * size, strokes };
+}
 
-const STAG: Spot[] = [
-  [303, 57], [319, 59], [324, 63], [330, 64], [330, 70], [322, 74], [320, 79], [324, 87], [333, 96], [339, 104], [341, 118], [370, 118], [372, 124], [356, 138], [335, 153], [327, 156],
-  [325, 153], [345, 142], [355, 134], [357, 129], [338, 131], [331, 128], [318, 135], [305, 136], [292, 134], [282, 132], [272, 143], [262, 149], [246, 152], [220, 190], [217, 189], [241, 147],
-  [247, 147], [251, 142], [244, 121], [247, 116], [232, 110], [229, 106], [235, 98], [240, 106], [250, 115], [270, 107], [305, 94], [306, 90], [302, 82], [300, 70], [289, 67], [297, 60],
-];
-const ANTLERS: Spot[][] = [
-  [[250, 35], [265, 48], [282, 55], [299, 58]],
-  [[274, 36], [285, 45], [300, 55]],
-  [[300, 57], [308, 47], [312, 36]],
-];
-const NOSE: Spot = [334, 66];
-// The edge of Oregon, with gaps for the stag and for "Old Town".
-const STATE: Spot[][] = [
-  [[374, 123], [408, 122], [427, 139], [430, 158], [426, 177], [415, 185], [417, 200], [409, 225], [413, 236], [422, 241]],
-  [[422, 241], [422, 300], [419, 392]],
-  [[419, 392], [374, 395]],
-  [[120, 393], [74, 390], [66, 383], [67, 340], [60, 320], [68, 290], [76, 235], [82, 205], [91, 150], [94, 142], [92, 93]],
-  [[92, 93], [115, 97], [130, 113], [147, 124], [155, 140], [166, 146], [180, 146], [200, 140], [220, 144], [232, 144], [247, 138]],
-];
+const PORTLAND = write("Portland", 92, 262, 0.83);
+const OREGON = write("Oregon", 118, 356, 0.86);
 
-const DARK = "#29283a";
-const GREEN = "#45ee7a";
-const CHASE = 3; // Bulbs light up in turns, every third one brightest.
-const BULB_GAP = 4.2;
+// Oregon, more or less.
+const STATE: Spot[] = [[74, 112], [104, 104], [130, 132], [170, 148], [245, 140], [330, 126], [404, 118], [434, 142], [426, 190], [412, 224], [430, 256], [426, 392], [250, 400], [68, 394], [58, 330], [74, 230]];
+const oregon = (pen: Pen) => through(pen, STATE, "move", true);
+
+const PANEL = "#3f5f7d";
+const TUBE = "#ffab6e";
+const GREEN = "#6be58a";
+const BULB_GAP = 12;
 
 export type SignPart = "frame" | "portland" | "oregon" | "old town" | "nose" | `bulbs ${number}`;
 
@@ -86,147 +69,99 @@ export function signParts(now: number): [SignPart, number][] {
     ["portland", from(1)],
     ["oregon", from(2.3)],
     ["old town", from(3.6)],
-    [`bulbs ${Math.floor(now * 6) % CHASE}`, from(4.9)],
+    [`bulbs ${Math.floor(now * 4) % 3}`, from(4.9)],
     ["nose", new Date(now * 1000).getMonth() === 11 ? 1 : 0],
   ];
 }
 
-/** A line that runs smoothly through every spot. */
-function smooth(spots: Spot[], step = 1): Spot[] {
-  const line: Spot[] = [];
-  for (let i = 1; i < spots.length; i++) {
-    const [a, b, c, d] = [spots[i - 2] ?? spots[i - 1], spots[i - 1], spots[i], spots[i + 1] ?? spots[i]];
-    const steps = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / step));
-    for (let k = i === 1 ? 0 : 1; k <= steps; k++) {
-      const t = k / steps;
-      const at = (j: 0 | 1) => b[j] + (t * (c[j] - a[j] + t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + t * (3 * (b[j] - c[j]) + d[j] - a[j])))) / 2;
-      line.push([at(0), at(1)]);
-    }
-  }
-  return line;
-}
-
-function trace(pen: Pen, lines: Spot[][], width: number, color: string) {
-  pen.lineCap = pen.lineJoin = "round";
-  pen.lineWidth = width;
-  pen.strokeStyle = color;
-  pen.beginPath();
-  for (const line of lines) line.forEach(([x, y], i) => (i ? pen.lineTo(x, y) : pen.moveTo(x, y)));
-  pen.stroke();
-}
-
-const word = (pen: Pen, { strokes, width }: Word, wider: number, color: string) => trace(pen, strokes.map((stroke) => smooth(stroke)), width + wider, color);
-
-function glow(pen: Pen, color: string, size: number, draw: () => void) {
-  pen.shadowColor = color;
-  pen.shadowBlur = size;
-  draw();
-  pen.shadowBlur = 0;
-}
-
-function oldTown(pen: Pen, paint: () => void) {
-  pen.save();
-  pen.font = '900 32px Futura, "Avenir Next", "Arial Black", Arial, sans-serif';
-  pen.textAlign = "center";
-  pen.textBaseline = "alphabetic";
-  pen.lineJoin = "round";
-  paint();
-  pen.restore();
-}
+const word = (pen: Pen, { strokes, width }: Word, wider: number, color: string) => strokes.forEach((stroke) => line(pen, color, width + wider, ...stroke));
 
 export function drawSignPart(pen: Pen, part: SignPart) {
+  pen.lineCap = pen.lineJoin = "round";
   if (part === "frame") return drawFrame(pen);
+  if (part === "nose") return nose(pen, "#f0382e");
+  if (part === "old town") return oldTown(pen, "#ff5a4a");
   if (part === "portland" || part === "oregon") {
     const its = part === "portland" ? PORTLAND : OREGON;
-    glow(pen, GREEN, 6, () => word(pen, its, 5, GREEN));
-    return word(pen, its, 0.5, DARK);
-  }
-  if (part === "old town") {
-    return oldTown(pen, () => {
-      pen.strokeStyle = "#ff4438";
-      pen.lineWidth = 3;
-      glow(pen, "#ff2a20", 12, () => pen.strokeText("OLD TOWN", 247, 403, 206));
-    });
-  }
-  if (part === "nose") {
-    pen.fillStyle = "#ff3a2c";
-    return glow(pen, "#ff2a20", 26, () => {
-      for (let i = 0; i < 2; i++) {
-        pen.beginPath();
-        pen.arc(...NOSE, 7, 0, Math.PI * 2);
-        pen.fill();
-      }
-    });
+    word(pen, its, 7, GREEN);
+    return word(pen, its, 0, "#fbf3dc");
   }
   const turn = Number(part.slice(6));
   for (const its of [PORTLAND, OREGON]) {
-    glow(pen, "#ffab3d", 10, () => word(pen, its, 0, "#d9701c"));
-    for (const stroke of its.strokes) {
-      const line = smooth(stroke, BULB_GAP);
-      line.forEach(([x, y], i) => {
-        const [ax, ay] = line[Math.max(0, i - 1)];
-        const [bx, by] = line[Math.min(line.length - 1, i + 1)];
-        const long = Math.hypot(bx - ax, by - ay) || 1;
-        for (const side of [-1, 1]) {
-          const lit = (i + (side > 0 ? 1 : 0)) % CHASE === turn;
-          pen.fillStyle = lit ? "#fffbe0" : "#ffd27a";
-          pen.beginPath();
-          pen.arc(x - ((by - ay) / long) * side * 2.3, y + ((bx - ax) / long) * side * 2.3, lit ? 2 : 1.2, 0, Math.PI * 2);
-          pen.fill();
-        }
-      });
-    }
+    word(pen, its, 0, "#ffc83d");
+    for (const stroke of its.strokes) bulbs(stroke).forEach(([x, y], i) => dot(pen, i % 3 === turn ? "#ffffff" : "#ff9d2e", x, y, i % 3 === turn ? 4 : 2.4));
   }
 }
 
-/** The sign with its words switched off. Oregon and the stag never go out. */
+/** Spots spaced evenly along a stroke. */
+function bulbs(stroke: Spot[]): Spot[] {
+  const spots: Spot[] = [];
+  let next = BULB_GAP / 2;
+  for (let i = 1; i < stroke.length; i++) {
+    const [[ax, ay], [bx, by]] = [stroke[i - 1], stroke[i]];
+    const long = Math.hypot(bx - ax, by - ay);
+    for (; next < long; next += BULB_GAP) spots.push([ax + ((bx - ax) * next) / long, ay + ((by - ay) * next) / long]);
+    next -= long;
+  }
+  return spots;
+}
+
+function oldTown(pen: Pen, color: string) {
+  shape(pen, color, () => pen.roundRect(140, 372, 214, 46, 16), 8);
+  lettering(pen, ["OLD TOWN"], 247, 397, 180, 36, "#fff6e4");
+}
+
+/** The sign with its words switched off. */
 function drawFrame(pen: Pen) {
-  // The scaffolding that holds it up.
-  const posts: Spot[][] = [];
-  for (let x = 85; x <= 405; x += 40) posts.push([[x, 160 + Math.abs(x - 250) * 0.1], [x, 446]]);
-  for (const y of [215, 290, 365, 425]) posts.push([[72, y], [418, y]]);
-  for (let x = 85; x < 405; x += 80) posts.push([[x, 425], [x + 40, 365]], [[x + 80, 425], [x + 40, 365]]);
-  trace(pen, posts, 2.2, "rgb(43 42 53 / 0.4)");
+  // What holds it up.
+  for (const x of [120, 374]) limb(pen, "#8a8894", 7, [x, 380], [x, 446]);
+  limb(pen, "#8a8894", 5, [120, 440], [374, 408]);
 
-  // The real one is see-through, but lights need something dark behind them.
-  const state = STATE.map((line) => smooth(line));
-  pen.fillStyle = "rgb(35 36 62 / 0.78)";
-  pen.fill(new Path2D(`M${state.flat().map((spot) => spot.join(" ")).join("L")}Z`));
-  trace(pen, state, 10, DARK);
-  glow(pen, "#ff8a5c", 5, () => trace(pen, state, 4.5, "#ff9c70"));
+  shape(pen, PANEL, () => oregon(pen), 24);
+  shape(pen, null, () => oregon(pen), 11, TUBE);
+  for (const its of [PORTLAND, OREGON]) word(pen, its, 13, INK);
+  for (const its of [PORTLAND, OREGON]) word(pen, its, 0, "#9fb0bf");
+  oldTown(pen, "#a8606a");
+  drawStag(pen);
+}
 
-  word(pen, PORTLAND, 10, DARK);
-  word(pen, OREGON, 10, DARK);
-  word(pen, PORTLAND, 0, "#63627a");
-  word(pen, OREGON, 0, "#63627a");
-  oldTown(pen, () => {
-    pen.strokeStyle = DARK;
-    pen.lineWidth = 9;
-    pen.strokeText("OLD TOWN", 247, 403, 206);
-    pen.strokeStyle = "#7c3f43";
-    pen.lineWidth = 2.5;
-    pen.strokeText("OLD TOWN", 247, 403, 206);
+const nose = (pen: Pen, color: string) => shape(pen, color, () => pen.arc(385, 68, 11, 0, Math.PI * 2), 5);
+
+const COAT = "#fdf9ee";
+
+/** Mid-leap, and very pleased about it. */
+function drawStag(pen: Pen) {
+  const antler = "#d9a05b";
+  // The far legs, then the body, then the near legs.
+  limb(pen, "#dcd7cb", 13, [312, 116], [344, 134], [366, 122]);
+  limb(pen, "#dcd7cb", 13, [246, 122], [224, 142], [200, 134]);
+  for (const side of [0, 24]) {
+    limb(pen, antler, 7, [326 + side, 38], [314 + side * 1.4, 18], [318 + side * 1.6, 0]);
+    limb(pen, antler, 6, [316 + side * 1.4, 20], [300 + side * 1.9, 12]);
+  }
+  shape(pen, COAT, () => pen.arc(228, 88, 12, 0, Math.PI * 2), 6);
+  const body = () => pen.ellipse(278, 104, 54, 30, -0.2, 0, Math.PI * 2);
+  shape(pen, COAT, body, 6);
+  inside(pen, body, () => {
+    for (const x of [248, 268, 288, 308]) line(pen, "#a9cbe4", 7, [x - 16, 140], [x + 12, 66]);
   });
-
-  const antlers = ANTLERS.map((line) => smooth(line));
-  trace(pen, antlers, 9, DARK);
-  const body = new Path2D(`M${STAG.map((spot) => spot.join(" ")).join("L")}Z`);
-  pen.lineWidth = 7;
-  pen.strokeStyle = DARK;
-  pen.stroke(body);
-  pen.fillStyle = "#33496b";
-  pen.fill(body);
-  pen.save();
-  pen.clip(body);
-  const stripes = Array.from({ length: 30 }, (_, i): Spot[] => [[170 + i * 9, 195], [270 + i * 9, 45]]);
-  trace(pen, stripes, 1.8, "#dff0ff");
-  pen.restore();
-  glow(pen, "#a9d8ff", 5, () => {
-    trace(pen, antlers, 3.5, "#ffffff");
-    pen.lineWidth = 2.6;
-    pen.strokeStyle = "#ffffff";
-    pen.stroke(body);
-  });
+  shape(pen, null, body, 6);
+  limb(pen, COAT, 20, [312, 92], [330, 74]);
+  limb(pen, COAT, 13, [304, 124], [326, 148], [350, 148]);
+  limb(pen, COAT, 13, [258, 126], [240, 152], [216, 156]);
+  for (const [x, y] of [[350, 148], [366, 122], [216, 156], [200, 134]]) dot(pen, INK, x, y, 9);
+  // The head: an ear, a long snout and eyes that don't quite agree.
+  shape(pen, COAT, () => pen.ellipse(312, 50, 15, 8, 0.35, 0, Math.PI * 2), 6);
+  shape(pen, COAT, () => pen.ellipse(342, 58, 26, 23, 0, 0, Math.PI * 2), 6);
+  shape(pen, COAT, () => pen.ellipse(366, 72, 22, 15, 0, 0, Math.PI * 2), 6);
+  dot(pen, COAT, 348, 64, 15, 12);
+  dot(pen, "#f6a9a0", 336, 72, 7, 5);
+  line(pen, INK, 4, [356, 80], [366, 83], [376, 79]);
+  for (const [x, y, look] of [[340, 48, 2], [359, 46, -1]]) {
+    shape(pen, "#ffffff", () => pen.arc(x, y, 10, 0, Math.PI * 2), 4.5);
+    dot(pen, INK, x + look, y + 1, 4);
+  }
+  nose(pen, INK);
 }
 
 const ROOF = 21; // Meters.
@@ -234,11 +169,11 @@ const FOOT: Spot = [247, 446]; // Where the drawing stands on the roof.
 // Along the board, from the left of the words to the right: roughly northeast.
 const [EAST, SOUTH] = [Math.sin(0.93), -Math.cos(0.93)];
 
-/** The corners of the board on the screen, and a spot in the middle of it in town. */
-export function placeSign(view: View): { corners: Corners; middle: [x: number, y: number, up: number] } {
+/** The corners of the board on the screen, a spot in the middle of it in town, and how many meters wide it is. */
+export function placeSign(view: View): { corners: Corners; middle: [x: number, y: number, up: number]; wide: number } {
   const [x, y] = toMeters(-122.67052, 45.52338);
-  // Much bigger than life, and more so from far away, so it can still be read.
-  const scale = Math.min(190, Math.max(50, 105 * view.size)) / SIGN_CELL.width;
+  // The real one is 15 meters wide. From far away it's drawn bigger, or it would be a speck.
+  const scale = Math.min(60, Math.max(22, 30 * view.size)) / SIGN_CELL.width;
   const { left, top, width, height } = SIGN_CELL;
   const spot = (across: number, down: number): [number, number, number] => {
     const along = (across - FOOT[0]) * scale;
@@ -248,5 +183,5 @@ export function placeSign(view: View): { corners: Corners; middle: [x: number, y
     const at = view.place(...spot(across, down));
     return [at.x, at.y];
   });
-  return { corners, middle: spot(FOOT[0], 300) };
+  return { corners, middle: spot(FOOT[0], 300), wide: scale * width };
 }
