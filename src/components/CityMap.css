@@ -103,10 +103,16 @@
   gap: 10px;
 }
 
-.city .portrait {
+.corner {
   position: absolute;
   top: 16px;
   right: 16px;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.city .portrait {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -135,12 +141,12 @@
 
 /* Controls step back while the camera wanders on its own. */
 .dock,
-.portrait {
+.corner {
   transition: opacity 0.8s;
 }
 
 [data-wandering] .dock:not(:hover, :focus-within),
-[data-wandering] .portrait:not(:hover, :focus-visible) {
+[data-wandering] .corner:not(:hover, :focus-within) {
   opacity: 0.35;
 }
 
@@ -233,6 +239,10 @@
     top: 10px;
     left: 12px;
     width: 150px;
+  }
+
+  [data-panel] .dock {
+    display: none;
   }
 
   [data-stage="home"] .wordmark,

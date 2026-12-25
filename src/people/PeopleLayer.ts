@@ -35,7 +35,8 @@ type Box = { x: number; y: number; width: number; height: number };
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
-function heightAt(zoom: number) {
+/** How tall people are drawn at this zoom level, in screen pixels. */
+export function heightAt(zoom: number) {
   for (let i = 1; i < HEIGHTS.length; i++) {
     const [z0, h0] = HEIGHTS[i - 1];
     const [z1, h1] = HEIGHTS[i];

@@ -1,0 +1,134 @@
+.events {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  bottom: 40px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 330px;
+  height: fit-content;
+  max-height: calc(100dvh - 56px);
+  overflow-y: auto;
+  padding: 14px 18px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 24px 18px 26px 16px / 16px 26px 18px 24px;
+  background: var(--paper);
+}
+
+.events header {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.events .events-close {
+  flex: none;
+  margin-left: auto;
+}
+
+.events h2 {
+  margin: 10px 0 8px;
+  font-size: 1.8rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.events header:not(:has(button + button)) {
+  position: absolute;
+  right: 18px;
+}
+
+.events header:not(:has(button + button)) + h2 {
+  margin-top: 0;
+  line-height: 44px;
+}
+
+.events h2:focus {
+  outline: none;
+}
+
+.events ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.city .events li button {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+  padding: 8px 14px 10px;
+  text-align: left;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.city .events li button:hover {
+  background: #fff3cf;
+}
+
+.city .events li button[data-now] {
+  background: var(--gold);
+}
+
+.city .events li button:active {
+  background: var(--ink);
+}
+
+.events strong {
+  font-size: 1.3rem;
+  font-weight: 400;
+}
+
+.event-detail {
+  display: grid;
+  gap: 10px;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.event-detail p,
+.event-detail h3 {
+  margin: 0;
+}
+
+.event-detail h3 {
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+
+.event-detail .event-when {
+  color: #a51f49;
+}
+
+.events .event-people {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+}
+
+.event-people li {
+  display: grid;
+  justify-items: center;
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.events .events-sample {
+  margin: 14px 0 0;
+  font-size: 1rem;
+  color: #5d5a66;
+}
+
+@media (max-width: 560px) {
+  .events {
+    top: auto;
+    right: 8px;
+    bottom: 26px;
+    left: 8px;
+    width: auto;
+    max-height: 54dvh;
+  }
+}

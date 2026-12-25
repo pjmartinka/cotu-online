@@ -1,0 +1,73 @@
+.city .event-marker {
+  display: grid;
+  justify-items: center;
+  width: 60px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font);
+}
+
+.city:not([data-stage="play"]) .event-marker {
+  display: none;
+}
+
+.event-marker svg {
+  width: 34px;
+  overflow: visible;
+}
+
+.event-marker path {
+  stroke-linejoin: round;
+}
+
+.event-marker .edge {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 8;
+}
+
+.event-marker .fill {
+  fill: var(--gold);
+  stroke: #fff3c0;
+  stroke-width: 1.5;
+}
+
+/* Only what's on right now hops for attention. */
+.event-marker[data-now="true"] svg {
+  animation: event-hop 1.6s ease-in-out infinite;
+}
+
+.event-marker[data-picked="true"] svg {
+  width: 44px;
+}
+
+.event-marker span {
+  width: max-content;
+  max-width: 150px;
+  margin-top: 4px;
+  padding: 1px 10px 3px;
+  border: 2px solid var(--ink);
+  border-radius: 12px 9px 13px 8px;
+  background: var(--paper);
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+[data-event-names="false"] .event-marker:not(:hover, :focus-visible, [data-picked="true"]) span {
+  display: none;
+}
+
+@keyframes event-hop {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-marker svg {
+    animation: none !important;
+  }
+}

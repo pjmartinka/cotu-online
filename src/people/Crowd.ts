@@ -31,7 +31,9 @@ export type Walker = {
   along: number;
   restUntil: number;
   leaveAt: number;
-  flight?: { from: Flat; start: number; length: number };
+  /** A spot at an event that's on now. They stay until it's over. */
+  gathering?: Flat;
+  flight?: { from: Flat; to: Flat; start: number; length: number };
 };
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
@@ -83,14 +85,39 @@ export class Crowd {
     });
   }
 
+  /**
+   * Sends people to events that are on now, one spot for each person's id.
+   * Everyone else goes back to wandering. With `atOnce`, they're already there.
+   */
+  gather(spots: Map<string, Flat>, atOnce = false) {
+    for (const walker of this.walkers) {
+      const spot = spots.get(walker.person.id);
+      if (walker.gathering && !spot) walker.leaveAt = this.time;
+      walker.gathering = spot;
+      if (spot && atOnce) {
+        [walker.x, walker.y] = spot;
+        walker.up = 0;
+        walker.flying = false;
+        walker.flight = undefined;
+      }
+    }
+  }
+
   /** Moves everyone on. Only those `awake` walk, since that takes street data. */
   update(seconds: number, awake: (walker: Walker) => boolean) {
     this.time += seconds;
     for (const walker of this.walkers) {
       if (walker.flight) this.fly(walker, walker.flight);
+      else if (walker.gathering) this.attend(walker, walker.gathering);
       else if (awake(walker)) this.walk(walker, seconds);
       else walker.moving = false;
     }
+  }
+
+  private attend(w: Walker, [x, y]: Flat) {
+    w.moving = false;
+    w.streets = undefined;
+    if (Math.hypot(x - w.x, y - w.y) > 1) this.launch(w, [x, y], 9);
   }
 
   private walk(w: Walker, seconds: number) {
@@ -169,19 +196,21 @@ export class Crowd {
   // Trips between home and their favorite place go by balloon.
   private takeOff(w: Walker) {
     w.anchor = w.anchor === "home" ? "favorite" : "home";
-    const [x, y] = toMeters(...w.person[w.anchor]);
-    const distance = Math.hypot(x - w.x, y - w.y);
     w.leaveAt = this.time + between(90, 220);
-    if (distance < 150) return;
-    w.flight = { from: [w.x, w.y], start: this.time, length: Math.min(45, Math.max(10, distance / 60)) };
+    const to = toMeters(...w.person[w.anchor]);
+    if (Math.hypot(to[0] - w.x, to[1] - w.y) >= 150) this.launch(w, to);
+  }
+
+  private launch(w: Walker, to: Flat, longest = 45) {
+    const distance = Math.hypot(to[0] - w.x, to[1] - w.y);
+    w.flight = { from: [w.x, w.y], to, start: this.time, length: Math.min(longest, Math.max(5, distance / 60)) };
     w.streets = undefined;
     w.flying = true;
     w.moving = false;
   }
 
-  private fly(w: Walker, { from, start, length }: { from: Flat; start: number; length: number }) {
+  private fly(w: Walker, { from, to: [x, y], start, length }: NonNullable<Walker["flight"]>) {
     const t = Math.min(1, (this.time - start) / length);
-    const [x, y] = toMeters(...w.person[w.anchor]);
     const along = smooth(t);
     w.x = from[0] + (x - from[0]) * along;
     w.y = from[1] + (y - from[1]) * along;

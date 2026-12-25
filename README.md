@@ -40,10 +40,9 @@ Every change to the `main` branch is published automatically by
 | What characters can look like | `src/people/look.ts` and `src/people/drawPerson.ts` |
 | The made-up townspeople | `src/people/crew.ts` |
 | How people walk, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
+| The made-up events | `src/events/events.ts` |
 | The camera that wanders when nobody touches the map | `src/map/IdleCamera.ts` |
 | Buttons and messages | `src/components/` |
-
-Events will be added later.
 
 ## How the drawing works
 
@@ -93,7 +92,7 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
   have hand-made walls. The Sandy Jug and the stag sign are models. The jug's
   colors are a guess.
 
-## Characters
+## Characters and events
 
 - **Nothing is shared yet.** A visitor's character is saved only in their own
   browser, so friends can't see each other until there's a sign-in and a
@@ -102,6 +101,10 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
   one nearby, and the original is never saved.
 - **Walking** follows real streets from the map data. Trips between home and a
   favorite place go by balloon, partly because bridges aren't walkable yet.
+- **Events are samples.** Their dates are worked out from today's, so there's
+  always something coming up, and one is always on right now. People who are
+  going gather at the spot while it's on. Real ones will come from a shared
+  calendar once there's a sign-in, and stay private to friends.
 - **Size:** people are drawn many times larger than life, or they'd be specks.
 - **Reduced motion:** for visitors whose device asks for less movement, people
   stand still and the camera doesn't wander.
