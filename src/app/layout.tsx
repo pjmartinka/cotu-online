@@ -4,7 +4,7 @@ import "@fontsource/macondo-swash-caps/latin-400.css";
 import "./globals.css";
 
 const title = "COTU Online";
-const description = "A tiny hand-drawn Portland with all of us in it.";
+const description = "The Center of the Universe";
 
 // Chats show these, and the picture beside this file, when someone sends the link.
 export const metadata: Metadata = {
