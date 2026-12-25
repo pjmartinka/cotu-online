@@ -229,7 +229,8 @@ function findAddress(address) {
   const wanted = address.trim().slice(0, 200);
   if (!wanted) return null;
   const store = PropertiesService.getScriptProperties();
-  const key = "at:" + wanted;
+  // An older script kept "at:" answers, without the places outside Portland.
+  const key = "spot:" + wanted;
   const kept = store.getProperty(key);
   if (kept) return JSON.parse(kept);
   try {
