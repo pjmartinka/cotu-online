@@ -92,6 +92,9 @@ const colorOf = (look: Look) => HAIR_COLORS[look.hairColor];
 /** Dark hair needs light strands to show any, and light hair needs dark ones. */
 const strandOf = (color: string) => (color < "#4" ? mix(color, "#ffffff", 0.2) : darker(color, 0.3));
 
+/** Heads are big and bodies short, so anything long has to stop sooner. */
+const fall = (low: number) => (low > 40 ? 40 + (low - 40) * 0.55 : low);
+
 /** Repeats a shape's edge as bumps, waves or points. */
 function rough(spots: Spot[], edge: Edge, size: number): Spot[] {
   if (edge === "smooth") return spots;
@@ -129,7 +132,8 @@ export function hairBehind(pen: Pen, look: Look, skull: Skull, hat: boolean) {
   pen.save();
   pen.scale(skull.cheek / 38, 1);
   if (back) {
-    const { low, wide, edge = "smooth", taper = 1 } = back;
+    const { wide, edge = "smooth", taper = 1 } = back;
+    const low = fall(back.low);
     const w = 38 + wide;
     const half: Spot[] = [[0, -54], [w * 0.7, -44], [w, -14], [w + 1, low * 0.45], [(w - 1) * taper, low - 9], [w * 0.55 * taper, low], [0, low + 1]];
     if (edge === "curl") cloud(pen, dark, along([...half, ...flip(half)], 11), 9);
@@ -142,7 +146,7 @@ export function hairBehind(pen: Pen, look: Look, skull: Skull, hat: boolean) {
   if (extra === "tail") shape(pen, dark, () => outline(pen, [[20, -44], [58, -46], [62, 6], [47, 46]], [[47, 46], [46, 8], [38, -14], [20, -20]]), 5);
   if (extra === "highTail" && !hat) shape(pen, dark, () => outline(pen, [[-8, -52], [14, -84], [58, -64], [60, 0], [50, 36]], [[50, 36], [42, -4], [32, -40], [10, -46]]), 5);
   if (extra === "lowBun") for (const side of [-1, 1]) shape(pen, dark, () => pen.ellipse(side * 27, 36, 13, 12, 0, 0, Math.PI * 2), 5);
-  if (extra === "longLocs") for (let x = -45; x <= 45; x += 10) lock(pen, dark, 8, [[x * 0.8, -30], [x, 20], [x * 1.05, 88 - Math.abs(x) * 0.3]]);
+  if (extra === "longLocs") for (let x = -45; x <= 45; x += 10) lock(pen, dark, 8, [[x * 0.8, -30], [x, 20], [x * 1.05, 64 - Math.abs(x) * 0.3]]);
   pen.restore();
 }
 
@@ -154,8 +158,9 @@ const lock = (pen: Pen, color: string, width: number, spots: Spot[]) => {
 /** Over the forehead and down the sides. A hat with a crown flattens the top. */
 export function hairInFront(pen: Pen, look: Look, skull: Skull, hat: boolean) {
   const style = STYLES[look.hair];
-  const { line: name, side = 0, end = 0, edge = "smooth", front, paint, comb, extra } = style;
+  const { line: name, side = 0, end = 0, edge = "smooth", paint, comb, extra } = style;
   const top = hat ? 0 : (style.top ?? 0);
+  const front = style.front && fall(style.front);
   const color = colorOf(look);
   const strand = strandOf(color);
   const wide = skull.cheek / 38;
@@ -209,12 +214,12 @@ export function hairInFront(pen: Pen, look: Look, skull: Skull, hat: boolean) {
   if (!hat && extra) overCap(pen, extra, color, strand);
   if (extra === "braids" || extra === "oneBraid") {
     for (const s of extra === "braids" ? [-1, 1] : [1]) {
-      for (let i = 6; i >= 0; i--) shape(pen, color, () => pen.ellipse(s * (42 - i * 0.8), 18 + i * 11, 9 - i * 0.7, 8, s * 0.4, 0, Math.PI * 2), 4);
-      dot(pen, "#d63a3f", s * 37, 92, 5);
+      for (let i = 6; i >= 0; i--) shape(pen, color, () => pen.ellipse(s * (42 - i * 0.8), 18 + i * 8.5, 9 - i * 0.7, 8, s * 0.4, 0, Math.PI * 2), 4);
+      dot(pen, "#d63a3f", s * 37, 74, 5);
     }
   }
   if (extra === "locs") for (let x = -36; x <= 36; x += 9) if (Math.abs(x) > 25 || !hat) lock(pen, color, 7, Math.abs(x) > 25 ? [[x, -34], [x * 1.18, -8], [x * 1.2, 14]] : [[x * 0.6, -56], [x, -48], [x * 1.12, -28]]);
-  if (extra === "longLocs") for (const s of [-1, 1]) for (const x of [34, 43]) lock(pen, color, 7.5, [[s * x * 0.9, -26], [s * x * 1.1, 14], [s * x, 72 - (x - 34)]]);
+  if (extra === "longLocs") for (const s of [-1, 1]) for (const x of [34, 43]) lock(pen, color, 7.5, [[s * x * 0.9, -26], [s * x * 1.1, 14], [s * x, 52 - (x - 34)]]);
   pen.restore();
 }
 
@@ -239,10 +244,11 @@ function combLines(pen: Pen, comb: Style["comb"], color: string, top: number, ha
   if (!comb) return;
   const high = -54 - top;
   for (const [i, [x, y]] of hairline.entries()) {
-    if (i === 0 || i === hairline.length - 1) continue;
-    if (comb === "back") line(pen, color, 1.7, [x * 0.92, y - 3], [x * 0.8, (y + high) / 2], [x * 0.5, high + 5]);
-    else if (comb === "down") line(pen, color, 1.7, [x * 0.12, high + 3], [x * 0.72, (y * 0.45 + high * 0.55)], [x, y - 2]);
-    else line(pen, color, 1.7, [-15 + x * 0.12, high + 12], [x * 0.6, y * 0.4 + high * 0.6 + 2], [x, y - 3]);
+    // Just a few bold lines.
+    if (i % 2 === 0) continue;
+    if (comb === "back") line(pen, color, 2.4, [x * 0.92, y - 3], [x * 0.8, (y + high) / 2], [x * 0.5, high + 5]);
+    else if (comb === "down") line(pen, color, 2.4, [x * 0.12, high + 3], [x * 0.72, (y * 0.45 + high * 0.55)], [x, y - 2]);
+    else line(pen, color, 2.4, [-15 + x * 0.12, high + 12], [x * 0.6, y * 0.4 + high * 0.6 + 2], [x, y - 3]);
   }
 }
 

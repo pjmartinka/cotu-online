@@ -1,6 +1,6 @@
 // Draws a character with an ordinary 2D pen. The maker and the map both use
 // this, so people look the same in both. The parts are in `draw/`.
-import { type Frame, FACE_SCALE, drawArm, drawExtra, drawLegs, drawNeck, drawTorso, frameOf } from "./draw/body";
+import { type Frame, FACE_SCALE, drawArm, drawExtra, drawLegs, drawTorso, frameOf } from "./draw/body";
 import { type Mood, drawBeard, drawBrows, drawEarrings, drawEyes, drawGlasses, drawMouth, drawNose, drawSkin, skullOf } from "./draw/face";
 import { hairBehind, hairInFront } from "./draw/hair";
 import { drawHat, flattensHair } from "./draw/hats";
@@ -8,87 +8,99 @@ import { INK, type Pen, type Spot, darker, dot, line, outline, shape, star, thro
 import { COLORS, type Look } from "./look";
 import type { Puff } from "./play";
 
+/** Elbow and hand, measured from the middle of the shoulders. The right arm is the one toward +x. */
+export type Arm = [Spot, Spot];
+
 export type Pose = {
   /** Where in the walk: 0 to 1 is one full step cycle. Leave out to stand still. */
   step?: number;
   /** One arm up, holding the balloon string. */
   holding?: boolean;
-  blink?: boolean;
+  mood?: Mood;
   /** Kicking about in the air. 0 and 1 are two different kicks. */
   flail?: number;
-  dazed?: boolean;
+  /** Arms somewhere in particular, left and right. */
+  arms?: [Arm | undefined, Arm | undefined];
+  /** How far each foot is from where it belongs. */
+  feet?: [Spot, Spot];
+  /** No legs, for sitting in something. */
+  legless?: boolean;
 };
 
 /**
- * Drawn standing on (0, 0) and about 150 units tall, with y pointing down the
+ * Drawn standing on (0, 0) and about 145 units tall, with y pointing down the
  * page. The hand that holds the balloon is at HAND.
  */
-export const HAND = { x: 40, y: -104 };
+export const HAND = { x: 41, y: -88 };
 
 /** Where the middle of someone's face is, for close-ups. */
 export const faceHeight = (look: Look) => frameOf(look).faceY;
 
-export function drawPerson(pen: Pen, look: Look, { step, holding = false, blink = false, flail, dazed = false }: Pose = {}) {
+export function drawPerson(pen: Pen, look: Look, { step, holding = false, flail, mood = flail === undefined ? "calm" : "alarmed", arms: placed, feet: put, legless = false }: Pose = {}) {
   const frame = frameOf(look);
   const swing = step === undefined ? 0 : Math.sin(step * Math.PI * 2);
-  const bounce = step === undefined ? 0 : Math.abs(Math.cos(step * Math.PI * 2)) * 2.4;
+  const bounce = step === undefined ? 0 : Math.abs(Math.cos(step * Math.PI * 2)) * 4;
   const kick = flail === undefined ? 0 : flail ? 1 : -1;
-  const mood: Mood = dazed ? "dizzy" : flail !== undefined ? "alarmed" : blink ? "blink" : "calm";
 
   pen.save();
   pen.lineCap = "round";
   pen.lineJoin = "round";
   pen.translate(0, -bounce);
+  // They waddle.
+  pen.rotate(swing * 0.05);
   drawExtra(pen, look, frame, true);
   const face = (draw: () => void) => {
     pen.save();
     pen.translate(0, frame.faceY);
-    pen.rotate(swing * 0.02 + kick * 0.07);
+    pen.rotate(swing * 0.03 + kick * 0.09);
     pen.scale(FACE_SCALE, FACE_SCALE);
     draw();
     pen.restore();
   };
   const skull = skullOf(look);
-  face(() => hairBehind(pen, look, skull, flattensHair(look)));
+  const flat = flattensHair(look);
+  face(() => hairBehind(pen, look, skull, flat));
 
-  const feet = [-1, 1].map((side) =>
-    kick
-      ? { x: side * 9 + kick * 5, lift: 7 + side * kick * 7 }
-      : { x: side * 1.5 + swing * side * 3, lift: Math.max(0, swing * side) * 7 - bounce },
-  );
-  drawLegs(pen, look, frame, feet);
-  drawNeck(pen, look, frame);
-  const arms = armsOf(frame, swing, kick, holding, dazed);
-  if (!holding) drawArm(pen, look, frame, 1, ...arms[1]);
-  drawArm(pen, look, frame, -1, ...arms[0]);
+  const feet = [-1, 1].map((side, i) => {
+    if (put) return { x: put[i][0], lift: -put[i][1] };
+    if (kick) return { x: side * 8 + kick * 4, lift: 5 + side * kick * 6 };
+    return { x: side * 1.2 + swing * side * 2, lift: Math.max(0, swing * side) * 8 - bounce };
+  });
+  if (!legless) drawLegs(pen, look, frame, feet);
+  const arms = armsOf(frame, swing, kick, holding, mood === "dizzy").map((arm, i): Arm => {
+    const [elbow, hand] = placed?.[i] ?? [];
+    return elbow && hand ? [[elbow[0], elbow[1] + frame.shoulder], [hand[0], hand[1] + frame.shoulder]] : arm;
+  });
+  // Arms that reach across go in front. The rest hang behind the body.
+  const front = [placed?.[0], placed?.[1] ?? (holding || undefined)];
+  arms.forEach((arm, i) => front[i] || drawArm(pen, look, frame, i ? 1 : -1, ...arm));
   drawTorso(pen, look, frame);
-  if (holding) drawArm(pen, look, frame, 1, ...arms[1]);
   drawExtra(pen, look, frame, false);
 
   face(() => {
     drawSkin(pen, look, skull);
     drawBeard(pen, look, skull);
-    shape(pen, null, () => through(pen, skull.edge, "move", true), 5);
+    shape(pen, null, () => through(pen, skull.edge, "move", true), 4.8);
     drawEyes(pen, look, mood);
-    drawNose(pen, look);
     drawMouth(pen, look, mood);
+    drawNose(pen, look);
     drawBrows(pen, look, mood);
-    hairInFront(pen, look, skull, flattensHair(look));
+    hairInFront(pen, look, skull, flat);
     drawGlasses(pen, look, skull);
     drawEarrings(pen, look, skull);
     drawHat(pen, look, skull);
   });
+  arms.forEach((arm, i) => front[i] && drawArm(pen, look, frame, i ? 1 : -1, ...arm));
   pen.restore();
 }
 
 /** Elbow and hand for the left and right arms. */
-function armsOf({ shoulder, shoulders, hip }: Frame, swing: number, kick: number, holding: boolean, dazed: boolean): [Spot, Spot][] {
-  return [-1, 1].map((side): [Spot, Spot] => {
-    if (kick) return [[side * (shoulders + 11), shoulder - 3 + side * kick * 5], [side * (shoulders + 15) + kick * 4, shoulder - 24 + side * kick * 7]];
-    if (holding && side > 0) return [[shoulders + 8, shoulder + 11], [HAND.x, HAND.y]];
-    const forward = swing * side;
-    const out = shoulders + 4.5 + (dazed ? 6 : 0);
-    return [[side * out, (shoulder * 0.52 + hip * 0.48)], [side * (out + 1) - side * Math.max(0, forward) * 4, hip + 5 - Math.abs(forward) * 5]];
+function armsOf({ shoulder, shoulders, waist, hip }: Frame, swing: number, kick: number, holding: boolean, dizzy: boolean): Arm[] {
+  return [-1, 1].map((side): Arm => {
+    if (kick) return [[side * (shoulders + 14), shoulder + 4 + side * kick * 5], [side * (shoulders + 24) + kick * 3, shoulder - 14 + side * kick * 8]];
+    if (holding && side > 0) return [[shoulders + 12, shoulder + 6], [HAND.x, HAND.y]];
+    const out = Math.max(shoulders, waist) + 5 + (dizzy ? 5 : 0);
+    return [[side * out, shoulder * 0.6 + hip * 0.4], [side * (out + 1.5) + swing * 3, hip - 8 - Math.abs(swing) * 3]];
   });
 }
 

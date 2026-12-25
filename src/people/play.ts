@@ -19,6 +19,8 @@ export type Play = {
   dizzy: boolean;
   /** Turning on the spot, for a twirl. */
   twirl: boolean;
+  /** A boat is about to turn up. */
+  lucky?: boolean;
   /** Where a swimmer is headed. */
   to?: Flat;
 };
@@ -35,12 +37,14 @@ const begin = (crowd: Crowd, w: Walker, kind: Play["kind"], size: number): Play 
   w.flight = undefined;
   w.flying = false;
   w.streets = undefined;
+  w.act = undefined;
+  w.errand = undefined;
   w.moving = false;
   return (w.play = { kind, size, start: crowd.time, angle: 0, spin: 0, speed: [0, 0, 0], bounces: 0, until: 0, dizzy: false, twirl: false });
 };
 
 function puff(crowd: Crowd, w: Walker, kind: Puff["kind"], count: number, speed: number, up: number, length = 0.6) {
-  const size = w.play?.size ?? 1;
+  const size = w.play?.size ?? crowd.size;
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * Math.PI * 2 + Math.random();
     const push = between(0.4, 1) * speed * size;
@@ -52,6 +56,8 @@ function puff(crowd: Crowd, w: Walker, kind: Puff["kind"], count: number, speed:
 export function poke(crowd: Crowd, w: Walker, size = crowd.size) {
   const popped = w.flying;
   const { up } = w;
+  // Tipped out of the boat.
+  if (!popped && up === 0 && crowd.groundAt(w.x, w.y) === WATER) return splash(crowd, w, begin(crowd, w, "swim", size));
   w.pokes = [...w.pokes.filter((time) => crowd.time - time < 3), crowd.time];
   const play = begin(crowd, w, "hop", size);
   if (popped) {
@@ -99,7 +105,7 @@ export function moveAlong(crowd: Crowd, w: Walker, play: Play, seconds: number) 
     w.up = Math.sin(t * Math.PI) * 24 * play.size;
     if (t < 1) return;
     w.up = 0;
-    crowd.recover(w);
+    crowd.recover(w, 0.3);
   } else if (play.kind === "air") {
     // In small steps, so nobody slips through a wall.
     const steps = Math.ceil(seconds / 0.02);
@@ -143,12 +149,7 @@ function fall(crowd: Crowd, w: Walker, play: Play, seconds: number) {
   }
 
   if (under === WATER) {
-    puff(crowd, w, "drop", 14, 130, 300, 0.75);
-    puff(crowd, w, "ring", 2, 0, 0, 1);
-    play.kind = "swim";
-    play.start = crowd.time;
-    play.angle = 0;
-    play.to = shore(crowd, w);
+    splash(crowd, w, play);
     return;
   }
   const hit = -speed[2] / size;
@@ -170,11 +171,35 @@ function fall(crowd: Crowd, w: Walker, play: Play, seconds: number) {
   play.until = crowd.time + (tumbled ? (play.dizzy ? 2.6 : 1.1) : 0.25);
 }
 
+function splash(crowd: Crowd, w: Walker, play: Play) {
+  puff(crowd, w, "drop", 14, 130, 300, 0.75);
+  puff(crowd, w, "ring", 2, 0, 0, 1);
+  play.kind = "swim";
+  play.start = crowd.time;
+  play.angle = 0;
+  play.to = shore(crowd, w);
+  // Half the time, something to float on turns up.
+  play.lucky = Math.random() < 0.5;
+}
+
+/** Vanishes here in a puff, and pops up over there. */
+export function popUp(crowd: Crowd, w: Walker, to: Flat) {
+  const { size } = crowd;
+  puff(crowd, w, "dust", 4, 50, 40);
+  w.pop = undefined;
+  [w.x, w.y] = to;
+  w.up = 0;
+  w.fresh = false;
+  const play = begin(crowd, w, "hop", size);
+  play.until = crowd.time + 0.45;
+  puff(crowd, w, "star", 6, 90, 60);
+}
+
 function swim(crowd: Crowd, w: Walker, play: Play, seconds: number) {
   if (Math.random() < seconds * 1.6) puff(crowd, w, "ring", 1, 0, 0, 1.1);
   // The first moment is spent coming up for air.
   if (crowd.time - play.start < 0.8) return;
-  if (!play.to) return crowd.recover(w);
+  if (!play.to || (play.lucky && crowd.time - play.start > 1.6)) return crowd.recover(w);
   const [dx, dy] = [play.to[0] - w.x, play.to[1] - w.y];
   const left = Math.hypot(dx, dy);
   const step = Math.max(9, 34 * play.size) * seconds;
@@ -193,7 +218,7 @@ function swim(crowd: Crowd, w: Walker, play: Play, seconds: number) {
 }
 
 /** The closest dry spot, if there's one that isn't too far to swim. */
-function shore(crowd: Crowd, w: Walker): Flat | undefined {
+export function shore(crowd: Crowd, w: { x: number; y: number }): Flat | undefined {
   for (let far = 6; far < 700; far *= 1.12) {
     for (let i = 0; i < 24; i++) {
       const angle = (i / 24) * Math.PI * 2;

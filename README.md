@@ -41,7 +41,8 @@ Every change to the `main` branch is published automatically by
 | What the character maker offers, and in what order | `src/components/makerTabs.ts` |
 | Tapping, throwing, bouncing and swimming | `src/people/play.ts` and `src/people/Hands.ts` |
 | The made-up townspeople | `src/people/crew.ts` |
-| How people walk, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
+| What people get up to, like kayaking and picnics | `src/people/draw/acts.ts` |
+| How people walk, what they choose to do, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
 | The made-up events | `src/events/events.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
 | The script inside the Google Sheet | `sheet/town.gs` |
@@ -106,8 +107,15 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
 - **Neighbors:** made-up people fill the real town until 12 friends are in it.
 - **Home stays private.** The spot someone taps is swapped at once for a random
   one nearby, and the original is never saved.
-- **Walking** follows real streets from the map data. Trips between home and a
-  favorite place go by balloon, partly because bridges aren't walkable yet.
+- **Style:** big heads, bean bodies and noodle arms, like Miis or Club Penguin.
+  Realistic proportions looked creepy.
+- **Roaming:** people walk the real streets from the map data and go wherever they
+  like, drifting loosely toward the middle of town. Now and then someone takes a
+  balloon farther off, partly because bridges aren't walkable yet.
+- **Things to do** depend on where someone is: boats on the water, bikes on the
+  street, picnics on the grass, and guitars or headstands anywhere.
+- **Opening an event** pops the people who are going into place around its sign.
+  A shared calendar doesn't say who's going, so neighbors stand in.
 - **Events are read-only.** The real town shows the next six weeks of a shared
   Google Calendar. An event gets a sign if it has a Portland address, or names a
   place listed in `src/events/calendar.ts`. The rest are only in the What's on
@@ -119,7 +127,8 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
   them. Your own character shows through faintly, so you can find yourself.
 - **Playing:** tap someone and they hop, tap a lot and they fall over dizzy. Drag
   to pick them up, and let go while moving to throw them. In water they splash,
-  then swim to shore. Only the person doing it sees it.
+  then swim to shore or find a boat. They stay around wherever they land. Only the
+  person doing it sees it.
 - **Size:** people are drawn many times larger than life, or they'd be specks.
 - **Reduced motion:** for visitors whose device asks for less movement, people
   stand still and the camera doesn't wander.

@@ -23,14 +23,14 @@ type View = { middle: number; tall: number };
 /** The middle of the view, and how much fits in it, in the units of drawPerson.ts. */
 function viewOf(crop: Crop, look: Look): View {
   const face = faceHeight(look);
-  if (crop === "head") return { middle: face - 1, tall: 82 };
-  if (crop === "face") return { middle: face + 1, tall: 62 };
-  if (crop === "eyes") return { middle: face + eyeSpot(look).y * FACE_SCALE - 3, tall: 19 };
-  if (crop === "nose") return { middle: face + 5, tall: 19 };
-  if (crop === "mouth") return { middle: face + 14, tall: 19 };
-  if (crop === "legs") return { middle: -35, tall: 88 };
-  if (crop === "feet") return { middle: -9, tall: 36 };
-  return { middle: -84, tall: 194 };
+  if (crop === "head") return { middle: face - 6, tall: 128 };
+  if (crop === "face") return { middle: face, tall: 96 };
+  if (crop === "eyes") return { middle: face + eyeSpot(look).y * FACE_SCALE - 4, tall: 34 };
+  if (crop === "nose") return { middle: face + 7, tall: 32 };
+  if (crop === "mouth") return { middle: face + 20, tall: 32 };
+  if (crop === "legs") return { middle: -23, tall: 66 };
+  if (crop === "feet") return { middle: -8, tall: 32 };
+  return { middle: -88, tall: 206 };
 }
 
 export function PersonPicture({ look, width, height, crop = "all", lively = false }: Props) {
@@ -61,7 +61,7 @@ export function PersonPicture({ look, width, height, crop = "all", lively = fals
       pen.clearRect(0, 0, element.width, element.height);
       const breath = moving ? 1 + Math.sin(time / 480) * 0.008 : 1;
       pen.setTransform(scale, 0, 0, scale * breath, element.width / 2, element.height / 2 - view.middle * scale);
-      drawPerson(pen, look, { blink: moving && time % 3400 < 130 });
+      drawPerson(pen, look, { mood: moving && time % 3400 < 130 ? "blink" : "calm" });
       if (moving) request = requestAnimationFrame(draw);
     };
     if (moving) request = requestAnimationFrame(draw);

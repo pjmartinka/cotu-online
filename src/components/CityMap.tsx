@@ -9,7 +9,7 @@ import type { World } from "../map/createMap";
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { CITY } from "../map/sources";
 import type { MapStatus } from "../map/types";
-import type { Person } from "../people/crew";
+import { type Person, crew } from "../people/crew";
 import type { Look } from "../people/look";
 import { HOME_RADIUS, MY_ID, blurHome } from "../people/me";
 import { useTown } from "../town/useTown";
@@ -29,11 +29,14 @@ const WHOLE_CITY = { center: [-122.665, 45.53] as LngLat, zoom: 11.9 };
 const FAVORITE_RADIUS = 130;
 const EVENT_ZOOM = 16.7;
 
-/** People at an event stand around it in a loose ring. */
+// Down the screen, in the map's own directions.
+const TOWARD_US = Math.PI / 2 + (START.bearing * Math.PI) / 180;
+
+/** People at an event stand around it, leaving a gap behind the sign. */
 function placeInRing([longitude, latitude]: LngLat, i: number, count: number): Flat {
   const [x, y] = toMeters(longitude, latitude);
-  const angle = (i / count) * Math.PI * 2 + 0.6;
-  const size = 14 + count * 3;
+  const angle = TOWARD_US + ((i + 0.5) / count - 0.5) * 4.6;
+  const size = 26 + count * 4;
   return [x + Math.cos(angle) * size, y + Math.sin(angle) * size];
 }
 
@@ -54,6 +57,7 @@ export function CityMap() {
   const [outside, setOutside] = useState(false);
   const markers = useRef<EventMarkers | null>(null);
   const gathered = useRef(false);
+  const summonedFor = useRef<string>(undefined);
   const [arrived, setArrived] = useState(false);
   const { loaded, me, save, claim, invited, friends, everyone, events, waiting, trouble, retry, dismiss } = useTown();
   const [panel, setPanel] = useState(false);
@@ -143,7 +147,8 @@ export function CityMap() {
     markers.current?.update(signs.map((event) => ({ event, now: isOn(event), picked: event.id === picked?.id })));
   }, [ready, signs, picked]);
 
-  // Whoever is at something that's on now stands around there.
+  // Whoever is at something that's on now stands around there. Opening an event
+  // shows who'd be at it. A real calendar doesn't say, so a few neighbors stand in.
   useEffect(() => {
     const crowd = world.current?.crowd;
     if (!ready || !crowd) return;
@@ -151,9 +156,17 @@ export function CityMap() {
     for (const { at, there } of signs.filter((event) => isOn(event))) {
       there.forEach((id, i) => spots.set(id, placeInRing(at, i, there.length)));
     }
-    crowd.gather(spots, !gathered.current);
+    const guests = new Map<string, Flat>();
+    if (picked?.at) {
+      const { at, there } = picked;
+      const ids = there.length ? there : crew.slice(0, 6).map(({ id }) => id);
+      ids.forEach((id, i) => guests.set(id, placeInRing(at, i, ids.length)));
+    }
+    crowd.gather(new Map([...spots, ...guests]), !gathered.current);
+    if (picked?.id !== summonedFor.current) crowd.summon(guests);
+    summonedFor.current = picked?.id;
     gathered.current = true;
-  }, [ready, signs, everyone]);
+  }, [ready, signs, picked, everyone]);
 
   const showEvent = (id?: string) => {
     setPanel(true);

@@ -111,6 +111,13 @@ export function star(pen: Pen, x: number, y: number, size: number) {
   pen.closePath();
 }
 
+export function heart(pen: Pen, x: number, y: number, size: number) {
+  pen.moveTo(x, y + size);
+  pen.bezierCurveTo(x - size * 1.9, y - size * 0.2, x - size * 0.8, y - size * 1.4, x, y - size * 0.4);
+  pen.bezierCurveTo(x + size * 0.8, y - size * 1.4, x + size * 1.9, y - size * 0.2, x, y + size);
+  pen.closePath();
+}
+
 /** A rounded stick with an outline, for arms and legs. */
 export function limb(pen: Pen, color: string, width: number, ...spots: Spot[]) {
   line(pen, INK, width + 5, ...spots);

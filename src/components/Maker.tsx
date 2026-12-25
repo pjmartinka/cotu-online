@@ -138,11 +138,13 @@ function Choices({ option, look, current, onPick }: { option: Option; look: Look
   }
   const colors = option.kind === "colors" ? option.colors : undefined;
   const first = option.kind === "colors" ? option.first : undefined;
+  const early = option.kind === "pictures" ? (option.first ?? []) : [];
+  const order = [...early, ...Array.from({ length: count }, (_, i) => i).filter((i) => !early.includes(i))];
   return (
     <fieldset>
       <legend>{label}</legend>
       <div className={colors ? "maker-colors" : "maker-grid"}>
-        {Array.from({ length: count }, (_, i) => (
+        {order.map((i) => (
           <button
             key={i}
             type="button"

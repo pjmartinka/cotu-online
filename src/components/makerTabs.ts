@@ -4,7 +4,7 @@ import type { Crop } from "./PersonPicture";
 
 /** Pick a picture, pick a color, or slide between two ends. */
 export type Option = { feature: Feature; label: string; /** Only worth showing when this other choice isn't "none". */ needs?: Feature } & (
-  | { kind: "pictures"; crop?: Crop }
+  | { kind: "pictures"; crop?: Crop; /** Shown before the rest. */ first?: number[] }
   | { kind: "colors"; colors: string[]; /** What the first one means, when it isn't a color. */ first?: string }
   | { kind: "slider"; ends: [string, string] }
 );
@@ -107,7 +107,7 @@ export const TABS: Tab[] = [
     view: "face",
     options: [slider("ears", "Size", "Smaller", "Bigger"), pictures("earring", "Earrings"), colors("earringColor", "Earring color", FRAME_COLORS, "earring")],
   },
-  { name: "Hat", view: "head", options: [pictures("hat", "Hat"), colors("hatColor", "Color", COLORS, "hat")] },
+  { name: "Hat", view: "head", options: [{ kind: "pictures", feature: "hat", label: "Hat", first: [0, 20, 2] }, colors("hatColor", "Color", COLORS, "hat")] },
   { name: "Top", view: "all", options: [colors("topColor", "Color", COLORS), colors("topColor2", "Pattern, or the shirt underneath", COLORS), pictures("top", "Style", "all")] },
   {
     name: "Bottoms",

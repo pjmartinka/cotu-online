@@ -1,5 +1,6 @@
 // Turns one square of map data into a coarse picture of what's underfoot: how
-// tall the building is there, or that it's water. For people who get thrown.
+// tall the building is there, or that it's water or grass. For people who get
+// thrown, and for finding somewhere to picnic.
 import { VectorTile, type VectorTileFeature } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
 
@@ -7,17 +8,26 @@ const EXTENT = 4096;
 /** Cells along each side of a square. Each is about 3 meters wide. */
 export const GROUND_CELLS = 512;
 export const WATER = 255;
+export const GRASS = 254;
 const DEFAULT_HEIGHT = 5;
 
-/** One number for each cell: building height in meters, or WATER. */
+/** One number for each cell: building height in meters, WATER or GRASS. */
 export function buildGround(data: ArrayBuffer): Uint8Array {
   const cells = new Uint8Array(GROUND_CELLS * GROUND_CELLS);
-  const { water, building } = new VectorTile(new PbfReader(new Uint8Array(data))).layers;
+  const { water, building, landcover, park } = new VectorTile(new PbfReader(new Uint8Array(data))).layers;
+  for (const layer of [landcover, park]) {
+    for (let i = 0; layer && i < layer.length; i++) {
+      const feature = layer.feature(i);
+      const kind = String(feature.properties.class);
+      // The park layer also holds historic districts, which are neighborhoods.
+      if (layer === park ? !/historic|protected_site/.test(kind) : kind === "grass") fill(cells, feature, () => GRASS);
+    }
+  }
   for (let i = 0; water && i < water.length; i++) fill(cells, water.feature(i), () => WATER);
   for (let i = 0; building && i < building.length; i++) {
     const feature = building.feature(i);
-    const height = Math.min(WATER - 1, Math.round(Number(feature.properties.render_height) || DEFAULT_HEIGHT));
-    fill(cells, feature, (before) => (before === WATER ? height : Math.max(before, height)));
+    const height = Math.min(GRASS - 1, Math.round(Number(feature.properties.render_height) || DEFAULT_HEIGHT));
+    fill(cells, feature, (before) => (before >= GRASS ? height : Math.max(before, height)));
   }
   return cells;
 }
