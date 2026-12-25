@@ -1,7 +1,9 @@
 import type { Flat } from "../map/ground";
-import { toMeters, toWorld } from "../map/ground";
+import { fromMeters, toMeters, toWorld } from "../map/ground";
+import { GROUND_CELLS } from "./buildGround";
 import { STREET_ZOOM, type Streets } from "./buildStreets";
 import type { Person } from "./crew";
+import { type Play, type Puff, knockOver, moveAlong, poke } from "./play";
 import type { StreetsReply, StreetsRequest } from "./streets.worker";
 
 const WALK_SPEED = 5; // Meters a second. Brisk, because they're drawn far larger than life.
@@ -33,8 +35,16 @@ export type Walker = {
   leaveAt: number;
   /** A spot at an event that's on now. They stay until it's over. */
   gathering?: Flat;
-  flight?: { from: Flat; to: Flat; start: number; length: number };
+  flight?: { from: Flat; up: number; to: Flat; start: number; length: number };
+  /** Not on a street yet. They're put on one as soon as it's known. */
+  fresh: boolean;
+  /** What's happening to them, while someone is playing with them. */
+  play?: Play;
+  /** When they were last tapped, to notice when it's getting too much. */
+  pokes: number[];
 };
+
+type Square = { streets: Streets; ground: Uint8Array };
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -42,13 +52,19 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 /** Everyone in town, and where they're going. */
 export class Crowd {
   walkers: Walker[] = [];
-  private time = 0;
+  /** Splashes, dust and stars, for a moment each. */
+  puffs: Puff[] = [];
+  time = 0;
+  /** How many meters one screen pixel covered at the last tap. */
+  size = 1;
   private worker: Worker;
-  private streets = new Map<string, Streets | "loading" | "missing">();
+  private squares = new Map<string, Square | "loading" | "missing">();
 
   constructor(private readonly tileAddress: () => string | undefined) {
     this.worker = new Worker(new URL("./streets.worker.ts", import.meta.url), { type: "module" });
-    this.worker.onmessage = ({ data }: MessageEvent<StreetsReply>) => this.streets.set(data.key, data.streets?.corners.length ? data.streets : "missing");
+    this.worker.onmessage = ({ data: { key, streets, ground } }: MessageEvent<StreetsReply>) => {
+      this.squares.set(key, streets && ground ? { streets, ground } : "missing");
+    };
   }
 
   stop() {
@@ -81,6 +97,8 @@ export class Crowd {
         along: 0,
         restUntil: 0,
         leaveAt: this.time + between(60, 200),
+        fresh: true,
+        pokes: [],
       };
     });
   }
@@ -106,12 +124,53 @@ export class Crowd {
   /** Moves everyone on. Only those `awake` walk, since that takes street data. */
   update(seconds: number, awake: (walker: Walker) => boolean) {
     this.time += seconds;
+    this.puffs = this.puffs.filter((puff) => this.time < puff.start + puff.length);
     for (const walker of this.walkers) {
-      if (walker.flight) this.fly(walker, walker.flight);
+      if (walker.play) moveAlong(this, walker, walker.play, seconds);
+      else if (walker.flight) this.fly(walker, walker.flight);
       else if (walker.gathering) this.attend(walker, walker.gathering);
       else if (awake(walker)) this.walk(walker, seconds);
       else walker.moving = false;
     }
+  }
+
+  /** Is anyone being played with right now? */
+  get playing() {
+    return this.puffs.length > 0 || this.walkers.some((w) => w.play);
+  }
+
+  /** A tap. It pops the balloon of anyone who's up in the air. */
+  poke(w: Walker) {
+    if (w.play && w.play.kind !== "hop") return;
+    poke(this, w);
+  }
+
+  /** Whoever someone lands on goes flying too. */
+  bump(from: Walker, push: Flat, size: number) {
+    for (const other of this.walkers) {
+      if (other === from || other.play || other.flight || Math.hypot(other.x - from.x, other.y - from.y) > 22 * size) continue;
+      knockOver(this, other, push, size);
+    }
+  }
+
+  /** Building height in meters or WATER (see buildGround.ts), if that part of town has loaded. */
+  groundAt(x: number, y: number): number | undefined {
+    const [longitude, latitude] = fromMeters([x, y]);
+    const [worldX, worldY] = toWorld(longitude, latitude).map((v) => v * 2 ** STREET_ZOOM);
+    const square = this.square(Math.floor(worldX), Math.floor(worldY));
+    if (typeof square !== "object") return undefined;
+    const cell = (v: number) => Math.floor((v - Math.floor(v)) * GROUND_CELLS);
+    return square.ground[cell(worldY) * GROUND_CELLS + cell(worldX)];
+  }
+
+  /** After being played with: back to the streets, by balloon if that's far or down off a roof. */
+  recover(w: Walker) {
+    w.play = undefined;
+    const onRoof = w.up > 0;
+    const [x, y] = toMeters(...w.person[w.anchor]);
+    if (w.gathering) return;
+    if (onRoof || Math.hypot(x - w.x, y - w.y) > ROAM * 1.6) this.launch(w, this.spotNear(w) ?? [x, y]);
+    else w.streets = undefined;
   }
 
   private attend(w: Walker, [x, y]: Flat) {
@@ -197,24 +256,25 @@ export class Crowd {
   private takeOff(w: Walker) {
     w.anchor = w.anchor === "home" ? "favorite" : "home";
     w.leaveAt = this.time + between(90, 220);
-    const to = toMeters(...w.person[w.anchor]);
+    const to = this.spotNear(w) ?? toMeters(...w.person[w.anchor]);
     if (Math.hypot(to[0] - w.x, to[1] - w.y) >= 150) this.launch(w, to);
   }
 
-  private launch(w: Walker, to: Flat, longest = 45) {
+  launch(w: Walker, to: Flat, longest = 45) {
     const distance = Math.hypot(to[0] - w.x, to[1] - w.y);
-    w.flight = { from: [w.x, w.y], to, start: this.time, length: Math.min(longest, Math.max(5, distance / 60)) };
+    w.flight = { from: [w.x, w.y], up: w.up, to, start: this.time, length: Math.min(longest, Math.max(5, distance / 60)) };
     w.streets = undefined;
     w.flying = true;
     w.moving = false;
   }
 
-  private fly(w: Walker, { from, to: [x, y], start, length }: NonNullable<Walker["flight"]>) {
+  private fly(w: Walker, { from, up, to: [x, y], start, length }: NonNullable<Walker["flight"]>) {
     const t = Math.min(1, (this.time - start) / length);
     const along = smooth(t);
     w.x = from[0] + (x - from[0]) * along;
     w.y = from[1] + (y - from[1]) * along;
-    w.up = FLY_HEIGHT * smooth(Math.min(1, t * 6, (1 - t) * 6));
+    // They may have started on a roof.
+    w.up = Math.max(up * (1 - Math.min(1, t * 6)), FLY_HEIGHT * smooth(Math.min(1, t * 6, (1 - t) * 6)));
     w.dx = Math.sign(x - from[0]);
     w.dy = Math.sign(y - from[1]);
     if (t < 1) return;
@@ -224,31 +284,50 @@ export class Crowd {
     w.leaveAt = this.time + between(90, 220);
   }
 
-  private findStreets(w: Walker) {
-    const [longitude, latitude] = w.person[w.anchor];
-    const [worldX, worldY] = toWorld(longitude, latitude);
-    const x = Math.floor(worldX * 2 ** STREET_ZOOM);
-    const y = Math.floor(worldY * 2 ** STREET_ZOOM);
+  /** What's known about one square of the map. Asks for it if that's nothing yet. */
+  private square(x: number, y: number) {
     const key = `${x}/${y}`;
-    const known = this.streets.get(key);
-    if (known === "loading" || known === "missing") return;
-    if (!known) {
-      const template = this.tileAddress();
-      if (!template) return;
-      this.streets.set(key, "loading");
-      const url = template.replace("{z}", `${STREET_ZOOM}`).replace("{x}", `${x}`).replace("{y}", `${y}`);
-      this.worker.postMessage({ key, url, x, y } satisfies StreetsRequest);
-      return;
-    }
-    let nearest = 0;
-    let best = Infinity;
-    known.corners.forEach(([cx, cy], i) => {
-      const distance = Math.hypot(cx - w.x, cy - w.y);
-      if (distance < best) [nearest, best] = [i, distance];
-    });
-    w.streets = known;
-    w.from = w.to = nearest;
-    w.along = 0;
-    this.turnCorner(w, known);
+    const known = this.squares.get(key);
+    if (known) return known;
+    const template = this.tileAddress();
+    if (!template) return "loading";
+    this.squares.set(key, "loading");
+    const url = template.replace("{z}", `${STREET_ZOOM}`).replace("{x}", `${x}`).replace("{y}", `${y}`);
+    this.worker.postMessage({ key, url, x, y } satisfies StreetsRequest);
+    return "loading";
   }
+
+  /** The streets around their home or favorite place. */
+  private streetsFor(w: Walker): Streets | undefined {
+    const [worldX, worldY] = toWorld(...w.person[w.anchor]);
+    const square = this.square(Math.floor(worldX * 2 ** STREET_ZOOM), Math.floor(worldY * 2 ** STREET_ZOOM));
+    return typeof square === "object" && square.streets.corners.length ? square.streets : undefined;
+  }
+
+  /** Somewhere to land that's on a street, not on someone's roof. */
+  private spotNear(w: Walker): Flat | undefined {
+    const streets = this.streetsFor(w);
+    return streets?.corners[nearest(streets, toMeters(...w.person[w.anchor]))];
+  }
+
+  private findStreets(w: Walker) {
+    const streets = this.streetsFor(w);
+    if (!streets) return;
+    w.streets = streets;
+    w.from = w.to = nearest(streets, [w.x, w.y]);
+    w.along = 0;
+    if (w.fresh) [w.x, w.y] = streets.corners[w.from];
+    w.fresh = false;
+    this.turnCorner(w, streets);
+  }
+}
+
+function nearest({ corners }: Streets, [x, y]: Flat): number {
+  let found = 0;
+  let best = Infinity;
+  corners.forEach(([cx, cy], i) => {
+    const distance = Math.hypot(cx - x, cy - y);
+    if (distance < best) [found, best] = [i, distance];
+  });
+  return found;
 }

@@ -2,7 +2,7 @@ export const peopleVertex = /* glsl */ `#version 300 es
 precision highp float;
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec2 a_picture;
-layout(location = 2) in vec2 a_show; // how solid, and whether buildings can cover it
+layout(location = 2) in vec2 a_show; // how solid, and how much a building in front hides it
 out vec2 v_picture;
 out vec2 v_show;
 void main() {
@@ -21,8 +21,7 @@ uniform highp sampler2D u_depth; // how far away the drawn city is
 out vec4 out_color;
 void main() {
   float city = texelFetch(u_depth, ivec2(gl_FragCoord.xy), 0).r;
-  // Behind something, people stay faintly visible so nobody gets lost.
-  float covered = v_show.y * step(city, gl_FragCoord.z);
-  out_color = texture(u_pictures, v_picture) * v_show.x * mix(1.0, 0.35, covered);
+  float seen = city <= gl_FragCoord.z ? 1.0 - v_show.y : 1.0;
+  out_color = texture(u_pictures, v_picture) * v_show.x * seen;
 }
 `;

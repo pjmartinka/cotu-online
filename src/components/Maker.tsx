@@ -1,35 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CHOICES, CLOTHES_COLORS, type Feature, HAIR_COLORS, type Look, SKINS, randomLook } from "../people/look";
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { type Look, countOf, randomLook } from "../people/look";
 import { NAME_LENGTH } from "../people/me";
-import { PersonPicture } from "./PersonPicture";
+import { type Crop, PersonPicture } from "./PersonPicture";
+import { type Option, TABS } from "./makerTabs";
 import "./Maker.css";
-
-type Option = { feature: Feature; label: string; colors?: string[]; crop?: "all" | "head"; slider?: [string, string] };
-
-const TABS: { name: string; options: Option[] }[] = [
-  { name: "Face", options: [{ feature: "skin", label: "Skin", colors: SKINS }, { feature: "face", label: "Shape" }, { feature: "nose", label: "Nose" }] },
-  { name: "Hair", options: [{ feature: "hairColor", label: "Color", colors: HAIR_COLORS }, { feature: "hair", label: "Style" }, { feature: "beard", label: "Beard" }] },
-  { name: "Eyes", options: [{ feature: "eyes", label: "Eyes" }, { feature: "brows", label: "Eyebrows" }, { feature: "glasses", label: "Glasses" }] },
-  { name: "Mouth", options: [{ feature: "mouth", label: "Mouth" }] },
-  {
-    name: "Body",
-    options: [
-      { feature: "height", label: "Height", slider: ["Short", "Tall"] },
-      { feature: "width", label: "Width", slider: ["Narrow", "Wide"] },
-    ],
-  },
-  {
-    name: "Clothes",
-    options: [
-      { feature: "topColor", label: "Top color", colors: CLOTHES_COLORS },
-      { feature: "top", label: "Top", crop: "all" },
-      { feature: "pantsColor", label: "Pants color", colors: CLOTHES_COLORS },
-    ],
-  },
-  { name: "Hat", options: [{ feature: "balloonColor", label: "Hat and balloon color", colors: CLOTHES_COLORS }, { feature: "hat", label: "Hat" }] },
-];
 
 type Props = {
   start?: { name: string; look: Look };
@@ -48,7 +24,24 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe }: Prop
   const [look, setLook] = useState<Look>(() => start?.look ?? randomLook());
   const [name, setName] = useState(start?.name ?? "");
   const [tab, setTab] = useState(0);
+  // Everyone they had before each "Surprise me", so a good one isn't lost.
+  const [earlier, setEarlier] = useState<Look[]>([]);
   const [needsName, setNeedsName] = useState(false);
+
+  const panel = useRef<HTMLDivElement>(null);
+  // The small pictures can lag a moment behind a moving slider.
+  const slowLook = useDeferredValue(look);
+  const { view, options } = TABS[tab];
+
+  useEffect(() => {
+    panel.current?.scrollTo(0, 0);
+    document.getElementById(`tab-${tab}`)?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [tab]);
+
+  const surprise = () => {
+    setEarlier([...earlier, look]);
+    setLook(randomLook());
+  };
 
   const finish = (next: (name: string, look: Look) => void) => {
     const tidy = name.trim();
@@ -68,7 +61,7 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe }: Prop
       }}
     >
       <div className="maker-stage">
-        <PersonPicture look={look} width={210} height={250} lively />
+        <PersonPicture look={look} width={277} height={280} crop={view} lively />
         <label className="maker-name">
           <span>Name</span>
           <input
@@ -85,7 +78,19 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe }: Prop
           />
         </label>
         {needsName && <p id="maker-problem" className="maker-problem" role="alert">Give your character a name first.</p>}
-        <button type="button" onClick={() => setLook(randomLook())}>Surprise me</button>
+        <div className="maker-luck">
+          <button type="button" onClick={surprise}>Surprise me</button>
+          <button
+            type="button"
+            disabled={!earlier.length}
+            onClick={() => {
+              setLook(earlier[earlier.length - 1]);
+              setEarlier(earlier.slice(0, -1));
+            }}
+          >
+            Go back
+          </button>
+        </div>
         {onNotMe && <button type="button" className="maker-not-me" onClick={onNotMe}>This isn’t me</button>}
       </div>
 
@@ -97,10 +102,12 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe }: Prop
             </button>
           ))}
         </div>
-        <div className="maker-panel" id="maker-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-          {TABS[tab].options.map((option) => (
-            <Choices key={option.feature} option={option} look={look} onPick={(value) => setLook({ ...look, [option.feature]: value })} />
-          ))}
+        <div className="maker-panel" id="maker-panel" role="tabpanel" ref={panel} aria-labelledby={`tab-${tab}`}>
+          {options.map((option) =>
+            option.needs && !look[option.needs] ? null : (
+              <Choices key={option.feature} option={option} look={slowLook} current={look[option.feature]} onPick={(value) => setLook({ ...look, [option.feature]: value })} />
+            ),
+          )}
         </div>
         <div className="maker-end">
           <button type="button" onClick={onCancel}>{start ? "Cancel" : "Back"}</button>
@@ -112,45 +119,57 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe }: Prop
   );
 }
 
-function Choices({ option, look, onPick }: { option: Option; look: Look; onPick: (value: number) => void }) {
-  const { feature, label, colors, crop = "head", slider } = option;
-  const current = look[feature];
-  // Bare-headed versions, so a hat never hides the thing being chosen.
-  const looks = useMemo(
-    () => Array.from({ length: CHOICES[feature] }, (_, i) => ({ ...look, hat: feature === "hat" ? look.hat : 0, [feature]: i })),
-    [feature, look],
-  );
+const THUMBNAILS: Record<Crop, [number, number]> = { all: [70, 104], head: [70, 76], face: [70, 66], eyes: [74, 48], nose: [74, 48], mouth: [74, 48], legs: [70, 76], feet: [70, 44] };
 
-  if (slider) {
+function Choices({ option, look, current, onPick }: { option: Option; look: Look; current: number; onPick: (value: number) => void }) {
+  const { feature, label } = option;
+  const count = countOf(feature);
+  if (option.kind === "slider") {
     return (
       <label className="maker-slider">
         <span>{label}</span>
         <span className="maker-range">
-          {slider[0]}
-          <input type="range" min={0} max={CHOICES[feature] - 1} value={current} onChange={(event) => onPick(Number(event.target.value))} />
-          {slider[1]}
+          <span>{option.ends[0]}</span>
+          <input type="range" min={0} max={count - 1} value={current} onChange={(event) => onPick(Number(event.target.value))} />
+          <span>{option.ends[1]}</span>
         </span>
       </label>
     );
   }
+  const colors = option.kind === "colors" ? option.colors : undefined;
+  const first = option.kind === "colors" ? option.first : undefined;
   return (
     <fieldset>
       <legend>{label}</legend>
       <div className={colors ? "maker-colors" : "maker-grid"}>
-        {looks.map((version, i) => (
+        {Array.from({ length: count }, (_, i) => (
           <button
             key={i}
             type="button"
-            className={colors ? "swatch" : "option"}
+            className={colors ? (i === 0 && first ? "swatch swatch-word" : "swatch") : "option"}
             style={colors ? { background: colors[i] } : undefined}
-            aria-label={`${label} ${i + 1}`}
+            aria-label={i === 0 && first ? first : `${label} ${i + 1}`}
             aria-pressed={i === current}
             onClick={() => onPick(i)}
           >
-            {!colors && <PersonPicture look={version} width={crop === "all" ? 62 : 68} height={crop === "all" ? 84 : 72} crop={crop} />}
+            {i === 0 && first}
+            {option.kind === "pictures" && <Thumbnail look={look} option={option} value={i} />}
           </button>
         ))}
       </div>
     </fieldset>
   );
 }
+
+const Thumbnail = memo(function Thumbnail({ look, option, value }: { look: Look; option: Option & { kind: "pictures" }; value: number }) {
+  const { feature, crop = "head" } = option;
+  const version = useMemo(() => {
+    const next = { ...look, [feature]: value };
+    // Hats and glasses come off when they'd hide the thing being chosen.
+    if (feature !== "hat" && crop !== "all") next.hat = 0;
+    if (crop === "eyes" || crop === "nose" || crop === "mouth") next.glasses = next.hair = next.beard = 0;
+    return next;
+  }, [look, feature, value, crop]);
+  const [width, height] = THUMBNAILS[crop];
+  return <PersonPicture look={version} width={width} height={height} crop={crop} />;
+});

@@ -1,5 +1,6 @@
 import { AttributionControl, type GeoJSONSource, Map as MapLibreMap, type VectorTileSource, setWorkerUrl } from "maplibre-gl";
 import { Crowd } from "../people/Crowd";
+import { Hands } from "../people/Hands";
 import { PeopleLayer } from "../people/PeopleLayer";
 import { keepAddress, spotInAddress } from "./address";
 import { FIELD_OF_VIEW, MAX_ZOOM, MIN_ZOOM, PORTLAND_BOUNDS, START } from "./camera";
@@ -16,6 +17,7 @@ export type World = {
   crowd: Crowd;
   people: PeopleLayer;
   camera: IdleCamera;
+  hands: Hands;
   /** Shows a circle on the ground, while someone picks a spot. */
   showCircle: (center?: LngLat, radius?: number) => void;
   remove: () => void;
@@ -53,6 +55,7 @@ export async function createWorld(container: HTMLElement): Promise<World> {
   const sketch = new SketchLayer(basePath);
   const people = new PeopleLayer(crowd, () => sketch.depth);
   const camera = new IdleCamera(map, () => crowd.walkers);
+  const hands = new Hands(map, crowd, people, () => camera.stop());
   keepAddress(map, () => !camera.running);
   map.once("style.load", () => {
     map.addLayer(sketch, FIRST_LABEL);
@@ -64,11 +67,13 @@ export async function createWorld(container: HTMLElement): Promise<World> {
     crowd,
     people,
     camera,
+    hands,
     showCircle(center, radius = 0) {
       map.getSource<GeoJSONSource>(PICKING)?.setData({ type: "FeatureCollection", features: center ? [circle(center, radius)] : [] });
     },
     remove() {
       camera.remove();
+      hands.remove();
       crowd.stop();
       map.remove();
     },

@@ -3,9 +3,9 @@
   inset: 0;
   margin: auto;
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr);
-  width: min(860px, calc(100vw - 32px));
-  height: min(600px, calc(100dvh - 32px));
+  grid-template: minmax(0, 1fr) / 280px minmax(0, 1fr);
+  width: min(960px, calc(100vw - 32px));
+  height: min(680px, calc(100dvh - 32px));
   overflow: hidden;
   border: 3px solid var(--ink);
   border-radius: 28px 22px 30px 20px / 22px 30px 20px 28px;
@@ -18,11 +18,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 20px;
+  gap: 12px;
+  padding: 18px;
   border-right: 3px solid var(--ink);
   /* Sky over grass, in the map's own colors. */
-  background: linear-gradient(#d3ecf2 0 46%, #cfe06b 46%);
+  background: linear-gradient(#d3ecf2 0 52%, #cfe06b 52%);
 }
 
 .maker-name {
@@ -51,6 +51,19 @@
   outline-offset: 2px;
 }
 
+.maker-stage canvas {
+  margin: 0 -18px;
+  /* Tall hair and shoulders fade out instead of ending in a straight cut. */
+  mask-image: linear-gradient(transparent, #000 5% 94%, transparent);
+}
+
+.maker-luck {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 .maker-problem {
   margin: -6px 0 0;
   padding: 2px 10px;
@@ -68,12 +81,13 @@
 .maker-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 14px 16px 0;
+  gap: 2px;
+  padding: 12px 14px 0;
 }
 
 .city .maker-tabs button {
-  padding: 0 13px;
+  flex: none;
+  padding: 0 11px;
   border-color: transparent;
   background: none;
 }
@@ -122,6 +136,10 @@
   background: #fff;
 }
 
+.maker-panel .option canvas {
+  border-radius: 10px;
+}
+
 .city .maker-panel .swatch {
   width: 44px;
   padding: 0;
@@ -133,9 +151,19 @@
   box-shadow: 0 0 0 4px var(--gold);
 }
 
+.city .maker-panel .swatch-word {
+  width: auto;
+  padding: 0 14px;
+  border-radius: 22px;
+}
+
 .maker-slider {
   display: grid;
-  margin: 10px 0 26px;
+  margin: 0 0 10px;
+}
+
+.maker-slider > span:first-child {
+  margin-bottom: -4px;
 }
 
 .maker-range {
@@ -144,7 +172,16 @@
   gap: 12px;
 }
 
+.maker-range span {
+  width: 4.6em;
+}
+
+.maker-range span:last-child {
+  text-align: right;
+}
+
 .maker-range input {
+  min-width: 0;
   flex: 1;
   height: 44px;
   accent-color: #a51f49;
@@ -175,9 +212,14 @@
   }
 
   .maker-stage canvas {
-    grid-row: 1 / span 3;
-    width: 134px !important;
-    height: 160px !important;
+    grid-row: 1 / span 4;
+    width: 178px !important;
+    height: 180px !important;
+    margin: 0 -6px 0 -14px;
+  }
+
+  .maker-luck {
+    justify-content: start;
   }
 
   .maker-tabs {

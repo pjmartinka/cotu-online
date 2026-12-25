@@ -2,22 +2,44 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap 
 import { METER, ORIGIN } from "../map/ground";
 import { type Program, compile } from "../map/sketch/compile";
 import type { Crowd, Walker } from "./Crowd";
-import { HAND, drawBalloon, drawPerson } from "./drawPerson";
+import type { Puff } from "./play";
+import { WATER } from "./buildGround";
+import { HAND, drawBalloon, drawPerson, drawPuff } from "./drawPerson";
 import { peopleFragment, peopleVertex } from "./peopleShaders";
 
 // Every person's pictures are drawn once onto one big sheet, then copied from
 // there. A cell covers this much of the drawing, in the units of drawPerson.ts.
-const CELL = { left: -60, top: -184, width: 120, height: 192 };
+const CELL = { left: -60, top: -194, width: 120, height: 202 };
 const DETAIL = 1.25; // Sheet pixels per unit, unless it gets crowded.
 const NAME = { width: 340, height: 60 };
 // iPhones can't draw on anything bigger than this.
 const LARGEST_SHEET = 4096;
 
+type Box = { x: number; y: number; width: number; height: number };
+
 const WALK_FRAMES = 6;
 const HOLD_STEPS = [undefined, 0.25, 0.75]; // Standing, and two steps.
 const HOLD = WALK_FRAMES;
 const BALLOON = HOLD + HOLD_STEPS.length;
-const FRAMES = BALLOON + 1;
+const FLAIL = BALLOON + 1; // Two pictures of kicking about in the air.
+const DAZED = FLAIL + 2;
+const FRAMES = DAZED + 1;
+
+// Small pictures shared by everyone, in a strip along the top of the sheet.
+const STRIP = 64;
+const SHADOW: Box = { x: 4, y: 4, width: 100, height: 40 };
+const STRING: Box = { x: 116, y: 12, width: 8, height: 16 };
+const PUFFS: Record<Puff["kind"], Box> = {
+  ring: { x: 140, y: 4, width: 110, height: 44 },
+  drop: { x: 260, y: 4, width: 40, height: 48 },
+  star: { x: 310, y: 4, width: 48, height: 48 },
+  dust: { x: 370, y: 4, width: 56, height: 56 },
+  burst: { x: 436, y: 4, width: 40, height: 40 },
+};
+// How wide each is on the screen, in pixels, when someone is 46 pixels tall.
+const PUFF_WIDTH: Record<Puff["kind"], number> = { ring: 46, drop: 7, star: 13, dust: 20, burst: 9 };
+const MIDDLE = 74; // Halfway up a person, which they spin around.
+const WAIST = 62;
 
 const FRAME_MILLISECONDS = 1000 / 30;
 const FLOATS = 7;
@@ -36,14 +58,12 @@ export function planSheet(people: number): Sheet {
     for (const width of [LARGEST_SHEET / 2, LARGEST_SHEET]) {
       const perRow = Math.floor(width / Math.ceil(CELL.width * detail));
       const namesPerRow = Math.floor(width / NAME.width);
-      const namesFrom = Math.ceil((1 + people * FRAMES) / perRow) * Math.ceil(CELL.height * detail);
+      const namesFrom = STRIP + Math.ceil((people * FRAMES) / perRow) * Math.ceil(CELL.height * detail);
       const height = namesFrom + Math.ceil(people / namesPerRow) * NAME.height;
       if (height <= LARGEST_SHEET) return { detail, width, height, perRow, namesPerRow, namesFrom };
     }
   }
 }
-
-type Box = { x: number; y: number; width: number; height: number };
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -115,13 +135,31 @@ export class PeopleLayer implements CustomLayerInterface {
     gl.deleteVertexArray(this.vao);
   }
 
-  /** Whoever is drawn closest to this spot on the screen, if anyone is. */
-  personAt(x: number, y: number): Walker | undefined {
+  /** Whoever is drawn at this spot on the screen, or within a few pixels of it. */
+  personAt(x: number, y: number, margin: number): Walker | undefined {
     const tall = heightAt(this.map.getZoom());
-    const near = this.spots
-      .map((spot) => ({ ...spot, distance: Math.hypot(spot.x - x, spot.y - tall / 2 - y) }))
-      .sort((a, b) => a.distance - b.distance)[0];
-    return near && near.distance < Math.max(26, tall * 0.6) ? near.walker : undefined;
+    const outside = (value: number, low: number, high: number) => Math.max(low - value, value - high, 0);
+    return this.spots
+      .map(({ walker, x: left, y: feet }) => ({
+        walker,
+        gap: Math.hypot(outside(x, left - tall * 0.2, left + tall * 0.2), outside(y, feet - tall, feet)),
+        distance: Math.hypot(left - x, feet - tall / 2 - y),
+      }))
+      .filter(({ walker, gap }) => gap < margin && (walker.isMe || !this.behindBuilding(walker, tall)))
+      .sort((a, b) => a.gap - b.gap || a.distance - b.distance)[0]?.walker;
+  }
+
+  /** Whether a building is between the camera and someone's middle. */
+  private behindBuilding({ x, y, up }: Walker, tall: number) {
+    const bearing = (this.map.getBearing() * Math.PI) / 180;
+    const pitch = (this.map.getPitch() * Math.PI) / 180;
+    const pixel = 1 / (METER * 512 * 2 ** this.map.getZoom());
+    const middle = up + (tall * pixel) / 2 / Math.sin(pitch);
+    for (let far = Math.min(60, 6 * pixel) + 3; far < 240; far += 5) {
+      const height = this.crowd.groundAt(x - Math.sin(bearing) * far, y + Math.cos(bearing) * far) ?? 0;
+      if (height !== WATER && height > middle + far / Math.tan(pitch)) return true;
+    }
+    return false;
   }
 
   render(_: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
@@ -140,7 +178,8 @@ export class PeopleLayer implements CustomLayerInterface {
     const { clientWidth: width, clientHeight: height } = this.map.getContainer();
     const matrix = args.defaultProjectionData.mainMatrix as ArrayLike<number>;
     const spots = crowd.walkers.map((walker, i) => ({ walker, i, ...this.place(matrix, walker, width, height) }));
-    if (!this.calm) {
+    if (this.calm) crowd.update(crowd.playing ? seconds : 0, () => false);
+    else {
       const inView = new Set(spots.filter((s) => s.x > -200 && s.y > -200 && s.x < width + 200 && s.y < height + 300).map((s) => s.walker));
       crowd.update(seconds, (walker) => walker === this.followed || (zoom >= 13.5 && inView.has(walker)));
     }
@@ -148,6 +187,7 @@ export class PeopleLayer implements CustomLayerInterface {
     this.data = [];
     spots.sort((a, b) => b.depth - a.depth);
     for (const spot of spots) this.addPerson(spot, zoom, now / 1000, width, height);
+    for (const puff of crowd.puffs) this.addPuff(puff, matrix, zoom, width, height);
     this.spots = spots;
 
     gl.useProgram(this.program.program);
@@ -157,6 +197,8 @@ export class PeopleLayer implements CustomLayerInterface {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.depth());
     gl.uniform1i(this.program.at("u_depth"), 1);
+    // The same range the city was drawn with, so the two can be compared.
+    gl.depthRange(0, 1);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.BLEND);
@@ -169,30 +211,49 @@ export class PeopleLayer implements CustomLayerInterface {
 
     // Keeps things moving, at half the usual pace to go easy on the battery.
     clearTimeout(this.timer);
-    if (!this.calm) this.timer = window.setTimeout(() => this.map.triggerRepaint(), FRAME_MILLISECONDS);
+    if (crowd.playing) this.map.triggerRepaint();
+    else if (!this.calm) this.timer = window.setTimeout(() => this.map.triggerRepaint(), FRAME_MILLISECONDS);
+  }
+
+  /** From meters to the screen: -1 to 1 across and up, and depth. */
+  private project(m: ArrayLike<number>, x: number, y: number, up: number) {
+    const wx = ORIGIN.x + x * METER;
+    const wy = ORIGIN.y + y * METER;
+    const wz = up * METER;
+    const w = m[3] * wx + m[7] * wy + m[11] * wz + m[15];
+    return [0, 1, 2].map((i) => (m[i] * wx + m[4 + i] * wy + m[8 + i] * wz + m[12 + i]) / w);
   }
 
   private place(m: ArrayLike<number>, walker: Walker, width: number, height: number) {
     const bearing = (this.map.getBearing() * Math.PI) / 180;
-    const project = (x: number, y: number, up: number) => {
-      const wx = ORIGIN.x + x * METER;
-      const wy = ORIGIN.y + y * METER;
-      const wz = up * METER;
-      const w = m[3] * wx + m[7] * wy + m[11] * wz + m[15];
-      return [0, 1, 2].map((i) => (m[i] * wx + m[4 + i] * wy + m[8 + i] * wz + m[12 + i]) / w);
-    };
-    const [x, y] = project(walker.x, walker.y, walker.up);
-    const ground = project(walker.x, walker.y, 0);
-    // Judged from a little closer, so they aren't hidden by what they stand next to.
-    const closer = project(walker.x - Math.sin(bearing) * 9, walker.y + Math.cos(bearing) * 9, walker.up);
+    const [x, y] = this.project(m, walker.x, walker.y, walker.up);
+    const under = walker.play ? (this.crowd.groundAt(walker.x, walker.y) ?? 0) : 0;
+    const ground = this.project(m, walker.x, walker.y, under === WATER ? 0 : Math.min(under, walker.up));
+    // Judged from a few pixels closer, or they'd be hidden by what they're standing
+    // next to. From far away, that's most of a block.
+    const closer = Math.min(60, 6 / (METER * 512 * 2 ** this.map.getZoom()));
+    const [, , depth] = this.project(m, walker.x - Math.sin(bearing) * closer, walker.y + Math.cos(bearing) * closer, walker.up);
     return {
       x: (x * 0.5 + 0.5) * width,
       y: (0.5 - y * 0.5) * height,
       groundX: (ground[0] * 0.5 + 0.5) * width,
       groundY: (0.5 - ground[1] * 0.5) * height,
-      depth: closer[2],
+      depth,
       left: walker.dx * Math.cos(bearing) + walker.dy * Math.sin(bearing) < -0.1,
     };
+  }
+
+  private addPuff({ kind, x, y, up, start, length, drift }: Puff, m: ArrayLike<number>, zoom: number, width: number, height: number) {
+    const age = this.crowd.time - start;
+    const t = age / length;
+    if (t < 0 || t > 1) return;
+    const [px, py, depth] = this.project(m, x + drift[0] * age, y + drift[1] * age, Math.max(0, up + drift[2] * age * (kind === "drop" ? 1 - t : 1)));
+    const box = PUFFS[kind];
+    const grow = kind === "ring" ? 0.3 + t : kind === "dust" ? 0.6 + t * 0.6 : 1;
+    const wide = (PUFF_WIDTH[kind] * grow * heightAt(zoom)) / 46 / 2;
+    const tall = (wide * box.height) / box.width;
+    const [cx, cy] = [(px * 0.5 + 0.5) * width, (0.5 - py * 0.5) * height];
+    this.addBox(box, [[cx - wide, cy - tall], [cx + wide, cy - tall], [cx + wide, cy + tall], [cx - wide, cy + tall]], depth, 1 - t ** 3, kind === "ring" ? 1 : 0, false, width, height);
   }
 
   private addPerson(
@@ -204,18 +265,25 @@ export class PeopleLayer implements CustomLayerInterface {
   ) {
     const { walker, i, x, y, depth } = spot;
     if (x < -150 || y < -150 || x > width + 150 || y > height + 250) return;
+    const { play } = walker;
     const scale = heightAt(zoom) / 150;
     const mirror = spot.left ? -1 : 1;
     const phase = i * 1.7;
+    const swimming = play?.kind === "swim";
+    // In a hand, they're in front of everything. You, and whoever the camera
+    // follows, show faintly through buildings so they don't get lost.
+    const hides = play?.kind === "held" ? 0 : walker.isMe || walker === this.followed ? 0.65 : 1;
     // Balloons show from far away and in flight, and shrink away up close.
-    const balloon = walker.flying ? 1 : clamp((16.9 - zoom) / 0.6);
+    const balloon = play && play.kind !== "hop" ? 0 : walker.flying ? 1 : clamp((16.9 - zoom) / 0.6);
     const add = (box: Box, x0: number, y0: number, x1: number, y1: number, solid: number, cover: number, flip = false) => {
       this.addBox(box, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], depth, solid, cover, flip, width, height);
     };
 
-    const shadow = 34 * scale;
-    const shrink = 1 / (1 + walker.up / 40);
-    add({ x: 4, y: 4, width: 100, height: 40 }, spot.groundX - shadow * shrink, spot.groundY - shadow * 0.4 * shrink, spot.groundX + shadow * shrink, spot.groundY + shadow * 0.4 * shrink, 0.9, 1);
+    if (!swimming) {
+      const shadow = 34 * scale;
+      const shrink = 1 / (1 + walker.up / 40);
+      add(SHADOW, spot.groundX - shadow * shrink, spot.groundY - shadow * 0.4 * shrink, spot.groundX + shadow * shrink, spot.groundY + shadow * 0.4 * shrink, 0.9, hides);
+    }
 
     if (balloon > 0) {
       const size = BALLOON_SCALE * balloon * (0.75 + 0.25 * clamp((zoom - 11) / 3));
@@ -224,34 +292,53 @@ export class PeopleLayer implements CustomLayerInterface {
       const knotX = handX + Math.sin(time * 1.3 + phase) * 4;
       const knotY = handY - 20 * balloon - Math.abs(Math.sin(time * 1.9 + phase)) * 7;
       const thin = 0.7;
-      const string: Box = { x: 116, y: 12, width: 8, height: 16 };
-      this.addBox(string, [[knotX - thin, knotY], [knotX + thin, knotY], [handX + thin, handY], [handX - thin, handY]], depth, balloon, 0, false, width, height);
+      this.addBox(STRING, [[knotX - thin, knotY], [knotX + thin, knotY], [handX + thin, handY], [handX - thin, handY]], depth, balloon, 1, false, width, height);
       // The knot sits at (0, 0) in the balloon's picture.
       add(
         this.frame(i, BALLOON),
         knotX + CELL.left * size, knotY + CELL.top * size,
         knotX + (CELL.left + CELL.width) * size, knotY + (CELL.top + CELL.height) * size,
-        1, 0,
+        1, 1,
       );
     }
 
     const stride = walker.steps % 1;
     let frame = walker.moving ? Math.floor(stride * WALK_FRAMES) : 0;
     if (balloon > 0.4) frame = HOLD + (walker.moving ? 1 + Math.floor(stride * 2) : 0);
-    add(
-      this.frame(i, frame),
-      x + CELL.left * scale, y + CELL.top * scale,
-      x + (CELL.left + CELL.width) * scale, y + (CELL.top + CELL.height) * scale,
-      1, 1, spot.left,
-    );
+    const kick = Math.floor(this.crowd.time * (swimming ? 4 : 9) + phase) % 2;
+    if (play && (play.kind !== "hop" || !play.twirl)) frame = FLAIL + kick;
+    if (play?.kind === "down") frame = play.dizzy ? DAZED : 0;
 
-    const named = walker.isMe ? 1 : clamp((zoom - NAMES_FROM) * 3);
+    let picture = this.frame(i, frame);
+    let bottom = CELL.top + CELL.height;
+    let drop = 0;
+    if (swimming) {
+      // Only the part above the water shows, bobbing up from below.
+      const rise = clamp((this.crowd.time - play.start - 0.25) / 0.4);
+      const sunk = WAIST + (1 - rise) * 120 + Math.sin(time * 5 + phase) * 4;
+      drop = sunk * scale;
+      bottom = -sunk;
+      picture = { ...picture, height: (bottom - CELL.top) * this.plan.detail };
+    }
+    // Spinning turns them around their middle. Lying down puts it near the ground.
+    const angle = play ? play.angle : 0;
+    const pivot = play?.kind === "held" ? 145 : MIDDLE;
+    const lowered = play?.kind === "down" ? Math.abs(Math.sin(angle)) * (MIDDLE - 16) * scale : 0;
+    const narrow = play?.kind === "hop" && play.twirl ? Math.cos(((this.crowd.time - play.start) / (play.until - play.start)) * Math.PI * 4) : 1;
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    const corners = [[CELL.left, CELL.top], [CELL.left + CELL.width, CELL.top], [CELL.left + CELL.width, bottom], [CELL.left, bottom]].map(([cx, cy]) => {
+      const [ax, ay] = [cx * scale * narrow, (cy + pivot) * scale];
+      return [x + ax * cos - ay * sin, y + drop - pivot * scale + lowered + ax * sin + ay * cos];
+    });
+    this.addBox(picture, corners, depth, 1, hides, spot.left, width, height);
+
+    const named = walker.isMe ? 1 : Math.max(clamp((zoom - NAMES_FROM) * 3), play ? 1 : 0);
     if (named > 0) {
       const wide = this.nameWidths[i];
       const size = walker.isMe ? 0.5 : 0.42;
       const top = y + 6;
       const box = { ...this.nameBox(i), width: wide };
-      add(box, x - (wide * size) / 2, top, x + (wide * size) / 2, top + NAME.height * size, named, 0);
+      add(box, x - (wide * size) / 2, top, x + (wide * size) / 2, top + NAME.height * size, named, walker.isMe ? 0 : hides);
     }
   }
 
@@ -267,15 +354,14 @@ export class PeopleLayer implements CustomLayerInterface {
     }
   }
 
-  // The first cell holds the shadow and the balloon string.
   private frame(person: number, frame: number): Box {
     const { detail, perRow } = this.plan;
-    const cell = 1 + person * FRAMES + frame;
+    const cell = person * FRAMES + frame;
     const width = Math.ceil(CELL.width * detail);
     const height = Math.ceil(CELL.height * detail);
     return {
       x: (cell % perRow) * width,
-      y: Math.floor(cell / perRow) * height,
+      y: STRIP + Math.floor(cell / perRow) * height,
       width: CELL.width * detail,
       height: CELL.height * detail,
     };
@@ -311,6 +397,12 @@ export class PeopleLayer implements CustomLayerInterface {
     pen.restore();
     pen.fillStyle = "#2b2a35";
     pen.fillRect(110, 4, 20, 32);
+    for (const [kind, { x, y, width, height }] of Object.entries(PUFFS)) {
+      pen.save();
+      pen.translate(x + width / 2, y + height / 2);
+      drawPuff(pen, kind as Puff["kind"]);
+      pen.restore();
+    }
 
     walkers.forEach(({ person, isMe }, i) => {
       for (let frame = 0; frame < FRAMES; frame++) {
@@ -320,6 +412,8 @@ export class PeopleLayer implements CustomLayerInterface {
         pen.scale(this.plan.detail, this.plan.detail);
         pen.translate(-CELL.left, -CELL.top);
         if (frame === BALLOON) drawBalloon(pen, person.look);
+        else if (frame === DAZED) drawPerson(pen, person.look, { dazed: true });
+        else if (frame >= FLAIL) drawPerson(pen, person.look, { flail: frame - FLAIL });
         else if (frame >= HOLD) drawPerson(pen, person.look, { step: HOLD_STEPS[frame - HOLD], holding: true });
         else drawPerson(pen, person.look, { step: frame / WALK_FRAMES });
         pen.restore();

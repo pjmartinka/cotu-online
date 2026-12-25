@@ -168,16 +168,16 @@ export function CityMap() {
   const pickEvent = useRef<(id: string) => void>(showEvent);
   pickEvent.current = showEvent;
 
-  // Tapping the map: picks a spot, or someone to follow.
+  // People can be poked and thrown on the plain map only.
+  useEffect(() => {
+    if (ready && world.current) world.current.hands.allowed = stage === "play";
+  }, [ready, stage]);
+
+  // Tapping the map picks a spot.
   useEffect(() => {
     const map = world.current?.map;
     if (!ready || !map) return;
-    const tap = ({ lngLat, point }: { lngLat: { lng: number; lat: number }; point: { x: number; y: number } }) => {
-      if (stage === "play") {
-        const walker = world.current?.people.personAt(point.x, point.y);
-        if (walker) world.current?.camera.follow(walker);
-        return;
-      }
+    const tap = ({ lngLat }: { lngLat: { lng: number; lat: number } }) => {
       if (stage !== "home" && stage !== "favorite") return;
       const spot: LngLat = [lngLat.lng, lngLat.lat];
       setOutside(!inPortland(spot));
