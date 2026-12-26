@@ -255,9 +255,11 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 - **Piles:** let go of someone gently over another person's head and they stand on
   it. Piles sway more with every person, and landing off center tips them. Left
   alone, they come down after about a minute. See `src/people/piles.ts`.
-- **Search** finds places, streets and people, all on the visitor's own device, so
-  nobody else learns what they typed. The names come from the map data. To refresh
-  them, run `node scripts/update-search.mjs`. There are no zoom buttons: pinch,
+- **Search** finds places, streets, addresses and people, all on the visitor's own
+  device, so nobody else learns what they typed. The names come from the map data,
+  and are refreshed with `node scripts/update-search.mjs`. An address lands about
+  where its number falls along the block, usually within 100 meters, going by the
+  city's street list. That's refreshed with `node scripts/update-addresses.mjs`. There are no zoom buttons: pinch,
   scroll, or press + and - on a keyboard.
 - **Speech bubbles:** tap your own character, "Find me" or the chat button to give
   them something to say. It pops up for a few seconds whenever anyone gets close, one person at a
@@ -300,7 +302,8 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 available under the Open Database License, including `riverBridges.json`. Tiles by
 [OpenFreeMap](https://openfreemap.org) and
 [OpenMapTiles](https://www.openmaptiles.org/). City limits: Metro Data
-Resource Center, by way of the City of Portland's open data. Trees: City of
+Resource Center, by way of the City of Portland's open data. House numbers and
+trees: City of
 Portland open data (public domain). Weather: [Open-Meteo](https://open-meteo.com/)
 (CC BY 4.0). Live buses and trains: [TriMet](https://developer.trimet.org/). Live
 planes: [adsb.lol](https://www.adsb.lol/) (ODbL). Lettering: Macondo

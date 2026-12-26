@@ -161,6 +161,12 @@
   gap: 8px;
 }
 
+.corner-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .city .portrait {
   display: flex;
   align-items: center;

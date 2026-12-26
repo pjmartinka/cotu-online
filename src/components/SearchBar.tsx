@@ -1,9 +1,9 @@
 "use client";
 
-import { type KeyboardEvent, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { LngLat } from "../map/ground";
 import type { Person } from "../people/crew";
-import { type Found, loadPlaces, search } from "../search/search";
+import { type Found, loadPlaces, loadStreets, search } from "../search/search";
 import { PersonPicture } from "./PersonPicture";
 import "./SearchBar.css";
 
@@ -17,15 +17,21 @@ type Props = {
   onPlace: (place: { name: string; at: LngLat; zoom: number }) => void;
 };
 
-/** For going straight to a place or a person. */
+/** For going straight to a place, an address or a person. */
 export function SearchBar({ people, disabled, around, onOpen, onPerson, onPlace }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [listed, setListed] = useState<Awaited<ReturnType<typeof loadPlaces>>>();
+  const [streets, setStreets] = useState<Awaited<ReturnType<typeof loadStreets>>>();
   const [chosen, setChosen] = useState(0);
   // Moving the map on purpose doesn’t shuffle the list, so `around` isn’t in there.
-  const found = useMemo(() => search(text, people, listed ?? [], around()), [text, people, listed]);
+  const found = useMemo(() => search(text, people, listed ?? [], streets ?? [], around()), [text, people, listed, streets]);
+  // An address starts with a number.
+  const numbered = /^\s*\d/.test(text);
+  useEffect(() => {
+    if (numbered) loadStreets().then(setStreets, (error) => console.error(error));
+  }, [numbered]);
 
   const start = () => {
     setOpen(true);
@@ -69,7 +75,7 @@ export function SearchBar({ people, disabled, around, onOpen, onPerson, onPlace 
       }}
     >
       {asking && found.length > 0 && (
-        <ul id="search-found" role="listbox" aria-label="Places and people">
+        <ul id="search-found" role="listbox" aria-label="Places, addresses and people">
           {found.map((match, i) => (
             <li
               key={match.key}
@@ -89,12 +95,12 @@ export function SearchBar({ people, disabled, around, onOpen, onPerson, onPlace 
           ))}
         </ul>
       )}
-      {asking && !found.length && listed && <p role="status">Nobody and nothing by that name.</p>}
+      {asking && !found.length && listed && (streets || !numbered) && <p role="status">Nobody and nothing by that name.</p>}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500 20.500 20.500" /></svg>
       <input
         ref={input}
         role="combobox"
-        aria-label="Search for a place or person"
+        aria-label="Search for a place, address or person"
         aria-expanded={asking && found.length > 0}
         aria-controls="search-found"
         aria-activedescendant={asking && found.length ? `search-found-${chosen}` : undefined}

@@ -395,7 +395,10 @@ export function CityMap() {
             {me ? <PersonPicture look={me.look} width={56} height={58} crop="head" /> : null}
             <span>{me ? me.name : "Create your character"}</span>
           </button>
-          <button type="button" disabled={!ready} onClick={() => showEvent()}>What’s on</button>
+          <div className="corner-row">
+            {weather && <WeatherCorner weather={weather} />}
+            <button type="button" disabled={!ready} onClick={() => showEvent()}>What’s on</button>
+          </div>
         </div>
       )}
 
@@ -417,8 +420,6 @@ export function CityMap() {
       )}
 
       {stage === "play" && requesting && <RequestBox invite={invite} from={me?.name} onClose={() => setRequesting(false)} />}
-
-      {weather && stage === "play" && <WeatherCorner weather={weather} />}
 
       {me && saying && !searching && stage === "play" && !panel && !requesting && (
         <SayBox

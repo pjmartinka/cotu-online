@@ -56,7 +56,7 @@ export function WeatherCorner({ weather: { sky, now, high, low } }: { weather: W
     <p className="weather">
       <SkyPicture sky={sky} />
       <span className="weather-now">{now}°</span>
-      <span>
+      <span className="weather-words">
         {SKY_NAMES[sky]}
         <small>{high}° / {low}°</small>
       </span>
