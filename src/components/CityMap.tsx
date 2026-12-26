@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { EventMarkers, Placed } from "../events/EventMarkers";
+import type { EventMarkers } from "../events/EventMarkers";
 import type { GameSigns } from "../games/GameSigns";
-import { isOn } from "../events/events";
+import { type TownEvent, isOn } from "../events/events";
 import { FOG_ZOOM } from "../events/faraway";
+import { bySpot } from "../events/spots";
 import { START } from "../map/camera";
 import { isClear, namedPlace } from "../map/cityEdge";
 import type { World } from "../map/createMap";
@@ -74,6 +75,7 @@ export function CityMap() {
   const weather = useWeather();
   const [panel, setPanel] = useState(false);
   const [pickedId, setPickedId] = useState<string>();
+  const [spotKey, setSpotKey] = useState<string>();
   const [requesting, setRequesting] = useState(false);
   /** The box for giving my character something to say, when it's open. */
   const [saying, setSaying] = useState<"shown" | "typing">();
@@ -94,7 +96,7 @@ export function CityMap() {
       if (cancelled) return made.remove();
       world.current = made;
       setArrived(true);
-      markers.current = new EventMarkers(made.map, (id) => pickEvent.current(id));
+      markers.current = new EventMarkers(made.map, (key) => pickSpot.current(key));
       games.current = new GameSigns(made.map);
       made.camera.onFollow = (walker) => {
         made.people.followed = walker;
@@ -166,32 +168,26 @@ export function CityMap() {
 
   const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
 
-  // One sign for each spot: the picked event, or else the soonest one that
-  // someone is going to, or else whatever is on soonest.
-  const signs = useMemo(() => {
-    const spots = new Map<string, Placed>();
-    const wanted = (events ?? []).filter(({ there }) => there.length > 0);
-    for (const event of [...(picked ? [picked] : []), ...wanted, ...(events ?? [])]) {
-      const { at } = event;
-      const key = at?.map((degrees) => degrees.toFixed(4)).join();
-      if (at && key && !spots.has(key)) spots.set(key, { ...event, at });
-    }
-    return [...spots.values()];
-  }, [events, picked]);
+  const spots = useMemo(() => bySpot(events ?? []), [events]);
+  // The sign that was tapped. Only one that several events share needs a list.
+  const spot = panel ? spots.find(({ key, events }) => key === spotKey && events.length > 1) : undefined;
 
   useEffect(() => {
     if (!ready) return;
-    markers.current?.update(signs.map((event) => ({ event, now: isOn(event), picked: event.id === picked?.id })));
-  }, [ready, signs, picked]);
+    const open = picked ? spots.find(({ events }) => events.includes(picked)) : spot;
+    // An open event has its own name on the sign.
+    markers.current?.update(spots.map((each) => (picked && each === open ? { ...each, lead: picked } : each)), open?.key);
+  }, [ready, spots, spot, picked]);
 
   // Whoever is at something that's on now stands around there. Opening an event
   // shows who's going. If hardly anyone is, a neighbor or two stands in.
   useEffect(() => {
     const crowd = world.current?.crowd;
     if (!ready || !crowd) return;
-    const spots = new Map<string, Flat>();
-    for (const { at, there } of signs.filter((event) => isOn(event))) {
-      there.forEach((id, i) => spots.set(id, placeInRing(at, i, there.length)));
+    const places = new Map<string, Flat>();
+    for (const { at, events } of spots) {
+      const there = [...new Set(events.filter((event) => isOn(event)).flatMap((event) => event.there))];
+      there.forEach((id, i) => places.set(id, placeInRing(at, i, there.length)));
     }
     const guests = new Map<string, Flat>();
     if (picked?.at) {
@@ -200,25 +196,33 @@ export function CityMap() {
       const ids = [...there, ...spare.slice(0, Math.max(0, LEAST_GUESTS - there.length))];
       ids.forEach((id, i) => guests.set(id, placeInRing(at, i, ids.length)));
     }
-    crowd.gather(new Map([...spots, ...guests]), !gathered.current);
+    crowd.gather(new Map([...places, ...guests]), !gathered.current);
     const guestList = picked && [picked.id, ...guests.keys()].join();
     if (guestList !== summonedFor.current) crowd.summon(guests);
     summonedFor.current = guestList;
     gathered.current = true;
-  }, [ready, signs, picked, everyone]);
+  }, [ready, spots, picked, everyone]);
 
-  const showEvent = (id?: string) => {
-    setPanel(true);
-    setPickedId(id);
-    const event = events?.find((e) => e.id === id);
+  const lookAt = (event?: TownEvent) => {
     if (!event?.at) return;
     // Leaves room for the panel: beside it, or above it on a phone.
     const narrow = window.innerWidth <= 560;
     world.current?.camera.stop();
     world.current?.map.flyTo({ center: event.at, zoom: event.away ? FOG_ZOOM : EVENT_ZOOM, offset: narrow ? [0, -window.innerHeight * 0.2] : [-160, 0] });
   };
-  const pickEvent = useRef<(id: string) => void>(showEvent);
-  pickEvent.current = showEvent;
+  /** Opens everything that's on, everything at one spot, or one event. */
+  const showEvents = ({ spot: key, id }: { spot?: string; id?: string } = {}) => {
+    setPanel(true);
+    setSpotKey(key);
+    setPickedId(id);
+    lookAt(events?.find((event) => event.id === id) ?? spots.find((spot) => spot.key === key)?.lead);
+  };
+  const tapSign = (key: string) => {
+    const only = spots.find((spot) => spot.key === key)?.events;
+    showEvents(only?.length === 1 ? { id: only[0].id } : { spot: key });
+  };
+  const pickSpot = useRef<(key: string) => void>(tapSign);
+  pickSpot.current = tapSign;
 
   // People can be poked and thrown on the plain map only.
   useEffect(() => {
@@ -399,7 +403,7 @@ export function CityMap() {
           </button>
           <div className="corner-row">
             {weather && <WeatherCorner weather={weather} />}
-            <button type="button" disabled={!ready} onClick={() => showEvent()}>What’s on</button>
+            <button type="button" disabled={!ready} onClick={() => showEvents()}>What’s on</button>
           </div>
         </div>
       )}
@@ -407,11 +411,13 @@ export function CityMap() {
       {stage === "play" && panel && (
         <EventsPanel
           events={events}
+          spot={spot}
           picked={picked}
           real={invited}
           waiting={waiting}
           people={everyone}
-          onPick={showEvent}
+          onPick={(id) => showEvents({ spot: spot?.key, id })}
+          onBack={() => showEvents(picked && spot ? { spot: spot.key } : {})}
           onGo={me ? go : undefined}
           onNeedCharacter={() => {
             setPanel(false);

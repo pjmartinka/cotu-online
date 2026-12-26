@@ -14,6 +14,8 @@ export type TownEvent = {
   start: Date;
   end: Date;
   allDay?: boolean;
+  /** When it comes around again after this time, if it repeats. */
+  later?: Date[];
   note: string;
   /** Ids of whoever is going. The sign is gray without any. They stand around at the spot while it's on. */
   there: string[];
@@ -32,6 +34,7 @@ type Sample = Omit<TownEvent, "at" | "away" | "start" | "end"> & {
 const samples: Sample[] = [
   { id: "balloon-practice", title: "Balloon practice", place: "Waterfront", at: [-122.6727, 45.516], hours: 3, note: "Hold on tight, bend your knees, and try not to land in the river.", there: ["heather", "mannie"] },
   { id: "sketch-club", title: "Sketch club", place: "Park Blocks", at: [-122.6832, 45.5152], day: 2, hour: 18, hours: 2, note: "Draw a building you like. Wobbly lines encouraged.", there: [] },
+  { id: "pigeon-census", title: "Pigeon census", place: "Park Blocks", at: [-122.6832, 45.5152], day: 3, hour: 12, hours: 1, note: "Count them. Compare notes. Agree on nothing.", there: ["mannie", "renee"] },
   { id: "jug-karaoke", title: "Jug band karaoke", place: "Sandy Jug", at: [-122.58651, 45.54948], day: 4, hour: 20, hours: 3, note: "Bring something to blow into.", there: ["louise", "anna"] },
   { id: "kite-night", title: "Night kites", place: "Mount Tabor", at: [-122.5945, 45.5122], day: 5, hour: 19, hours: 2, note: "Glow sticks on the tails. Meet at the top.", there: ["tiuak", "tamera"] },
   { id: "moss-walk", title: "Moss appreciation walk", place: "Washington Park", at: [-122.7075, 45.5185], day: 6, hour: 10, hours: 2, note: "Slow, damp and very green.", there: ["crosbie", "hillalum"] },
@@ -51,7 +54,8 @@ export function comingUp(now = new Date()): TownEvent[] {
         start.setHours(hour, 0, 0, 0);
         if (start.getTime() + hours * 3600_000 <= now.getTime()) start.setDate(start.getDate() + 7);
       }
-      return { ...event, ...onTheMap(at), start, end: new Date(start.getTime() + hours * 3600_000) };
+      const later = day === undefined ? [] : [7, 14].map((days) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + days, hour));
+      return { ...event, ...onTheMap(at), start, end: new Date(start.getTime() + hours * 3600_000), later };
     })
     .sort((a, b) => a.start.getTime() - b.start.getTime());
 }
@@ -69,6 +73,16 @@ const dateOf = inZone({ weekday: "short", month: "short", day: "numeric" });
 const numbersOf = inZone({ year: "numeric", month: "numeric", day: "numeric" });
 const clock = (date: Date) => fullClock(date).replace(":00", "");
 const dayNumber = (date: Date) => Math.round(Date.parse(`${numbersOf(date)} UTC`) / 86_400_000);
+
+const MOST_LATER = 3;
+
+/** Such as "And again Sun, Jan 3 and Sun, Jan 10". Nothing if it only happens once. */
+export function againText({ later = [] }: TownEvent): string {
+  if (!later.length) return "";
+  const dates = later.slice(0, MOST_LATER).map(dateOf);
+  if (later.length > MOST_LATER) return `And again ${dates.join("; ")} and so on`;
+  return `And again ${[dates.slice(0, -1).join("; "), dates.at(-1)].filter(Boolean).join(" and ")}`;
+}
 
 /** Such as "Now, until 4 PM", "Today, 6 PM", "Tuesday, 6 PM" or "Thu, Jan 21, all day". */
 export function whenText(event: TownEvent, now = new Date()): string {

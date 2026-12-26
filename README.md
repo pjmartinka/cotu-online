@@ -241,6 +241,8 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   shows the next six weeks of a shared Google Calendar. An event gets a sign if it
   has an address, or names a place listed in `src/events/calendar.ts`. The rest
   are only in the What's on list.
+- **Several events at one spot** share a sign with a count, and tapping it lists
+  them. Of a repeating event, only the next one is shown, with the dates after it.
 - **Events under the clouds** get a sign in the fog, just past the edge of town in
   their direction. See `src/events/faraway.ts`.
 - **Made-up events:** they always have dates coming up, and one is always on now.
