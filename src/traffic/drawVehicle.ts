@@ -4,10 +4,10 @@
 import { START } from "../map/camera";
 import { INK, type Pen, type Spot, darker, line, mix, outline, shape } from "../people/draw/pen";
 
-export type Model = "bus" | "max" | "streetcar" | "plane" | "paddleWheeler" | "tug" | "dragonBoat" | "sailboat";
+export type Model = "bus" | "max" | "streetcar" | "plane" | "paddleWheeler" | "tug" | "dragonBoat" | "sailboat" | "tallShip" | "mast";
 
 /** How long each is, compared with a bus. Trains are measured by the car. */
-export const LENGTHS: Record<Model, number> = { bus: 1, max: 1.55, streetcar: 1.4, plane: 1.9, paddleWheeler: 2.3, tug: 1.3, dragonBoat: 1.7, sailboat: 1 };
+export const LENGTHS: Record<Model, number> = { bus: 1, max: 1.55, streetcar: 1.4, plane: 1.9, paddleWheeler: 2.3, tug: 1.3, dragonBoat: 1.7, sailboat: 1, tallShip: 3, mast: 1 };
 export const onWheels = (model: Model) => model === "bus" || model === "max" || model === "streetcar";
 /** Pictures in the loop, for the ones with moving parts. */
 export const MOVING: Partial<Record<Model, number>> = { paddleWheeler: 4, dragonBoat: 4 };
@@ -198,6 +198,26 @@ const MODELS: Record<Model, (s: Solids, color: string, frame: number) => void> =
     s.line(INK, 4, [4, 0, 9], [4, 0, 82]);
     s.flat(WHITE, [[1, 0, 79], [1, 0, 17], [-42, 0, 17]]);
     s.flat(mix("#d63a3f", WHITE, 0.15), [[7, 0, 70], [7, 0, 15], [45, 0, 12]]);
+  },
+  // Its masts are drawn one by one, so a raised bridge can pass between them.
+  tallShip(s, color) {
+    wake(s, 11);
+    s.line(INK, 4.4, [44, 0, 9], [62, 0, 16]);
+    s.line("#c98a5a", 2, [44, 0, 9], [61, 0, 16]);
+    s.block(hull(11), 0, 9, color, "#d9b98a");
+    s.side(-48, 16, 10, 4, 6.4, WHITE);
+    for (let i = -44; i < 14; i += 8) s.side(i, i + 2.6, 10, 4.3, 6, INK);
+    s.box(-50, -32, 8.6, 9, 14, color, "#d9b98a");
+    s.box(-14, -4, 4, 9, 12.5, WHITE);
+  },
+  mast(s, color) {
+    s.line(INK, 5, [0, 0, 0], [0, 0, 92]);
+    // Three sails, each a little smaller and full of wind.
+    for (const [low, high, wide] of [[14, 40, 27], [42, 64, 22], [66, 82, 16]]) {
+      s.flat("#fdf6e3", [[0, -wide * 0.86, high], [0, wide * 0.86, high], [7, wide, low], [7, -wide, low]]);
+      s.line("#8a5a3c", 3, [0, -wide * 0.95, high], [0, wide * 0.95, high]);
+    }
+    s.flat(color, [[0, 0, 94], [-15, 0, 91], [0, 0, 87]], 2);
   },
 };
 

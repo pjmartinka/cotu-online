@@ -3,15 +3,25 @@ import type { Flat } from "../../ground";
 export type Color = number[];
 export type Vec = [number, number, number];
 
-export const MESH_FLOATS = 11; // position, normal, color, own-ink flag, face
-export const BEAM_FLOATS = 12; // from, to, width, color, own-ink flag, face
+export const MESH_FLOATS = 12; // position, normal, color, own-ink flag, face, move
+export const BEAM_FLOATS = 13; // from, to, width, color, own-ink flag, face, move
+
+/** A piece of a drawbridge that moves by itself. */
+export type Move = {
+  bridge: string;
+  spot: Flat;
+  /** How it's moved, as a matrix, when the bridge is this far open: from 0 to 1. */
+  at: (open: number) => number[];
+};
 
 /** Collects the solid shapes and thin beams that make up every model. */
 export class Shapes {
   readonly vertices: number[] = [];
   readonly indices: number[] = [];
   readonly beams: number[] = [];
+  readonly moves: Move[] = [];
   private face = 1;
+  private move = 0;
 
   color: Color = [1, 1, 1];
   /** Outline in a darker shade of the model's own color, not in black ink. */
@@ -22,8 +32,15 @@ export class Shapes {
     this.face++;
   }
 
+  /** Everything `draw` adds moves together. */
+  moving(move: Move, draw: () => void) {
+    this.move = this.moves.push(move);
+    draw();
+    this.move = 0;
+  }
+
   beam(from: Vec, to: Vec, width: number) {
-    this.beams.push(...from, ...to, width, ...this.color, this.ownInk ? 1 : 0, this.face);
+    this.beams.push(...from, ...to, width, ...this.color, this.ownInk ? 1 : 0, this.face, this.move);
   }
 
   polygon(points: Vec[], ownFace = false) {
@@ -35,7 +52,7 @@ export class Shapes {
     const length = Math.hypot(n[0], n[1], n[2]) || 1;
     const first = this.vertices.length / MESH_FLOATS;
     for (const p of points) {
-      this.vertices.push(...p, n[0] / length, n[1] / length, n[2] / length, ...this.color, this.ownInk ? 1 : 0, this.face);
+      this.vertices.push(...p, n[0] / length, n[1] / length, n[2] / length, ...this.color, this.ownInk ? 1 : 0, this.face, this.move);
     }
     for (let i = 2; i < points.length; i++) this.indices.push(first, first + i - 1, first + i);
   }

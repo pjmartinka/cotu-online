@@ -64,8 +64,8 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
   map.addControl(new AttributionControl({ compact: false, customAttribution: WEATHER_CREDIT }), "bottom-right");
 
   const crowd = new Crowd(() => map.getSource<VectorTileSource>(CITY)?.tiles?.[0]);
-  const sketch = new SketchLayer(basePath);
   const traffic = new Traffic();
+  const sketch = new SketchLayer(basePath, (bridge) => traffic.bridges.openness(bridge));
   const people = new PeopleLayer(crowd, () => sketch.depth);
   const camera = new IdleCamera(map, () => crowd.walkers);
   const vehicles = new TrafficLayer(traffic, () => sketch.depth);

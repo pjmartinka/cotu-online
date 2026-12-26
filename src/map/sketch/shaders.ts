@@ -456,21 +456,25 @@ void mark(vec3 color, float ownInk, float face) {
 }
 `;
 
+// Drawbridges have parts that move. The first in the list is for everything that doesn't.
+export const MOST_MOVES = 24;
+
 export const meshVertex = /* glsl */ `#version 300 es
 precision highp float;
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_normal;
 layout(location = 2) in vec3 a_color;
-layout(location = 3) in vec2 a_mark; // own ink, face
+layout(location = 3) in vec3 a_mark; // own ink, face, move
 uniform mat4 u_matrix;
+uniform mat4 u_moves[${MOST_MOVES}];
 uniform vec2 u_screen_right;
 flat out vec3 v_color;
 flat out vec2 v_mark;
 void main() {
-  gl_Position = u_matrix * vec4(a_position, 1.0);
+  gl_Position = u_matrix * u_moves[int(a_mark.z)] * vec4(a_position, 1.0);
   float shade = smoothstep(-0.25, 0.6, dot(a_normal.xy, u_screen_right)) * (1.0 - abs(a_normal.z));
   v_color = a_color * mix(1.0, 0.8, shade);
-  v_mark = a_mark;
+  v_mark = a_mark.xy;
 }
 `;
 
@@ -480,16 +484,18 @@ layout(location = 0) in vec2 a_corner;
 layout(location = 1) in vec3 a_from;
 layout(location = 2) in vec3 a_to;
 layout(location = 3) in vec4 a_paint; // width, color
-layout(location = 4) in vec2 a_mark;
+layout(location = 4) in vec3 a_mark;
 uniform mat4 u_matrix;
+uniform mat4 u_moves[${MOST_MOVES}];
 uniform vec2 u_viewport;
 uniform float u_pixels_per_meter;
 uniform float u_ratio;
 flat out vec3 v_color;
 flat out vec2 v_mark;
 void main() {
-  vec4 from = u_matrix * vec4(a_from, 1.0);
-  vec4 to = u_matrix * vec4(a_to, 1.0);
+  mat4 matrix = u_matrix * u_moves[int(a_mark.z)];
+  vec4 from = matrix * vec4(a_from, 1.0);
+  vec4 to = matrix * vec4(a_to, 1.0);
   vec2 along = (to.xy / to.w - from.xy / from.w) * u_viewport;
   along = length(along) > 0.001 ? normalize(along) : vec2(1.0, 0.0);
   // Never thinner than a pen stroke, however far away.
@@ -498,7 +504,7 @@ void main() {
   here.xy += (vec2(-along.y, along.x) * a_corner.y + along * a_corner.x * 0.5) * wide / u_viewport * here.w;
   gl_Position = here;
   v_color = a_paint.yzw * 0.93;
-  v_mark = a_mark;
+  v_mark = a_mark.xy;
 }
 `;
 

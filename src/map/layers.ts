@@ -18,7 +18,7 @@ function classIn(...names: string[]): ExpressionSpecification {
   return ["match", ["get", "class"], names, true, false];
 }
 
-const COLUMBIA_BRIDGES = ["Interstate Bridge", "Glenn L. Jackson Memorial Bridge"];
+const FLAT_BRIDGE = "Glenn L. Jackson Memorial Bridge";
 
 // The same paint as the models, a little darker because these lines are thin.
 const bridgeColor = [
@@ -158,8 +158,8 @@ const ground: LayerSpecification[] = [
     id: "bridges",
     type: "line",
     source: BRIDGES,
-    // Up close, models replace these lines, except on the two Columbia bridges.
-    filter: ["any", ["<", ["zoom"], 13], ["in", ["get", "name"], ["literal", COLUMBIA_BRIDGES]]],
+    // Up close, models replace these lines, except on I-205.
+    filter: ["any", ["<", ["zoom"], 13], ["==", ["get", "name"], FLAT_BRIDGE]],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": bridgeColor, "line-width": width(3, 7, 34) },
   },

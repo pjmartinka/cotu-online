@@ -68,3 +68,14 @@ export class Path {
     return best;
   }
 }
+
+/** Out and back along a path, keeping to the right-hand side, with a U-turn at each end. */
+export function shuttle(path: Path, meters: number, side: number, reach: number) {
+  const { length } = path;
+  const there = meters % (length * 2);
+  const { x, y, heading } = path.ride(there > length ? length * 2 - there : there, reach);
+  const turned = (past: number) => ease((past + reach) / (reach * 2));
+  const start = there < length ? there : there - length * 2;
+  const way = heading + Math.PI * (start < reach && start > -reach ? 1 + turned(start) : turned(there - length));
+  return { x: x - Math.sin(way) * side, y: y + Math.cos(way) * side, heading: way };
+}

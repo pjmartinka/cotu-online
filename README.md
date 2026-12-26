@@ -54,6 +54,7 @@ Every change to the `main` branch is published automatically by
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
 | Soccer balls, and heading and kicking them | `src/people/Ball.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
+| Tall ships, opening bridges, and who waits for whom | `src/traffic/Drawbridges.ts` |
 | PDX, its gates and its made-up planes | `src/traffic/airport.ts` |
 | The made-up events | `src/events/events.ts` |
 | The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
@@ -154,11 +155,21 @@ Worth reading:
   and get a steep gable. To refresh the list, run `node scripts/update-roofs.mjs`.
 - **Small buildings** have finer pencil work than big ones: siding and small
   windows, in `house` in `shaders.ts`.
-- **Bridges:** the 12 over the Willamette are simple models. Spans and towers
+- **Bridges:** the 12 over the Willamette and I-5 over the Columbia are simple models. Spans and towers
   follow the real ones, but roadways sit lower, because the map's ground is flat
   and the ramps have to reach it. Ramps follow `riverBridges.json`, a copy of 13
-  crossings from the map data (December 2026). Zoomed far out, and on the
-  Columbia, bridges are plain lines.
+  crossings from the map data (December 2026). Zoomed far out, bridges are plain
+  lines, and I-205 always is.
+- **Drawbridges** open the way the
+  [real ones](https://multco.us/info/movable-bridges) do. The Broadway, Burnside
+  and Morrison tip up in two halves. The Hawthorne, the [Steel](https://en.wikipedia.org/wiki/Steel_Bridge)
+  (its lower deck slides up into the upper one), the
+  [Interstate](https://en.wikipedia.org/wiki/Interstate_Bridge) and the railroad
+  bridge lift straight up. Only the two made-up tall ships need that, one on each
+  river. They sail by the clock, so each bridge opens a couple of times an hour or
+  less, for about a minute. A ship waits while a train or bus is on the bridge or
+  close to it. Once a bridge starts to open, buses and trains stop short of it,
+  real ones too, and make up the time afterwards.
 - **Bridge colors** follow the real paint: [Hawthorne](https://en.wikipedia.org/wiki/Hawthorne_Bridge),
   [St. Johns](https://www.opb.org/news/article/oregon-bridges-green-paint-history),
   [Broadway and Burnside](https://www.oregonlive.com/portland-bridges/2015/09/broadway_bridge_distinctive_re.html),

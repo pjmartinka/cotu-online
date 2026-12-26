@@ -67,7 +67,10 @@ export class TrafficLayer implements CustomLayerInterface {
     const now = Date.now() / 1000;
     this.addSign(view, now);
     this.addLoaf(view, now);
-    if (view.zoom < FROM) return this.quads.draw(this.sheet);
+    if (view.zoom < FROM) {
+      this.traffic.bridges.close();
+      return this.quads.draw(this.sheet);
+    }
     this.traffic.update(long * LENGTHS.max * view.size, now);
     this.placed = this.traffic.vehicles
       .map((vehicle) => ({ vehicle, ...view.place(vehicle.x, vehicle.y, vehicle.up) }))
@@ -101,7 +104,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const picked = trip === this.traffic.picked;
     // How far its near end sticks out toward us, or a bridge would hide its own buses. Boats go under bridges.
     const reach = onWheels(model) ? long * LENGTHS[model] * view.size * (0.5 * Math.abs(Math.sin(turn)) + 0.1) : 0;
-    const show = { depth: view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3) * (at.up > NEAR_GROUND ? 1 : clamp(insideBy([at.x, at.y]) / 500 + 0.8)), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
+    const show = { depth: model === "mast" ? view.standingAt(at.x, at.y, 0) : view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3) * (at.up > NEAR_GROUND ? 1 : clamp(insideBy([at.x, at.y]) / 500 + 0.8)), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
     const { vehicle, tag } = CELLS;
     if (model === "plane") {
       // Its shadow, down on the ground.
@@ -109,8 +112,8 @@ export class TrafficLayer implements CustomLayerInterface {
       const wide = 60 * scale;
       quads.addBox(view, sheet.get("tag", "shadow", drawShadow), ground.x - wide, ground.y - wide * 0.4, ground.x + wide, ground.y + wide * 0.4, { ...show, hides: 0 });
     }
-    // Boats bob, and everything else rattles a little.
-    const bob = Math.sin(now * (MOVING[model] ? 2 : 9) + at.x) * (MOVING[model] ? 1.6 : 0.6) * scale;
+    // Boats bob, and everything else rattles a little. A ship is too big for either.
+    const bob = model === "mast" || model === "tallShip" ? 0 : Math.sin(now * (MOVING[model] ? 2 : 9) + at.x) * (MOVING[model] ? 1.6 : 0.6) * scale;
     const picture = sheet.get("vehicle", `${model} ${color} ${nth} ${frame}`, (pen) => drawVehicle(pen, model, color, nth * PART, frame));
     // There's a drawing for every few degrees. In between, the closest one is tipped to match.
     const lean = (way: number) => Math.atan2(Math.sin(way) * Math.cos(view.pitch), Math.cos(way));

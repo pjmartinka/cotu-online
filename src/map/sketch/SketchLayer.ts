@@ -7,8 +7,8 @@ import {
 } from "maplibre-gl";
 import { ink } from "../palette";
 import { CITY } from "../sources";
-import { METER, ORIGIN } from "../ground";
-import { BEAM_FLOATS, MESH_FLOATS, Shapes } from "./models/Shapes";
+import { METER, ORIGIN, fromMeters } from "../ground";
+import { BEAM_FLOATS, MESH_FLOATS, type Move, Shapes } from "./models/Shapes";
 import { addBridges } from "./models/bridges";
 import { addLandmarks } from "./models/landmarks";
 import { Spring } from "./Spring";
@@ -68,7 +68,11 @@ export class SketchLayer implements CustomLayerInterface {
   readonly type = "custom" as const;
   readonly renderingMode = "3d" as const;
 
-  constructor(private readonly basePath: string) {}
+  constructor(
+    private readonly basePath: string,
+    /** How far open a drawbridge is right now, from 0 to 1. */
+    private readonly openness: (bridge: string) => number,
+  ) {}
 
   private map!: MapLibreMap;
   private gl!: WebGL2RenderingContext;
@@ -84,6 +88,9 @@ export class SketchLayer implements CustomLayerInterface {
   private meshCount = 0;
   private beamCount = 0;
   private modelBuffers: WebGLBuffer[] = [];
+  private moves: Move[] = [];
+  /** How far open each moving part was drawn last. */
+  private opened: number[] = [];
   private noise!: WebGLTexture;
   private clear!: WebGLTexture;
   private corners!: WebGLBuffer;
@@ -238,7 +245,8 @@ export class SketchLayer implements CustomLayerInterface {
     // the same, only they need drawing again.
     const moved = this.lastMatrix.some((value, i) => value !== matrix[i]);
     if (moved) this.lastMatrix.set(matrix);
-    const settled = !moved && !this.rising && performance.now() - this.lastChange > 600 && this.map.areTilesLoaded();
+    const bridgesMoved = this.moveBridges(moved);
+    const settled = !moved && !bridgesMoved && !this.rising && performance.now() - this.lastChange > 600 && this.map.areTilesLoaded();
     if (settled && this.hasFinished) {
       gl.disable(gl.SCISSOR_TEST);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.finishedFramebuffer);
@@ -287,6 +295,19 @@ export class SketchLayer implements CustomLayerInterface {
       gl.bindTexture(gl.TEXTURE_2D, this.finished);
       gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, this.width, this.height);
     }
+  }
+
+  /** Whether a drawbridge that can be seen has moved since it was drawn. */
+  private moveBridges(viewMoved: boolean) {
+    const bounds = this.map.getBounds();
+    let changed = false;
+    this.moves.forEach(({ bridge, spot }, i) => {
+      const open = this.openness(bridge);
+      if (open === this.opened[i] || !(viewMoved || bounds.contains(fromMeters(spot)))) return;
+      this.opened[i] = open;
+      changed = true;
+    });
+    return changed;
   }
 
   /** Raises and folds away whatever this zoom level calls for. */
@@ -378,13 +399,18 @@ export class SketchLayer implements CustomLayerInterface {
     const ratio = this.width / this.map.getContainer().clientWidth;
     const bearing = (this.map.getBearing() * Math.PI) / 180;
 
+    const still = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const moves = new Float32Array([still, ...this.moves.map(({ at }, i) => at(this.opened[i] ?? 0))].flat());
+
     gl.useProgram(this.mesh.program);
+    gl.uniformMatrix4fv(this.mesh.at("u_moves"), false, moves);
     gl.uniformMatrix4fv(this.mesh.at("u_matrix"), false, placed);
     gl.uniform2f(this.mesh.at("u_screen_right"), Math.cos(bearing), Math.sin(bearing));
     gl.bindVertexArray(this.meshVao);
     gl.drawElements(gl.TRIANGLES, this.meshCount, gl.UNSIGNED_INT, 0);
 
     gl.useProgram(this.beam.program);
+    gl.uniformMatrix4fv(this.beam.at("u_moves"), false, moves);
     gl.uniformMatrix4fv(this.beam.at("u_matrix"), false, placed);
     gl.uniform2f(this.beam.at("u_viewport"), this.width, this.height);
     gl.uniform1f(this.beam.at("u_pixels_per_meter"), METER * 512 * 2 ** zoom * ratio);
@@ -398,6 +424,7 @@ export class SketchLayer implements CustomLayerInterface {
     const shapes = new Shapes();
     addBridges(shapes);
     addLandmarks(shapes);
+    this.moves = shapes.moves;
     const fill = (target: number, data: AllowSharedBufferSource) => {
       const buffer = gl.createBuffer()!;
       this.modelBuffers.push(buffer);
@@ -418,7 +445,7 @@ export class SketchLayer implements CustomLayerInterface {
     this.meshVao = gl.createVertexArray()!;
     gl.bindVertexArray(this.meshVao);
     fill(gl.ARRAY_BUFFER, new Float32Array(shapes.vertices));
-    describe(0, [3, 3, 3, 2], MESH_FLOATS, 0);
+    describe(0, [3, 3, 3, 3], MESH_FLOATS, 0);
     fill(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(shapes.indices));
     this.meshCount = shapes.indices.length;
 
@@ -428,7 +455,7 @@ export class SketchLayer implements CustomLayerInterface {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(0);
     fill(gl.ARRAY_BUFFER, new Float32Array(shapes.beams));
-    describe(1, [3, 3, 4, 2], BEAM_FLOATS, 1);
+    describe(1, [3, 3, 4, 3], BEAM_FLOATS, 1);
     this.beamCount = shapes.beams.length / BEAM_FLOATS;
 
     gl.bindVertexArray(null);

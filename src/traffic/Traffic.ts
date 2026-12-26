@@ -2,8 +2,9 @@
 // made-up ones that keep to a timetable where it doesn't.
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { roadHeight } from "../map/sketch/models/bridges";
-import { Path, ease, mix, turnBetween } from "./Path";
+import { Path, ease, mix, shuttle, turnBetween } from "./Path";
 import { airport } from "./airport";
+import { Drawbridges } from "./Drawbridges";
 import { LENGTHS, type Model, onWheels } from "./drawVehicle";
 import lineNames from "./lineNames.json";
 import routes from "./routes.json";
@@ -72,17 +73,6 @@ function withStops(seconds: number, speed: number) {
   return (Math.floor(seconds / each) + ease((seconds % each) / (each - STOP_FOR))) * STOP_EVERY;
 }
 
-/** Out and back along a path, keeping to the right-hand side, with a U-turn at each end. */
-function shuttle(path: Path, meters: number, side: number, reach: number) {
-  const { length } = path;
-  const there = meters % (length * 2);
-  const { x, y, heading } = path.ride(there > length ? length * 2 - there : there, reach);
-  const turned = (past: number) => ease((past + reach) / (reach * 2));
-  const start = there < length ? there : there - length * 2;
-  const way = heading + Math.PI * (start < reach && start > -reach ? 1 + turned(start) : turned(there - length));
-  return { x: x - Math.sin(way) * side, y: y + Math.cos(way) * side, heading: way };
-}
-
 const FLEET = { bus: { speed: 11, apart: 2600 }, max: { speed: 15, apart: 4200 }, streetcar: { speed: 9, apart: 2400 } };
 
 /** The made-up ones, always in the same place at the same time for everyone. */
@@ -137,6 +127,7 @@ type Seen = {
 
 export class Traffic {
   vehicles: Vehicle[] = [];
+  readonly bridges = new Drawbridges(river);
   /** The trip someone tapped. */
   picked?: string;
   private seen = new Map<string, Seen>();
@@ -214,6 +205,8 @@ export class Traffic {
       all.push(one);
       if (model === "max") all.push({ ...one, ...this.spot(seen, now, carLength), id: `${id} 1` });
     }
+    this.bridges.update(now, all, carLength);
+    all.push(...this.bridges.ships());
     for (const vehicle of all) if (onWheels(vehicle.model)) vehicle.up = roadHeight([vehicle.x, vehicle.y]);
     this.vehicles = all;
   }
