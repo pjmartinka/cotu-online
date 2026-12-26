@@ -88,6 +88,16 @@ export class Hands {
 
   private down = (event: PointerEvent) => {
     if (event.button !== 0) return;
+    // Tapping Raf makes him do a tiny happy hop.
+    if (this.allowed && event.target instanceof HTMLCanvasElement) {
+      const here = this.at(event);
+      if (this.people.catAt(here.x, here.y, event.pointerType === "mouse" ? 10 : 20)) {
+        this.onTouch();
+        this.crowd.cat.poke();
+        this.lastPicked = performance.now();
+        return;
+      }
+    }
     // Someone right next to the ball shouldn't make it impossible to kick.
     const found = this.onBall ? undefined : this.findBall(event);
     if (found) {

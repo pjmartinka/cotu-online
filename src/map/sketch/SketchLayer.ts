@@ -126,9 +126,40 @@ export class SketchLayer implements CustomLayerInterface {
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
-    const gl2 = gl as WebGL2RenderingContext;
-    this.gl = gl2;
+    this.gl = gl as WebGL2RenderingContext;
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.tiles.clear();
+    this.pieces = [];
+    this.treePieces = [];
+    this.arrived = [];
+    this.initGl();
+
+    // Fires when more of the city arrives or fades in.
+    map.off("data", this.noteChange);
+    map.on("data", this.noteChange);
+    // Returning to a backgrounded tab can discard cached offscreen textures or
+    // lose the WebGL context; recover automatically without needing a refresh.
+    map.getCanvas().removeEventListener("webglcontextrestored", this.onContextRestored);
+    map.getCanvas().addEventListener("webglcontextrestored", this.onContextRestored);
+    document.removeEventListener("visibilitychange", this.onReturn);
+    document.addEventListener("visibilitychange", this.onReturn);
+    window.removeEventListener("focus", this.onReturn);
+    window.addEventListener("focus", this.onReturn);
+
+    this.worker?.terminate();
+    this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    this.worker.onmessage = ({ data }: MessageEvent<TileReply>) => {
+      this.arrived.push(data);
+      map.triggerRepaint();
+    };
+  }
+
+  private initGl() {
+    const gl2 = this.gl;
+    this.width = 0;
+    this.height = 0;
+    this.hasFinished = false;
+    this.modelBuffers = [];
     this.building = compile(gl2, buildingVertex, buildingFragment);
     this.tree = compile(gl2, treeVertex, treeFragment);
     this.paper = compile(gl2, paperVertex, paperFragment);
@@ -138,25 +169,19 @@ export class SketchLayer implements CustomLayerInterface {
     this.city = this.makeCityShape();
     this.setUpPictures();
 
-    this.corners = this.gl.createBuffer()!;
-    this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.corners);
-    this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), this.gl.STATIC_DRAW);
-    this.emptyVao = this.gl.createVertexArray()!;
+    this.corners = gl2.createBuffer()!;
+    gl2.bindBuffer(gl2.ARRAY_BUFFER, this.corners);
+    gl2.bufferData(gl2.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl2.STATIC_DRAW);
+    this.emptyVao = gl2.createVertexArray()!;
     this.setUpModels();
-
-    // Fires when more of the city arrives or fades in.
-    map.on("data", this.noteChange);
-
-    this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
-    this.worker.onmessage = ({ data }: MessageEvent<TileReply>) => {
-      this.arrived.push(data);
-      map.triggerRepaint();
-    };
   }
 
   onRemove() {
     const { gl } = this;
     this.map.off("data", this.noteChange);
+    this.map.getCanvas().removeEventListener("webglcontextrestored", this.onContextRestored);
+    document.removeEventListener("visibilitychange", this.onReturn);
+    window.removeEventListener("focus", this.onReturn);
     this.worker.terminate();
     for (const tile of this.tiles.values()) this.forget(tile);
     this.tiles.clear();
@@ -174,11 +199,44 @@ export class SketchLayer implements CustomLayerInterface {
   }
 
   private noteChange = () => {
+    this.hasFinished = false;
     this.lastChange = performance.now();
   };
 
-  render(_: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
-    const { gl } = this;
+  private onContextRestored = () => {
+    // Old GPU objects belong to the lost context; rebuild everything fresh.
+    this.tiles.clear();
+    this.pieces = [];
+    this.treePieces = [];
+    this.arrived = [];
+    this.initGl();
+    this.lastChange = performance.now();
+    this.map.triggerRepaint();
+  };
+
+  private onReturn = () => {
+    if (document.hidden || this.gl.isContextLost()) return;
+    // Clear any tile fetches that stalled while the tab was suspended.
+    const now = performance.now();
+    for (const [key, tile] of this.tiles) {
+      if (tile.state === "loading" && now - tile.lastUsed > 15_000) this.tiles.delete(key);
+    }
+    this.hasFinished = false;
+    this.lastChange = now;
+    this.map.triggerRepaint();
+  };
+
+  render(glArg: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
+    const gl = glArg as WebGL2RenderingContext;
+    if (gl.isContextLost()) return;
+    if (gl !== this.gl || !gl.isProgram(this.building.program)) {
+      this.gl = gl;
+      this.tiles.clear();
+      this.pieces = [];
+      this.treePieces = [];
+      this.arrived = [];
+      this.initGl();
+    }
     const matrix = args.defaultProjectionData.mainMatrix as ArrayLike<number>;
     const zoom = this.map.getZoom();
     this.fitPictures(gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -526,13 +584,18 @@ export class SketchLayer implements CustomLayerInterface {
     const tile = this.tiles.get(key);
     if (!tile) return;
     if (!shapes) {
-      // Leave a gap for now, and ask again if it's still in view in a while.
+      // Leave a gap for now, and retry automatically if it's still in view.
       tile.state = "failed";
       setTimeout(() => {
-        if (this.tiles.get(key) === tile) this.tiles.delete(key);
+        if (this.tiles.get(key) === tile) {
+          this.tiles.delete(key);
+          this.noteChange();
+          this.map.triggerRepaint();
+        }
       }, 5000);
       return;
     }
+    if (this.gl.isContextLost()) return;
     const { gl } = this;
     const fill = (target: number, data: AllowSharedBufferSource) => {
       const buffer = gl.createBuffer()!;
