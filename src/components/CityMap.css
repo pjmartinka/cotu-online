@@ -231,9 +231,14 @@
   bottom: 40px;
   transform: translateX(-50%);
   width: max-content;
+  max-width: calc(100vw - 24px);
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.dock > button {
+  flex: none;
 }
 
 .city button {
@@ -349,6 +354,15 @@
   .dock {
     bottom: 56px;
     gap: 6px;
+  }
+
+  /* The search bar takes the whole row while it's in use. */
+  .dock[data-searching] {
+    width: calc(100vw - 24px);
+  }
+
+  .dock[data-searching] > button {
+    display: none;
   }
 
   .city button {

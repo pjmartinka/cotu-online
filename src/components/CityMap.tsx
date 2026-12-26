@@ -22,6 +22,7 @@ import { Maker } from "./Maker";
 import { PersonPicture } from "./PersonPicture";
 import { RequestBox } from "./RequestBox";
 import { SayBox } from "./SayBox";
+import { SearchBar } from "./SearchBar";
 import { WeatherCorner, WeatherSky, useWeather } from "./WeatherSky";
 import { WhoAreYou } from "./WhoAreYou";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -77,6 +78,7 @@ export function CityMap() {
   /** The box for giving my character something to say, when it's open. */
   const [saying, setSaying] = useState<"shown" | "typing">();
   const [typing, setTyping] = useState(false);
+  const [searching, setSearching] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -155,10 +157,10 @@ export function CityMap() {
   useEffect(() => {
     const camera = world.current?.camera;
     if (!ready || !camera) return;
-    camera.allow(stage === "welcome" || (stage === "play" && !panel && !requesting && !typing));
+    camera.allow(stage === "welcome" || (stage === "play" && !panel && !requesting && !typing && !searching));
     if (stage === "welcome") camera.begin();
     else if (stage !== "play") camera.stop();
-  }, [ready, stage, panel, requesting, typing]);
+  }, [ready, stage, panel, requesting, typing, searching]);
 
   const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
 
@@ -275,12 +277,13 @@ export function CityMap() {
     } else if (id && name && look && home && favorite) moveIn({ id, name, look, home, favorite, says: me?.says });
   };
 
-  const findMe = () => {
-    const walker = world.current?.crowd.walkers.find((w) => w.isMe);
+  const goTo = (id: string) => {
+    const walker = world.current?.crowd.walkers.find(({ person }) => person.id === id);
     if (!walker) return;
-    setSaying("shown");
+    if (walker.isMe) setSaying("shown");
     world.current?.camera.follow(walker);
   };
+  const findMe = () => goTo(MY_ID);
 
   const say = (says: string) => {
     if (!me) return;
@@ -354,13 +357,16 @@ export function CityMap() {
       )}
 
       {(stage === "play" || stage === "home" || stage === "favorite") && (
-        <div className="dock">
-          <button type="button" className="round" aria-label="Zoom out" disabled={!ready} onClick={() => world.current?.map.zoomOut()}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg>
-          </button>
-          <button type="button" className="round" aria-label="Zoom in" disabled={!ready} onClick={() => world.current?.map.zoomIn()}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12" /></svg>
-          </button>
+        <div className="dock" data-searching={searching || undefined}>
+          <SearchBar
+            // Picking a spot is about places. After that, people count too.
+            people={stage === "play" ? everyone : []}
+            disabled={!ready}
+            around={() => world.current?.map.getCenter().toArray() ?? WHOLE_CITY.center}
+            onOpen={setSearching}
+            onPerson={goTo}
+            onPlace={({ name, at, zoom }) => world.current?.visit(name, at, zoom)}
+          />
           {stage === "play" && (
             <button type="button" className="round" aria-label="Request a feature" title="Request a feature" onClick={() => setRequesting(true)}>
               <svg className="bulb" viewBox="0 0 24 24" aria-hidden="true">
@@ -412,7 +418,7 @@ export function CityMap() {
 
       {weather && stage === "play" && <WeatherCorner weather={weather} />}
 
-      {me && saying && stage === "play" && !panel && !requesting && (
+      {me && saying && !searching && stage === "play" && !panel && !requesting && (
         <SayBox
           key={me.says ?? ""}
           says={me.says}
@@ -424,9 +430,9 @@ export function CityMap() {
       )}
 
       {/* Kept here all along, to catch Chrome's offer whenever it comes. */}
-      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !requesting && trouble === "ok"} />
+      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !requesting && !searching && trouble === "ok"} />
 
-      {followed && !saying && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
+      {followed && !saying && !searching && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
 
       {trouble !== "ok" && (stage === "play" || stage === "welcome") && (
         <div className="trouble" role="status">

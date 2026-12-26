@@ -35,7 +35,7 @@ export type Place = {
 export const AREAS_UNTIL = 14.2;
 
 // Loose, the way people say them, not official borders.
-const areas: Place[] = [
+export const areas: Place[] = [
   { name: "Downtown", longitude: -122.6795, latitude: 45.517, from: 11 },
   { name: "Northwest", longitude: -122.699, latitude: 45.5315, from: 11 },
   { name: "St. Johns", longitude: -122.752, latitude: 45.59, from: 11 },
@@ -101,7 +101,7 @@ export const OUR_NAMES: Record<string, string> = {
   "Veterans Memorial Coliseum": "The Coliseum",
 };
 
-/** Particular spots, for guessing what someone tapped on. */
+/** Particular spots, for guessing what someone tapped on or is looking for. */
 export const places = [...spots, ...buildings];
 
 const toPoints = (list: Place[], kind: "area" | "spot" | "building") =>

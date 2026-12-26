@@ -33,6 +33,7 @@ Every change to the `main` branch is published automatically by
 | Landmarks with their own look | `src/map/sketch/models/landmarks.ts` |
 | House roofs, and their steepness | `src/map/sketch/roofs.ts` |
 | Which buildings get a name when tapped | `src/map/BuildingNames.ts`, and our own names in `src/map/places.ts` |
+| What the search bar finds, and in what order | `src/search/search.ts` |
 | The title | `src/components/Logo.tsx` |
 | Colors | `src/map/palette.ts` |
 | Pencil lines, floors, trees, paper and clouds | `src/map/sketch/shaders.ts` |
@@ -242,6 +243,10 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 - **Piles:** let go of someone gently over another person's head and they stand on
   it. Piles sway more with every person, and landing off center tips them. Left
   alone, they come down after about a minute. See `src/people/piles.ts`.
+- **Search** finds places, streets and people, all on the visitor's own device, so
+  nobody else learns what they typed. The names come from the map data. To refresh
+  them, run `node scripts/update-search.mjs`. There are no zoom buttons: pinch,
+  scroll, or press + and - on a keyboard.
 - **Speech bubbles:** tap your own character, "Find me" or the chat button to give
   them something to say. It pops up for a few seconds whenever anyone gets close, one person at a
   time. In the real town it's kept in the People tab, in the Says column.

@@ -1,7 +1,7 @@
 import type { Position } from "geojson";
 import { type Map as MapLibreMap, Marker, type Point } from "maplibre-gl";
 import { WATER } from "../people/buildGround";
-import { type Flat, fromMeters, toMeters } from "./ground";
+import { type Flat, type LngLat, fromMeters, toMeters } from "./ground";
 import { OUR_NAMES, places } from "./places";
 import { CITY } from "./sources";
 import "./BuildingNames.css";
@@ -39,17 +39,22 @@ export class BuildingNames {
       this.timer = window.setTimeout(() => this.show(point, tries - 1), 250);
       return;
     }
-    const [title, ...others] = this.namesIn(this.outlinesAt(point));
-    if (!title) return;
+    const names = this.namesIn(this.outlinesAt(point));
+    if (names.length) this.label([lng, lat], names);
+  }
+
+  /** The first name is the big one. */
+  label(at: LngLat, names: string[]) {
+    this.clear();
     const label = document.createElement("div");
     label.className = "building-name";
     label.setAttribute("role", "status");
-    for (const [i, text] of [title, ...others].entries()) {
+    for (const [i, text] of names.entries()) {
       const line = document.createElement(i ? "span" : "strong");
       line.textContent = text;
       label.append(line);
     }
-    this.marker = new Marker({ element: label, anchor: "bottom", offset: [0, -10] }).setLngLat([lng, lat]).addTo(this.map);
+    this.marker = new Marker({ element: label, anchor: "bottom", offset: [0, -10] }).setLngLat(at).addTo(this.map);
     this.timer = window.setTimeout(() => this.clear(), SHOWN_FOR);
   }
 
