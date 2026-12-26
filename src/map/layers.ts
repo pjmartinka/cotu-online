@@ -3,7 +3,7 @@ import type { ExpressionSpecification, LayerSpecification, StyleSpecification } 
 import cityLimits from "./cityLimits.json";
 import { bridgeColors } from "./bridgeColors";
 import { palette } from "./palette";
-import { AREAS_UNTIL } from "./places";
+import { OUR_NAMES, places } from "./places";
 import { BRIDGES, CITY, PICKING, PLACES, ROUTE, sources } from "./sources";
 
 // The inner quotes matter: map labels need them to accept some font names.
@@ -42,6 +42,11 @@ const shortName = [
   ]),
   name,
 ] as unknown as ExpressionSpecification;
+
+const WORTH_NAMING = classIn(
+  "art_gallery", "bakery", "bar", "beer", "cafe", "cinema", "clothing_store", "college", "fast_food", "grocery", "hospital", "ice_cream",
+  "library", "lodging", "museum", "music", "place_of_worship", "restaurant", "school", "shop", "stadium", "theatre", "town_hall",
+);
 
 // Flat color for the ground. The sketch layer turns it into pencil and paint.
 const ground: LayerSpecification[] = [
@@ -184,7 +189,8 @@ const labels: LayerSpecification[] = [
     source: CITY,
     "source-layer": "transportation_name",
     minzoom: 16,
-    filter: inPortland,
+    // The tram counts as a street here, and its name would run across the towers.
+    filter: ["all", ["!=", ["get", "name"], "Portland Aerial Tram"], inPortland],
     layout: {
       "symbol-placement": "line",
       "symbol-spacing": 420,
@@ -216,17 +222,53 @@ const labels: LayerSpecification[] = [
     id: "area-names",
     type: "symbol",
     source: PLACES,
-    filter: ["all", ["==", ["get", "kind"], "area"], [">=", ["zoom"], ["get", "from"]], ["<", ["zoom"], AREAS_UNTIL]],
+    filter: ["all", ["==", ["get", "kind"], "area"], [">=", ["zoom"], ["get", "from"]], ["<", ["zoom"], ["get", "until"]]],
     layout: {
       "text-field": ["get", "name"],
       "text-font": FONT,
-      "text-size": ["interpolate", ["linear"], ["zoom"], 11, 17, 14, 27],
+      "text-size": ["interpolate", ["linear"], ["zoom"], 11, 17, 14, 27, 16, 64],
       "text-max-width": 6,
       "text-line-height": 0.95,
       "text-padding": 5,
       "symbol-sort-key": ["get", "from"],
     },
     paint: { "text-color": palette.ink, ...halo, "text-halo-width": 2.4 },
+  },
+  {
+    // Closest of all: cafes, shops and theaters, as listed in the map data.
+    id: "small-names",
+    type: "symbol",
+    source: CITY,
+    "source-layer": "poi",
+    minzoom: 17.4,
+    filter: ["all", ["has", "name"], WORTH_NAMING, ["!=", ["get", "subclass"], "artwork"], ["!", ["in", ["get", "name"], ["literal", [...Object.keys(OUR_NAMES), ...places.map((place) => place.name)]]]], inPortland],
+    layout: {
+      "text-field": name,
+      "text-font": FONT,
+      "text-size": 14,
+      "text-max-width": 7,
+      "text-line-height": 1,
+      "text-padding": 8,
+      "symbol-sort-key": ["get", "rank"],
+    },
+    paint: { "text-color": palette.ink, ...halo },
+  },
+  {
+    id: "building-names",
+    type: "symbol",
+    source: PLACES,
+    filter: ["all", ["==", ["get", "kind"], "building"], [">=", ["zoom"], ["get", "from"]]],
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": FONT,
+      "text-size": 19,
+      "text-max-width": 7,
+      "text-line-height": 0.95,
+      "text-padding": 6,
+      "text-anchor": "top",
+      "text-offset": [0, 0.5],
+    },
+    paint: { "text-color": palette.ink, ...halo, "text-halo-width": 2.2 },
   },
   {
     // Up close: particular spots.

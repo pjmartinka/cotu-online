@@ -32,6 +32,7 @@ Every change to the `main` branch is published automatically by
 | Bridge models | `src/map/sketch/models/bridges.ts` |
 | Landmarks with their own look | `src/map/sketch/models/landmarks.ts` |
 | House roofs, and their steepness | `src/map/sketch/roofs.ts` |
+| Which buildings get a name when tapped | `src/map/BuildingNames.ts`, and our own names in `src/map/places.ts` |
 | The title | `src/components/Logo.tsx` |
 | Colors | `src/map/palette.ts` |
 | Pencil lines, floors, trees, paper and clouds | `src/map/sketch/shaders.ts` |
@@ -123,7 +124,7 @@ on the map, behind any buildings in the way.
   street trees are left out where they would hide a model. The duck is not real.
   Providence Park, the Moda Center, the Coliseum, the grain silos, OMSI and its
   submarine, the Washington Park rose beds, the playing fields and the tram's
-  towers are models too. Nobody has really lost a basketball on the Moda Center. Courthouse, South Waterfront and hospital
+  towers are models too. Courthouse, South Waterfront and hospital
   buildings get their walls from the `facades` list. The hill under the hospital
   is missing, since the ground is flat, so the buildings up there are taller.
 - **The tram and the swifts** move, in `src/traffic/SkyLayer.ts`. The two cars,
@@ -159,6 +160,9 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   refresh the routes, run `node scripts/update-routes.mjs`.
 - **Tapping a bus or train** shows its line and route. The names are TriMet's own,
   in `src/traffic/lineNames.json`.
+- **Building names** stay off the map until someone zooms in close or taps the
+  building. Our own names in `places.ts` come first, then up to three from the map
+  data. Only neighborhoods get big names.
 - **Boats are always made up.** The free ship feeds are closing or need a contact
   address sent along.
 - **Size:** like people, vehicles are drawn larger than life.

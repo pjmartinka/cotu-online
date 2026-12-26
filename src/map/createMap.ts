@@ -7,6 +7,7 @@ import { SkyLayer } from "../traffic/SkyLayer";
 import { TrafficLayer } from "../traffic/TrafficLayer";
 import { keepAddress, spotInAddress } from "./address";
 import { FIELD_OF_VIEW, MAX_ZOOM, MIN_ZOOM, PORTLAND_BOUNDS, START } from "./camera";
+import { BuildingNames } from "./BuildingNames";
 import { type LngLat, fromMeters, toMeters } from "./ground";
 import { IdleCamera } from "./IdleCamera";
 import { FIRST_LABEL, cityStyle } from "./layers";
@@ -62,11 +63,17 @@ export async function createWorld(container: HTMLElement): Promise<World> {
   const camera = new IdleCamera(map, () => crowd.walkers);
   const vehicles = new TrafficLayer(traffic, () => sketch.depth);
   const hands = new Hands(map, crowd, people, (x, y) => Boolean(vehicles.vehicleAt(x, y)), () => camera.stop());
-  // Tapping a bus or train shows its line. Tapping anything else puts that away.
+  const names = new BuildingNames(map, (x, y) => crowd.groundAt(x, y));
+  // Tapping a bus or train shows its line, and tapping a building shows its
+  // name. Tapping anything else puts those away.
   map.on("click", ({ point }) => {
     if (!hands.allowed) return;
-    const tapped = vehicles.vehicleAt(point.x, point.y);
+    const nearby = vehicles.vehicleAt(point.x, point.y);
+    // Not one that's out of sight behind a building.
+    const tapped = nearby && (nearby.up > 0 || !names.hides([nearby.x, nearby.y])) ? nearby : undefined;
     traffic.picked = tapped?.trip;
+    if (tapped) names.clear();
+    else names.show(point);
     const path = tapped && lineRoute(tapped);
     map.getSource<GeoJSONSource>(ROUTE)?.setData({
       type: "FeatureCollection",

@@ -66,29 +66,6 @@ function addArena(shapes: Shapes) {
   shapes.turned(lobby, [[11, 0], [11, 15]], 20);
   shapes.color = rgb("#ffffff");
   shapes.turned(lobby, [[12, 15], [12, 16.4], [0.01, 17.4]], 20);
-
-  // Somebody's three-pointer never came down.
-  const [ballT, ballSide] = [half + LONG * 0.66, -WIDE * 0.3];
-  const [x, y, low] = arena.at(ballT, ballSide, roof(Math.hypot(0.66, 0.3)) - 1);
-  const R = 7;
-  shapes.color = rgb("#e8833a");
-  shapes.turned([x, y], Array.from({ length: 11 }, (_, i): Flat => {
-    const angle = (i / 10 - 0.5) * Math.PI;
-    return [Math.max(0.01, Math.cos(angle) * R), low + R + Math.sin(angle) * R];
-  }), 20);
-  shapes.color = rgb("#4a3630");
-  shapes.newPart();
-  const seams: ((angle: number) => Vec)[] = [
-    (a) => [Math.cos(a), Math.sin(a), 0],
-    (a) => [Math.cos(a) * 0.88, Math.cos(a) * -0.47, Math.sin(a)],
-    (a) => [Math.cos(a) * 0.47, Math.cos(a) * 0.88, Math.sin(a)],
-  ];
-  for (const seam of seams) {
-    for (let i = 0; i < 24; i++) {
-      const [a, b] = [i, i + 1].map((k) => seam((k / 24) * Math.PI * 2).map((v, axis) => [x, y, low + R][axis] + v * (R + 0.1)) as Vec);
-      shapes.beam(a, b, 0.6);
-    }
-  }
 }
 
 // The fountain on the plaza. It really does shoot fire.
