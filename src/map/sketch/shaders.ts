@@ -93,8 +93,12 @@ uniform vec3 u_blush;
 layout(location = 0) out vec4 out_color; // color, and how dark the pencil is
 layout(location = 1) out vec4 out_face;  // face number, finished, 1
 
+// In whole numbers, so every graphics card gives a building the same colors.
 float random(float n) {
-  return fract(sin(v_seed * 91.7 + n * 47.3) * 4375.85);
+  uint h = uint(v_seed * 255.0 + 0.5) * 0x9e3779b1u ^ uint(n) * 0x85ebca6bu;
+  h = (h ^ (h >> 15)) * 0x2c1b3c6du;
+  h = (h ^ (h >> 12)) * 0x297a2d39u;
+  return float((h ^ (h >> 15)) & 0xffffu) / 65535.0;
 }
 
 // A pencil line wherever "value" crosses a multiple of "every". It fades out
@@ -206,6 +210,30 @@ float facade(float along, float up, inout vec3 color) {
   return ruled(up, 3.7, 0.5) * 0.35;
 }
 
+// Walls of a house: siding, and small windows with pale frames. Changes the
+// color and returns the pencil marks.
+float house(float along, float up, float style, inout vec3 color) {
+  // A church has one row of tall ones.
+  bool church = v_look > 90.5;
+  vec2 room = church ? vec2(4.2, max(v_top, 3.0)) : vec2(2.7, 2.6);
+  vec2 cell = floor(vec2(along, up) / room);
+  vec2 off = abs(vec2(along, up) - (cell + vec2(0.5, 0.56)) * room);
+  // Whole windows only, with a few left out.
+  float shown = step((cell.y + 1.0) * room.y, v_top + 0.35) * step(church ? 0.0 : 0.3, texture(u_noise, (cell + 0.5) / 256.0 + v_seed).r);
+  float soft = fwidth(up) * 0.8;
+  float narrow = style < 0.5 ? 0.42 : 0.62;
+  float pane = max(off.x - narrow, off.y - (church ? room.y * 0.3 : 0.62));
+  float frame = shown * (1.0 - smoothstep(0.2 - soft, 0.2 + soft, pane));
+  float glass = shown * (1.0 - smoothstep(-soft, soft, pane));
+  // One bar across the middle, like a sash.
+  glass *= smoothstep(0.03, 0.03 + soft, off.y);
+  float siding = style < 0.7 ? ruled(up, 0.36, 0.4) * 0.22
+                             : ruled(up, 0.6, 0.4) * pressure(vec2(along / 9.0, up / 7.0)) * 0.3;
+  color = mix(color, vec3(1.0), frame);
+  color = mix(color, vec3(0.50, 0.55, 0.64), glass * 0.85);
+  return siding * (1.0 - frame);
+}
+
 void main() {
   if (v_position.x < u_bounds.x || v_position.y < u_bounds.y ||
       v_position.x >= u_bounds.z || v_position.y >= u_bounds.w) discard;
@@ -233,7 +261,7 @@ void main() {
                  : kind < 0.74 ? vec3(0.76, 0.80, 0.65) : kind < 0.88 ? vec3(0.87, 0.63, 0.54) : vec3(0.86, 0.85, 0.83);
     float shade = smoothstep(-0.6, 0.9, dot(normalize(v_normal), u_screen_right));
     color = mix(shingle * 1.08, shingle * 0.84, shade);
-    ink = ruled(v_wall.y, 1.1, 0.5) * pressure(v_position / 60.0) * 0.3;
+    ink = ruled(v_wall.y, 0.55, 0.4) * pressure(v_position / 40.0) * 0.26;
   } else if (roof) {
     color = mix(u_white, wash, tall ? 0.0 : 0.75);
     if (random(3.0) < 0.22) {
@@ -271,13 +299,16 @@ void main() {
       // Only a hint: a few short strokes near the top.
       ink = floors * smoothstep(0.45, 0.95, up / v_top) * 0.7;
     }
-    if (v_look > 0.5) {
+    if (v_look > 89.5) {
+      ink = house(along, up + drift * 0.15, style, color);
+    } else if (v_look > 0.5) {
       color = wash;
       ink = facade(along, up, color);
       color = mix(color, color * u_shade, shade);
     }
     // Darker faces get extra diagonal hatching.
-    ink = max(ink, shade * 0.4 * ruled(along + up * 0.9, 1.9, 0.6) * pressure(vec2(along + up, along - up) / 60.0));
+    float stroke = v_look > 89.5 ? 0.95 : 1.9;
+    ink = max(ink, shade * (v_look > 89.5 ? 0.24 : 0.4) * ruled(along + up * 0.9, stroke, 0.6) * pressure(vec2(along + up, along - up) / 60.0));
   }
 
   out_color = vec4(color, ink);

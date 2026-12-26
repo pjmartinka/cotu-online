@@ -4,7 +4,7 @@ import { VectorTile, type VectorTileFeature, classifyRings } from "@mapbox/vecto
 import earcut from "earcut";
 import { PbfReader } from "pbf";
 import { type LngLat, fromMeters, toWorld } from "../ground";
-import { RoofList, addPitchedRoof } from "./roofs";
+import { CHAPEL, CHURCH, HOUSE, RoofList, addRoof, areaInside, fitRoof } from "./roofs";
 import { clearings, facades, replaced } from "./models/landmarks";
 
 export type TileAddress = { z: number; x: number; y: number };
@@ -25,12 +25,15 @@ export type TileShapes = {
 //   uint16 face       number shared by all corners of one flat face
 //   int8 nx, ny       direction the wall faces; 0, 0 for roofs
 //   uint8 seed        random number, the same for the whole building
-//   uint8 look        which landmark facade to use, 0 for none, PITCHED for a sloping roof
+//   uint8 look        which landmark facade to use, 0 for none. Houses and sloping roofs have their own
 //   uint8 r, g, b, a  the real color, if a is not 0
 export const VERTEX_BYTES = 20;
 export const EXTENT = 4096;
 
 const DEFAULT_HEIGHT_METERS = 5;
+/** Up to this tall and this large, a building is drawn like a house. */
+const SMALL_METERS = 12;
+const SMALL_SQUARE_METERS = 260;
 const CORNER_COS = Math.cos((25 * Math.PI) / 180);
 const PORTLAND_LATITUDE_COS = Math.cos((45.52 * Math.PI) / 180);
 
@@ -143,6 +146,23 @@ function inTile([longitude, latitude]: LngLat, { z, x, y }: TileAddress): Point 
   return { x: (across * 2 ** z - x) * EXTENT, y: (down * 2 ** z - y) * EXTENT };
 }
 
+function churchesIn(tile: VectorTile): Point[] {
+  const places = tile.layers.poi;
+  return Array.from({ length: places?.length ?? 0 }, (_, i) => places.feature(i))
+    .filter(({ type, properties }) => type === 1 && properties.class === "place_of_worship")
+    .map((place) => place.loadGeometry()[0][0]);
+}
+
+function isInside({ x, y }: Point, ring: Point[]) {
+  let inside = false;
+  for (let i = 1; i < ring.length; i++) {
+    const a = ring[i - 1];
+    const b = ring[i];
+    if (a.y > y !== b.y > y && x < a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x)) inside = !inside;
+  }
+  return inside;
+}
+
 function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, indices: number[], roofs?: RoofList) {
   const layer = tile.layers.building;
   if (!layer) return;
@@ -151,6 +171,7 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
     list.map((item) => ({ item, ...inTile(item.at, address), reach: item.reach / unit }));
   const special = near(facades);
   const hidden = near(replaced);
+  const churches = roofs ? churchesIn(tile) : [];
 
   for (let f = 0; f < layer.length; f++) {
     const feature = layer.feature(f);
@@ -180,14 +201,22 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
       out.look = styled?.look ?? 0;
       out.real = styled?.color ? parseInt(styled.color.slice(1), 16) : listed;
       // Only the part that reaches the roof is stretched.
-      const top = styled?.tall ? styled.tall * 10 : given;
+      let top = styled?.tall ? styled.tall * 10 : given;
       const id = hash(address.x * EXTENT + minX, address.y * EXTENT + minY);
+
+      const worship = churches.some((spot) => isInside(spot, polygon[0]));
+      const kind = styled || base > 0 ? undefined : worship ? CHURCH : roofs?.near((minX + maxX) / 2, (minY + maxY) / 2);
+      const sloping = kind === undefined ? undefined : fitRoof(polygon, kind, top, unit);
+      if (sloping) top = sloping.walls;
+      // Small buildings get finer pencil work.
+      if (!styled && (sloping || (top < SMALL_METERS * 10 && areaInside(polygon[0]) * unit * unit < SMALL_SQUARE_METERS))) out.look = kind === CHURCH ? CHAPEL : HOUSE;
 
       let part = 1;
       for (const ring of polygon) part = addWalls(ring, base, top, unit, id, part, out, indices);
-
-      const kind = styled ? undefined : roofs?.near((minX + maxX) / 2, (minY + maxY) / 2);
-      if (kind !== undefined && addPitchedRoof(polygon, kind, top, unit, id, part, out, indices)) continue;
+      if (sloping) {
+        addRoof(sloping, unit, id, part, out, indices);
+        continue;
+      }
 
       const flat: number[] = [];
       const holes: number[] = [];

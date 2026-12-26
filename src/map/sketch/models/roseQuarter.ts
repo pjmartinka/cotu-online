@@ -89,6 +89,52 @@ function addFountain(shapes: Shapes, at: Flat) {
   }
 }
 
+// Pencil strokes for the few letters needed, in a box 1 wide and 1 tall.
+const LETTERS: Record<string, Flat[][]> = {
+  A: [[[0, 0], [0.5, 1], [1, 0]], [[0.2, 0.38], [0.8, 0.38]]],
+  E: [[[1, 1], [0, 1], [0, 0], [1, 0]], [[0, 0.52], [0.8, 0.52]]],
+  F: [[[1, 1], [0, 1], [0, 0]], [[0, 0.52], [0.8, 0.52]]],
+  I: [[[0.5, 0], [0.5, 1]]],
+  L: [[[0, 1], [0, 0], [1, 0]]],
+  O: [[[0.25, 0], [0, 0.25], [0, 0.75], [0.25, 1], [0.75, 1], [1, 0.75], [1, 0.25], [0.75, 0], [0.25, 0]]],
+  R: [[[0, 0], [0, 1], [0.75, 1], [1, 0.76], [0.75, 0.5], [0, 0.5]], [[0.45, 0.5], [1, 0]]],
+  S: [[[1, 0.85], [0.75, 1], [0.25, 1], [0, 0.78], [0.2, 0.55], [0.8, 0.45], [1, 0.22], [0.75, 0], [0.25, 0], [0, 0.15]]],
+};
+
+function write(shapes: Shapes, line: Axis, words: string, middle: number, low: number, tall: number, stroke: number) {
+  const [wide, step] = [tall * 0.62, tall * 0.92];
+  const start = middle - ((words.length - 1) * step + wide) / 2;
+  shapes.newPart();
+  [...words].forEach((letter, i) => {
+    for (const path of LETTERS[letter] ?? []) {
+      const spots = path.map(([x, z]) => line.at(start + i * step + x * wide, 0.6, low + z * tall));
+      for (let k = 1; k < spots.length; k++) shapes.beam(spots[k - 1], spots[k], stroke);
+    }
+  });
+}
+
+// A yard sign for the arena, turned to face the viewer.
+function addForSale(shapes: Shapes, [x, y]: Flat) {
+  const line = new Axis([x, y], [x + 14 * 0.88, y - 14 * 0.47]);
+  const board = (from: number, to: number, low: number, high: number) => shapes.prism(outline(line, from, to, -0.3, 0.3), low, high);
+  shapes.color = rgb("#ffffff");
+  shapes.prism(outline(line, -0.6, 0.6, -0.6, 0.6), 0, 19);
+  board(0.6, 15, 16.4, 17.3);
+  board(1.6, 14.6, 6, 15.4);
+  board(3.6, 12.6, 2.4, 5.4);
+  shapes.color = rgb("#8a939b");
+  shapes.newPart();
+  for (const t of [3, 13]) shapes.beam(line.at(t, 0, 15.4), line.at(t, 0, 16.4), 0.3);
+  for (const t of [4.6, 11.6]) shapes.beam(line.at(t, 0, 5.4), line.at(t, 0, 6), 0.3);
+  shapes.ownInk = true;
+  shapes.color = rgb("#d23b36");
+  write(shapes, line, "FOR", 8.1, 11.2, 3.3, 0.75);
+  write(shapes, line, "SALE", 8.1, 6.9, 3.3, 0.75);
+  shapes.color = rgb("#4a5058");
+  write(shapes, line, "AS IS", 8.1, 3, 1.8, 0.4);
+  shapes.ownInk = false;
+}
+
 // A glass box with a concrete bowl inside, which you can see right through the walls.
 function addColiseum(shapes: Shapes) {
   const TOP = 27;
@@ -176,6 +222,7 @@ function addSilos(shapes: Shapes) {
 export function addRoseQuarter(shapes: Shapes) {
   addArena(shapes);
   addFountain(shapes, [274, -1192]);
+  addForSale(shapes, [382, -1172]);
   addColiseum(shapes);
   addSilos(shapes);
 }

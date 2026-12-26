@@ -102,9 +102,12 @@ on the map, behind any buildings in the way.
   not its roof, so `scripts/update-roofs.mjs` guesses: steep gables and some hips
   before 1940, low hips and gables mid-century, steep or flat for new ones. Shops
   and big apartments stay flat. `src/map/sketch/roofs.ts` then fits one or two
-  simple roofs to each house's outline, on the visitor's device. So far this only
-  covers four map squares around Ladd's Addition. To cover more, add squares to
-  the script and run it.
+  simple roofs to each outline, on the visitor's device. Heights in the map data go
+  to the peak, so the walls stop short of that. A height that looks like the tree
+  next door or a steeple gets capped. Churches are found by their name on the map
+  and get a steep gable. To refresh the list, run `node scripts/update-roofs.mjs`.
+- **Small buildings** have finer pencil work than big ones: siding and small
+  windows, in `house` in `shaders.ts`.
 - **Bridges:** the 12 over the Willamette are simple models. Spans and towers
   follow the real ones, but roadways sit lower, because the map's ground is flat
   and the ramps have to reach it. Ramps follow `riverBridges.json`, a copy of 13
