@@ -104,6 +104,36 @@ class Builder {
     this.line([t, this.half, top], [t, -this.half, top - 7], 1);
   }
 
+  /** A little eight-sided Italian tower with a red cap, a good bit bigger than life. */
+  tower(t: number, side: number, walls: Color) {
+    const at = this.axis.at(t, side, 0).slice(0, 2) as Flat;
+    const { deck, shapes } = this;
+    this.painted(walls, () => {
+      shapes.turned(at, [[4.2, deck - 3], [4.2, deck + 2], [3.4, deck + 2.6], [3.2, deck + 12]], 8);
+      shapes.turned(at, [[4.4, deck + 12], [4.4, deck + 13], [2.7, deck + 13.1], [2.7, deck + 16.4], [3.6, deck + 16.5], [3.6, deck + 17.2]], 8);
+    });
+    this.painted(rgb("#5c6670"), () => {
+      const windows = (radius: number, wide: number, low: number, high: number) => {
+        for (let i = 0; i < 8; i++) {
+          const middle = ((i + 0.5) / 8) * Math.PI * 2;
+          const flat = radius * Math.cos(Math.PI / 8) + 0.08;
+          const spot = (across: number, z: number): Vec => [
+            at[0] + Math.cos(middle) * flat - Math.sin(middle) * across,
+            at[1] + Math.sin(middle) * flat + Math.cos(middle) * across,
+            deck + z,
+          ];
+          shapes.polygon([spot(-wide, high), spot(wide, high), spot(wide, low), spot(-wide, low)], true);
+        }
+      };
+      windows(2.7, 0.7, 13.7, 15.9);
+      windows(3.28, 0.5, 7, 10);
+    });
+    this.painted(rgb("#d4553f"), () => {
+      shapes.turned(at, [[4.1, deck + 17.2], [3.3, deck + 19.2], [1.6, deck + 20.8], [0.01, deck + 21.4]], 8);
+      this.line([t, side, deck + 21], [t, side, deck + 24], 0.4);
+    });
+  }
+
   /** The small house for the bridge operator, beside the road. */
   house(t: number, side: number, height: number, roof = 5) {
     const middle = side * (this.half + 3);
@@ -271,15 +301,37 @@ const bridges: Bridge[] = [
     span: [-20, 274],
     rampWidth: 24,
     build(b) {
+      const concrete = rgb("#ece2cb");
       b.road(-20, 274);
-      const under = (t0: number, t1: number) => (t: number) => 5 + (b.deck - 9) * hump(t, t0, t1);
-      for (const [t0, t1] of [[4, 84], [92, 162], [170, 250]]) {
-        b.truss(t0, t1, 8, under(t0, t1), () => b.deck - 2, false);
+      // Even trusses under the ends, and an arch under the part that opens.
+      const low = b.deck - 11;
+      for (const [t0, t1] of [[4, 80], [174, 250]]) b.truss(t0, t1, 8, () => low, () => b.deck - 2, false);
+      b.truss(96, 158, 8, (t) => low + 7 * hump(t, 96, 158), () => b.deck - 2, false);
+      b.painted(concrete, () => {
+        for (const t of [2, 252]) b.pier(t);
+      });
+      for (const t of [88, 166]) {
+        // Piers shaped like boats, with the river's blue stain around the bottom.
+        const boat = (r: number, end: number) =>
+          ([[0, -end], [r, -b.half], [r, b.half], [0, end], [-r, b.half], [-r, -b.half]] as Flat[]).map(
+            ([along, side]) => b.axis.at(t + along, side, 0).slice(0, 2) as Flat,
+          );
+        b.painted(rgb("#9db9c4"), () => b.shapes.prism(boat(9, b.half + 15), 0, 3));
+        b.painted(concrete, () => {
+          b.shapes.prism(boat(8.4, b.half + 14), 3, 8);
+          b.box(t - 7, t + 7, -b.half - 2, b.half + 7, 8, b.deck - 2);
+          b.box(t - 6, t + 6, b.half + 0.5, b.half + 8, b.deck - 2, b.deck + 1.6);
+        });
+        b.tower(t, b.half + 4.5, concrete);
       }
-      for (const t of [88, 166]) b.pier(t, b.deck - 2, 13);
-      for (const t of [2, 252]) b.pier(t);
-      b.house(88, 1, 11);
-      b.house(166, 1, 11);
+      // Frames over the road, for the lights that stop you when a boat comes.
+      b.painted(rgb("#aab2b6"), () => {
+        for (const t of [48, 206]) {
+          for (const s of [-b.half, b.half]) b.line([t, s, b.deck], [t, s, b.deck + 8], 0.8);
+          for (const z of [6.2, 8]) b.line([t, -b.half, b.deck + z], [t, b.half, b.deck + z], 0.7);
+          for (const s of [-5, 5]) b.box(t - 0.6, t + 0.6, s - 0.8, s + 0.8, b.deck + 4.2, b.deck + 7);
+        }
+      });
     },
   },
   {

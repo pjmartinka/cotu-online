@@ -112,8 +112,9 @@ on the map, behind any buildings in the way.
   than life. So are the Duckworth dock, the rose gardens at Ladd's (the pattern of
   beds is simplified) and the headstones at Lone Fir, which are made up. A few
   street trees are left out where they would hide a model. The duck is not real.
-  Providence Park, the Washington Park rose beds, the playing fields and the
-  tram's towers are models too. Courthouse, South Waterfront and hospital
+  Providence Park, the Moda Center, the Coliseum, the grain silos, OMSI and its
+  submarine, the Washington Park rose beds, the playing fields and the tram's
+  towers are models too. Nobody has really lost a basketball on the Moda Center. Courthouse, South Waterfront and hospital
   buildings get their walls from the `facades` list. The hill under the hospital
   is missing, since the ground is flat, so the buildings up there are taller.
 - **The tram and the swifts** move, in `src/traffic/SkyLayer.ts`. The two cars,

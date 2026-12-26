@@ -56,15 +56,26 @@ export class Shapes {
 
   /** A shape turned on a wheel: pairs of radius and height, bottom to top. */
   turned([x, y]: Flat, profile: Flat[], sides = 20) {
+    this.loft(
+      profile.map(([radius, height]) =>
+        Array.from({ length: sides }, (_, i): Vec => {
+          const angle = (i / sides) * Math.PI * 2;
+          return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, height];
+        }),
+      ),
+    );
+  }
+
+  /** One smooth skin over a stack of rings, bottom to top, each clockwise seen from above. */
+  loft(rings: Vec[][]) {
     this.newPart();
-    const at = (i: number, [radius, height]: Flat): Vec => {
-      const angle = (i / sides) * Math.PI * 2;
-      return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, height];
-    };
-    for (let level = 1; level < profile.length; level++) {
-      const low = profile[level - 1];
-      const high = profile[level];
-      for (let i = 0; i < sides; i++) this.polygon([at(i, high), at(i + 1, high), at(i + 1, low), at(i, low)]);
+    for (let level = 1; level < rings.length; level++) {
+      const low = rings[level - 1];
+      const high = rings[level];
+      for (let i = 0; i < low.length; i++) {
+        const j = (i + 1) % low.length;
+        this.polygon([high[i], high[j], low[j], low[i]]);
+      }
     }
   }
 }
@@ -95,4 +106,15 @@ export class Axis {
     const [ax, ay] = this.along;
     return [dx * ax + dy * ay, -dx * ay + dy * ax];
   }
+}
+
+/** A rectangle in an axis's own terms, listed the way `prism` wants it. */
+export function outline(line: Axis, t0: number, t1: number, s0: number, s1: number): Flat[] {
+  return ([[t0, s0], [t1, s0], [t1, s1], [t0, s1]] as Flat[]).map(([t, side]) => line.at(t, side, 0).slice(0, 2) as Flat);
+}
+
+/** A dark window or door lying on a wall that runs along an axis. */
+export function pane(shapes: Shapes, line: Axis, t: number, wide: number, side: number, low: number, high: number) {
+  const r = wide / 2;
+  shapes.polygon([line.at(t - r, side, high), line.at(t + r, side, high), line.at(t + r, side, low), line.at(t - r, side, low)], true);
 }

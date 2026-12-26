@@ -77,6 +77,9 @@ const spots: Place[] = [
   { name: "Courthouse", longitude: -122.67495, latitude: 45.51355, from: 14.8 },
   { name: "The Tram", longitude: -122.6738, latitude: 45.4992, from: AREAS_UNTIL },
   { name: "OHSU", longitude: -122.6853, latitude: 45.4985, from: AREAS_UNTIL },
+  { name: "Moda Center", longitude: -122.66665, latitude: 45.53045, from: AREAS_UNTIL },
+  { name: "The Coliseum", longitude: -122.6697, latitude: 45.5312, from: 14.8 },
+  { name: "OMSI", longitude: -122.66545, latitude: 45.50745, from: AREAS_UNTIL },
   { name: "Pittock Mansion", longitude: -122.71617, latitude: 45.52495, from: AREAS_UNTIL },
 ];
 

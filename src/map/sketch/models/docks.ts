@@ -8,12 +8,16 @@ const walkway: Flat[] = [
 ];
 // Down from the shore to the north end of the walkway.
 const ramp: Flat[] = [[421, -548], [428, -590], [440, -640]];
+// South of the Burnside Bridge it floats a little further, then stands on posts.
+const southFloat: Flat[] = [[386.4, -271.6], [387.6, -214]];
+const southPier: Flat[] = [[387.6, -214], [388.6, -160]];
+const lookout: Flat[] = [[381, -153], [400, -153]];
 const dock: Flat[] = [[395.8, -606], [391.6, -556], [388.6, -515.5]];
 const gangway: Flat[] = [[388.6, -515.5], [410, -511.3]];
 
 type Look = { wide: number; top: number; deck: string; piles: number };
 
-function addDeck(shapes: Shapes, path: Flat[], { wide, top, deck, piles }: Look) {
+export function addDeck(shapes: Shapes, path: Flat[], { wide, top, deck, piles }: Look) {
   const r = wide / 2;
   for (let i = 1; i < path.length; i++) {
     const line = new Axis(path[i - 1], path[i]);
@@ -28,7 +32,7 @@ function addDeck(shapes: Shapes, path: Flat[], { wide, top, deck, piles }: Look)
     for (let t = piles / 2; t < line.length; t += piles) {
       for (const side of [-r - 0.5, r + 0.5]) {
         const [x, y] = line.at(t, side, 0);
-        shapes.color = rgb("#8a6b52");
+        shapes.color = rgb("#a5503f");
         shapes.turned([x, y], [[0.6, 0], [0.6, 5.4]], 8);
         shapes.color = rgb("#f4efe4");
         shapes.turned([x, y], [[0.75, 5.4], [0.01, 6.6]], 8);
@@ -60,7 +64,50 @@ function addDuck(shapes: Shapes, [x, y]: Flat) {
   shapes.beam([x + 1.3, y + 2.45, 4.6], [x + 1.4, y + 2.45, 4.6], 0.4);
 }
 
+// The stairs from the shore up to the Burnside Bridge: a long flight inside a
+// steel cage, with landings to catch your breath on.
+const stairs = new Axis([409.5, -254], [411.5, -299]);
+const STAIRS_TOP = 19;
+const FLIGHTS = 3;
+
+function addBridgeStairs(shapes: Shapes) {
+  const flight = stairs.length / FLIGHTS;
+  const rise = STAIRS_TOP / FLIGHTS;
+  const climb: Flat[] = [[0, 0]];
+  for (let i = 0; i < FLIGHTS; i++) climb.push([i * flight + flight * 0.72, (i + 1) * rise], [(i + 1) * flight, (i + 1) * rise]);
+  for (let i = 1; i < climb.length; i++) {
+    const [[t0, z0], [t1, z1]] = [climb[i - 1], climb[i]];
+    shapes.color = rgb("#dfe3e6");
+    shapes.polygon([stairs.at(t0, -2.4, z0), stairs.at(t1, -2.4, z1), stairs.at(t1, 2.4, z1), stairs.at(t0, 2.4, z0)], true);
+    shapes.color = rgb("#8b97a1");
+    shapes.newPart();
+    const steps = Math.max(2, Math.round((t1 - t0) / 1.6));
+    for (const side of [-2.4, 2.4]) {
+      for (const up of [0, 3.4]) shapes.beam(stairs.at(t0, side, z0 + up), stairs.at(t1, side, z1 + up), 0.5);
+      for (let k = 0; k < steps; k += 2) {
+        const at = (share: number, up: number) => stairs.at(t0 + (t1 - t0) * share, side, z0 + (z1 - z0) * share + up);
+        shapes.beam(at(k / steps, 0), at(Math.min(1, (k + 1) / steps), 3.4), 0.3);
+        shapes.beam(at(Math.min(1, (k + 1) / steps), 3.4), at(Math.min(1, (k + 2) / steps), 0), 0.3);
+      }
+    }
+    if (z0 !== z1) continue;
+    for (const side of [-2.2, 2.2]) shapes.beam(stairs.at((t0 + t1) / 2, side, 0), stairs.at((t0 + t1) / 2, side, z0), 0.8);
+  }
+}
+
+/** Keeps trees from hiding the stairs. */
+export const dockClearings = [{ from: [410, -290] as Flat, to: [416, -235] as Flat, reach: 13 }];
+
 export function addDocks(shapes: Shapes) {
+  addDeck(shapes, southFloat, { wide: 7, top: 1.5, deck: "#ded6c8", piles: 11 });
+  addDeck(shapes, southPier, { wide: 6, top: 2.2, deck: "#d9d2c4", piles: 0 });
+  addDeck(shapes, lookout, { wide: 14, top: 2.4, deck: "#d9d2c4", piles: 0 });
+  for (const side of [-1, 1]) {
+    addRailing(shapes, southFloat, side * 3.3, 1.5);
+    addRailing(shapes, southPier, side * 2.8, 2.2);
+    addRailing(shapes, lookout, side * 6.6, 2.4);
+  }
+  addBridgeStairs(shapes);
   addDeck(shapes, walkway, { wide: 7, top: 1.5, deck: "#ded6c8", piles: 15 });
   addRailing(shapes, walkway, 3.3, 1.5);
   addRailing(shapes, walkway, -3.3, 1.5);

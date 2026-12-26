@@ -2,11 +2,13 @@
 import { type Flat, type LngLat, fromMeters, toMeters } from "../../ground";
 import { rgb } from "../../palette";
 import { addGardens, gardenClearings } from "./gardens";
-import { addDocks } from "./docks";
+import { addDocks, dockClearings } from "./docks";
 import { addStadium, stadiumClearings, stadiumMiddle } from "./stadium";
 import { addTram, topStation } from "./tram";
 import { addWallacePark, wallaceClearings } from "./wallace";
-import { Axis, type Shapes, type Vec } from "./Shapes";
+import { addOmsi, omsiClearings, omsiReplaces } from "./omsi";
+import { addRoseQuarter, roseQuarterClearings, roseQuarterReplaces } from "./roseQuarter";
+import { Axis, type Shapes, type Vec, outline, pane } from "./Shapes";
 
 /**
  * Real buildings on the map that get their own walls. See `facade` in shaders.ts
@@ -56,6 +58,10 @@ export const facades: Facade[] = [
   // Chapman School, and Lincoln High behind its red track.
   { at: fromMeters([-2680, -1448]), reach: 9, look: 9, color: "#cf8068", tall: 13, over: 4 },
   { at: fromMeters([-1559, 95]), reach: 14, look: 9, color: "#c2483f", tall: 18, over: 4 },
+
+  // The exhibition hall between the Coliseum and the Moda Center.
+  { at: fromMeters([211.5, -1224]), reach: 6, look: 0, tall: 11, over: 4 },
+  { at: fromMeters([241.4, -1246]), reach: 6, look: 0, tall: 13, over: 4 },
 ];
 
 /** Real buildings to leave out, because a model takes their place. */
@@ -64,6 +70,7 @@ export const replaced: { at: LngLat; reach: number }[] = [
   { at: [-122.71629, 45.5252], reach: 8 }, // Pittock Mansion
   { at: fromMeters(stadiumMiddle), reach: 84 },
   { at: fromMeters(topStation), reach: 9 },
+  ...[...roseQuarterReplaces, ...omsiReplaces].map(({ at, reach }) => ({ at: fromMeters(at), reach })),
 ];
 
 /** Where no trees go, so they don't hide a model: around a spot, or along a line. In meters. */
@@ -73,6 +80,9 @@ export const clearings: { from: Flat; to?: Flat; reach: number }[] = [
   ...gardenClearings,
   ...stadiumClearings,
   ...wallaceClearings,
+  ...dockClearings,
+  ...roseQuarterClearings,
+  ...omsiClearings,
   { from: topStation, to: [-985, 2335], reach: 28 },
 ];
 
@@ -143,17 +153,6 @@ function addSandyJug(shapes: Shapes) {
   }
   shapes.newPart();
   shapes.beam([jug[0] + 2.6, jug[1] + 5.5, 7.6], [jug[0] + 2.7, jug[1] + 5.5, 7.6], 1.5);
-}
-
-/** A rectangle in an axis's own terms, listed the way `prism` wants it. */
-function outline(line: Axis, t0: number, t1: number, s0: number, s1: number): Flat[] {
-  return ([[t0, s0], [t1, s0], [t1, s1], [t0, s1]] as Flat[]).map(([t, side]) => line.at(t, side, 0).slice(0, 2) as Flat);
-}
-
-/** A dark window or door lying on a wall that runs along an axis. */
-function pane(shapes: Shapes, line: Axis, t: number, wide: number, side: number, low: number, high: number) {
-  const r = wide / 2;
-  shapes.polygon([line.at(t - r, side, high), line.at(t + r, side, high), line.at(t + r, side, low), line.at(t - r, side, low)], true);
 }
 
 const STONE = rgb("#efe5cd");
@@ -316,4 +315,6 @@ export function addLandmarks(shapes: Shapes) {
   addStadium(shapes);
   addTram(shapes);
   addWallacePark(shapes);
+  addRoseQuarter(shapes);
+  addOmsi(shapes);
 }
