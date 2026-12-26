@@ -604,8 +604,11 @@ vec3 cover(vec3 drawing, vec2 ground) {
   float thick = billow(p);
   // Light comes from the upper left, so the far side of each billow is shaded.
   float lit = thick - billow(p + vec2(0.22, 0.24));
-  float veil = smoothstep(0.16, 0.95, outside * 1.15 + (thick - 0.5) * 1.05);
-  float body = smoothstep(0.45, 0.95, outside * 1.1 + (thick - 0.5) * 0.8);
+  // At the edge, where it's thinnest, it's torn into strands that all blow the same way.
+  vec2 strand = vec2(p.x * 5.0 + p.y * 3.0, p.y * 22.0 - p.x * 9.0);
+  float torn = (billow(strand) * 0.65 + billow(p * 11.0 + 9.0) * 0.35 - 0.5) * 7.0 * outside * (1.0 - outside);
+  float veil = smoothstep(0.12, 0.95, outside * 1.1 + (thick - 0.5) * 0.7 + torn);
+  float body = smoothstep(0.5, 0.95, outside * 1.05 + (thick - 0.5) * 0.6 + torn);
   vec3 cloud = mix(u_cloud_shade, u_cloud, smoothstep(-0.15, 1.0, 0.68 + lit * 1.5 + (thick - 0.5) * 0.9));
   return mix(drawing, cloud, max(veil * veil * 0.92, body));
 }

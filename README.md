@@ -125,7 +125,8 @@ Worth reading:
   and the Vancouver waterfront, in `src/map/clearArea.json`. Everything inside is
   drawn in full color.
 - **Names:** loose neighborhood names from far away, particular spots up close.
-- **Clouds** cover everything past that line. Searching for something out there
+- **Clouds** cover everything past that line. Their torn edge strays from it by up to
+  a mile, see `src/map/sketch/clearPicture.ts`. Searching for something out there
   goes to the edge of town in its direction, and people who live out there hang
   around the middle of town.
 - **Camera:** the map library can't draw a true parallel (axonometric) view, but

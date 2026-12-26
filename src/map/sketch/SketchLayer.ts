@@ -5,7 +5,6 @@ import {
   MercatorCoordinate,
   type VectorTileSource,
 } from "maplibre-gl";
-import clearArea from "../clearArea.json";
 import { ink } from "../palette";
 import { CITY } from "../sources";
 import { METER, ORIGIN } from "../ground";
@@ -27,6 +26,7 @@ import {
 } from "./shaders";
 import roofSquareList from "./roofSquares.json";
 import treeSquareList from "./treeSquares.json";
+import { CLEAR_BOX, drawClear } from "./clearPicture";
 import { type Program, compile } from "./compile";
 import type { TileReply, TileRequest } from "./worker";
 
@@ -61,13 +61,6 @@ const treeSquares = new Set(treeSquareList);
 const roofSquares = new Set(roofSquareList);
 
 const keyOf = ({ z, x, y }: TileAddress) => `${z}/${x}/${y}`;
-
-// The square of ground covered by the picture of where it's clear.
-const CLEAR_BOX = (() => {
-  const northwest = MercatorCoordinate.fromLngLat([-122.93, 45.71]);
-  const east = MercatorCoordinate.fromLngLat([-122.38, 45.71]);
-  return { left: northwest.x, top: northwest.y, size: east.x - northwest.x };
-})();
 
 /** Draws buildings and trees, and turns the whole map into a pencil sketch. */
 export class SketchLayer implements CustomLayerInterface {
@@ -721,35 +714,13 @@ export class SketchLayer implements CustomLayerInterface {
     return texture;
   }
 
-  // A small blurred picture of the part of town that's clear, used to place the clouds.
   private makeClearShape() {
     const { gl } = this;
-    const size = 256;
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    const pen = canvas.getContext("2d", { willReadFrequently: true })!;
-    pen.fillStyle = "#fff";
-    pen.beginPath();
-    for (const [longitude, latitude] of clearArea.coordinates[0]) {
-      const at = MercatorCoordinate.fromLngLat([longitude, latitude]);
-      pen.lineTo(((at.x - CLEAR_BOX.left) / CLEAR_BOX.size) * size, ((at.y - CLEAR_BOX.top) / CLEAR_BOX.size) * size);
-    }
-    pen.fill();
-    const pixels = pen.getImageData(0, 0, size, size).data;
-    let shape = Float32Array.from({ length: size * size }, (_, i) => pixels[i * 4 + 3]);
-    // Averaging each spot with its neighbors, a few times over, softens the edge.
-    const reach = 4;
-    for (const step of [1, size, 1, size, 1, size]) {
-      shape = shape.map((_, i) => {
-        let sum = 0;
-        for (let k = -reach; k <= reach; k++) sum += shape[i + k * step] ?? 0;
-        return sum / (reach * 2 + 1);
-      });
-    }
+    const { size, picture } = drawClear();
     const texture = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, size, size, 0, gl.RED, gl.UNSIGNED_BYTE, Uint8Array.from(shape));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, size, size, 0, gl.RED, gl.UNSIGNED_BYTE, picture);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
