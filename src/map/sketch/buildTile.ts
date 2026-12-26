@@ -146,7 +146,7 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
   const layer = tile.layers.building;
   if (!layer) return;
   const unit = metersPerUnit(address.z);
-  const near = <T extends { at: [number, number]; reach: number }>(list: T[]) =>
+  const near = <T extends { at: LngLat; reach: number }>(list: T[]) =>
     list.map((item) => ({ item, ...inTile(item.at, address), reach: item.reach / unit }));
   const special = near(facades);
   const hidden = near(replaced);
@@ -154,12 +154,12 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
   for (let f = 0; f < layer.length; f++) {
     const feature = layer.feature(f);
     if (feature.type !== 3 || feature.properties.hide_3d) continue;
-    const top = Math.round(Number(feature.properties.render_height ?? DEFAULT_HEIGHT_METERS) * 10);
+    const given = Math.round(Number(feature.properties.render_height ?? DEFAULT_HEIGHT_METERS) * 10);
     const base = Math.round(Number(feature.properties.render_min_height ?? 0) * 10);
     // A few entries in the data are underground or upside down.
-    if (base < 0 || top <= base) continue;
+    if (base < 0 || given <= base) continue;
     const color = /^#([0-9a-f]{6})$/i.exec(String(feature.properties.colour ?? ""));
-    out.real = color ? parseInt(color[1], 16) : -1;
+    const listed = color ? parseInt(color[1], 16) : -1;
 
     for (const polygon of classifyRings(feature.loadGeometry())) {
       let minX = Infinity;
@@ -175,8 +175,11 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
       const isNear = (spot: { x: number; y: number; reach: number }) =>
         Math.hypot(spot.x - (minX + maxX) / 2, spot.y - (minY + maxY) / 2) < spot.reach;
       if (hidden.some(isNear)) continue;
-      // Only the tall parts: next-door buildings can be just as close.
-      out.look = top > 600 ? (special.find(isNear)?.item.look ?? 0) : 0;
+      const styled = special.find((spot) => given > (spot.item.over ?? 60) * 10 && isNear(spot))?.item;
+      out.look = styled?.look ?? 0;
+      out.real = styled?.color ? parseInt(styled.color.slice(1), 16) : listed;
+      // Only the part that reaches the roof is stretched.
+      const top = styled?.tall ? styled.tall * 10 : given;
       const id = hash(address.x * EXTENT + minX, address.y * EXTENT + minY);
 
       let part = 1;

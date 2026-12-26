@@ -47,6 +47,7 @@ const areas: Place[] = [
   { name: "Division", longitude: -122.628, latitude: 45.5045, from: 12.4 },
   { name: "The Pearl", longitude: -122.682, latitude: 45.529, from: 12.6 },
   { name: "Ladd’s", longitude: -122.6494, latitude: 45.5085, from: 12.4 },
+  { name: "SoWa", longitude: -122.6705, latitude: 45.4972, from: 12.4 },
   { name: "Kenton", longitude: -122.6865, latitude: 45.583, from: 11.6 },
   { name: "Hollywood", longitude: -122.6205, latitude: 45.5355, from: 12 },
   { name: "Montavilla", longitude: -122.581, latitude: 45.52, from: 12 },
@@ -70,6 +71,12 @@ const spots: Place[] = [
   { name: "Union Station", longitude: -122.67663, latitude: 45.5289, from: 14.8 },
   { name: "Lone Fir Cemetery", longitude: -122.6424, latitude: 45.5181, from: 14.8 },
   { name: "Duckworth Dock", longitude: -122.6662, latitude: 45.5246, from: 15 },
+  { name: "Providence Park", longitude: -122.6921, latitude: 45.52085, from: AREAS_UNTIL },
+  { name: "Rose Garden", longitude: -122.7051, latitude: 45.5181, from: 14.8 },
+  { name: "Chapman School", longitude: -122.7054, latitude: 45.5327, from: 14.8 },
+  { name: "Courthouse", longitude: -122.67495, latitude: 45.51355, from: 14.8 },
+  { name: "The Tram", longitude: -122.6738, latitude: 45.4992, from: AREAS_UNTIL },
+  { name: "OHSU", longitude: -122.6853, latitude: 45.4985, from: AREAS_UNTIL },
   { name: "Pittock Mansion", longitude: -122.71617, latitude: 45.52495, from: AREAS_UNTIL },
 ];
 

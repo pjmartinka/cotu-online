@@ -3,6 +3,7 @@ import { Crowd } from "../people/Crowd";
 import { Hands } from "../people/Hands";
 import { PeopleLayer } from "../people/PeopleLayer";
 import { Traffic, lineRoute } from "../traffic/Traffic";
+import { SkyLayer } from "../traffic/SkyLayer";
 import { TrafficLayer } from "../traffic/TrafficLayer";
 import { keepAddress, spotInAddress } from "./address";
 import { FIELD_OF_VIEW, MAX_ZOOM, MIN_ZOOM, PORTLAND_BOUNDS, START } from "./camera";
@@ -77,6 +78,7 @@ export async function createWorld(container: HTMLElement): Promise<World> {
     map.addLayer(sketch, FIRST_LABEL);
     map.addLayer(vehicles);
     map.addLayer(people);
+    map.addLayer(new SkyLayer(() => sketch.depth));
   });
 
   return {

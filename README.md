@@ -112,6 +112,15 @@ on the map, behind any buildings in the way.
   than life. So are the Duckworth dock, the rose gardens at Ladd's (the pattern of
   beds is simplified) and the headstones at Lone Fir, which are made up. A few
   street trees are left out where they would hide a model. The duck is not real.
+  Providence Park, the Washington Park rose beds, the playing fields and the
+  tram's towers are models too. Courthouse, South Waterfront and hospital
+  buildings get their walls from the `facades` list. The hill under the hospital
+  is missing, since the ground is flat, so the buildings up there are taller.
+- **The tram and the swifts** move, in `src/traffic/SkyLayer.ts`. The two cars,
+  [Jean and Walt](https://en.wikipedia.org/wiki/Portland_Aerial_Tram), trade
+  places all day. The swifts pour into Chapman School's chimney every 80 seconds
+  or so, all year. The real ones come in September, and lately
+  [most have gone elsewhere](https://www.opb.org/article/2024/09/19/vauxs-swifts-chapman-elementary/).
 - **The Portland sign** is a cartoon of the real one, and about half again its real
   size. Each word gets its green outline in turn, then all the bulbs come on, as
   [described here](https://pnwphotoblog.com/goodbye-made-in-oregon-sign-2/). The

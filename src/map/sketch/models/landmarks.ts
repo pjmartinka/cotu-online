@@ -1,23 +1,69 @@
 // Landmarks that would look wrong as plain boxes.
-import { type Flat, toMeters } from "../../ground";
+import { type Flat, type LngLat, fromMeters, toMeters } from "../../ground";
 import { rgb } from "../../palette";
 import { addGardens, gardenClearings } from "./gardens";
 import { addDocks } from "./docks";
+import { addStadium, stadiumClearings, stadiumMiddle } from "./stadium";
+import { addTram, topStation } from "./tram";
+import { addWallacePark, wallaceClearings } from "./wallace";
 import { Axis, type Shapes, type Vec } from "./Shapes";
 
-/** Real buildings on the map that get their own walls. See `facade` in shaders.ts. */
-export const facades: { name: string; at: Flat; reach: number; look: number }[] = [
-  { name: "Big Pink", at: [-122.67595, 45.52274], reach: 70, look: 1 },
-  { name: "Portland Building", at: [-122.67869, 45.51567], reach: 12, look: 2 },
-  { name: "Wells Fargo Center", at: [-122.67936, 45.51432], reach: 12, look: 3 },
-  { name: "KOIN Center", at: [-122.67761, 45.51317], reach: 14, look: 4 },
-  { name: "Twelve West", at: [-122.68384, 45.52223], reach: 10, look: 5 },
+/**
+ * Real buildings on the map that get their own walls. See `facade` in shaders.ts
+ * for the looks. "Over" is how many meters tall a part has to be to count, since
+ * next-door buildings can be just as close.
+ */
+export type Facade = { at: LngLat; reach: number; look: number; color?: string; tall?: number; over?: number };
+const BANDS = 6;
+const FINS = 7;
+const GLASS = 8;
+
+export const facades: Facade[] = [
+  { at: [-122.67595, 45.52274], reach: 70, look: 1 }, // Big Pink
+  { at: [-122.67869, 45.51567], reach: 12, look: 2 }, // Portland Building
+  { at: [-122.67936, 45.51432], reach: 12, look: 3 }, // Wells Fargo Center
+  { at: [-122.67761, 45.51317], reach: 14, look: 4 }, // KOIN Center
+  { at: [-122.68384, 45.52223], reach: 10, look: 5 }, // Twelve West
+
+  // Around the courthouse.
+  { at: fromMeters([-302, 696]), reach: 13, look: FINS, color: "#fbfaf6", tall: 94 },
+  { at: fromMeters([-331, 763]), reach: 9, look: BANDS, color: "#b8505c" }, // The red one
+  { at: fromMeters([-363, 847]), reach: 12, look: BANDS, color: "#f6f3ec", over: 40 }, // The hotel with two wings
+  { at: fromMeters([-453.8, 638.5]), reach: 9, look: GLASS, color: "#5b8fae" }, // Federal building
+  { at: fromMeters([-423, 564]), reach: 12, look: BANDS, color: "#f1ecdf" }, // Justice Center
+  { at: fromMeters([-352, 590]), reach: 9, look: GLASS, color: "#5e8496" },
+  { at: fromMeters([-397, 490]), reach: 9, look: BANDS, color: "#dfe8f0" },
+  { at: fromMeters([-323, 522]), reach: 18, look: BANDS, color: "#f3f4f4" },
+  { at: fromMeters([-250, 551]), reach: 9, look: GLASS, color: "#a5c6d6", over: 30 }, // World Trade Center
+  { at: fromMeters([-408, 738]), reach: 14, look: BANDS, color: "#ecd6b1" },
+
+  // South Waterfront.
+  { at: fromMeters([83.6, 2590]), reach: 4, look: GLASS, color: "#6fc4b8" }, // The round one
+  { at: fromMeters([74, 2509.5]), reach: 4, look: GLASS, color: "#64b8dc" }, // The one like a sail
+  { at: fromMeters([63, 2698]), reach: 9, look: BANDS, color: "#edcf9d" },
+  { at: fromMeters([-9, 2444]), reach: 9, look: BANDS, color: "#d8e2ea" },
+  { at: fromMeters([145, 2543]), reach: 4, look: GLASS, color: "#6d8f9c" },
+  { at: fromMeters([190, 2612]), reach: 22, look: BANDS, color: "#c9d3da" },
+  { at: fromMeters([208, 2512]), reach: 9, look: BANDS, color: "#e8ddd0" },
+  { at: fromMeters([-15, 2685]), reach: 12, look: BANDS, color: "#dcebf2" },
+  { at: fromMeters([-7, 2375]), reach: 9, look: FINS, color: "#8fa3ad" },
+
+  // The hospital at the top of the tram. Taller here, to make up for the missing hill.
+  { at: fromMeters([-1030, 2260]), reach: 14, look: BANDS, color: "#f0e4cf", tall: 36, over: 4 },
+  { at: fromMeters([-1117, 2331]), reach: 25, look: BANDS, color: "#e9d9c6", tall: 30, over: 4 },
+  { at: fromMeters([-1090, 2241]), reach: 9, look: GLASS, color: "#8fc0cc", tall: 44, over: 20 },
+
+  // Chapman School, and Lincoln High behind its red track.
+  { at: fromMeters([-2680, -1448]), reach: 9, look: 9, color: "#cf8068", tall: 13, over: 4 },
+  { at: fromMeters([-1559, 95]), reach: 14, look: 9, color: "#c2483f", tall: 18, over: 4 },
 ];
 
 /** Real buildings to leave out, because a model takes their place. */
-export const replaced: { at: Flat; reach: number }[] = [
+export const replaced: { at: LngLat; reach: number }[] = [
   { at: [-122.58651, 45.54948], reach: 8 }, // Sandy Jug
   { at: [-122.71629, 45.5252], reach: 8 }, // Pittock Mansion
+  { at: fromMeters(stadiumMiddle), reach: 84 },
+  { at: fromMeters(topStation), reach: 9 },
 ];
 
 /** Where no trees go, so they don't hide a model: around a spot, or along a line. In meters. */
@@ -25,6 +71,9 @@ export const clearings: { from: Flat; to?: Flat; reach: number }[] = [
   { from: [6612, -3258], to: [6586, -3236], reach: 15 }, // Sandy Jug
   { from: [-3513, -556], to: [-3492, -515], reach: 21 }, // Pittock Mansion, and the view of it
   ...gardenClearings,
+  ...stadiumClearings,
+  ...wallaceClearings,
+  { from: topStation, to: [-985, 2335], reach: 28 },
 ];
 
 function square([x, y]: Flat, size: number, degrees: number): Flat[] {
@@ -215,6 +264,31 @@ function addTwelveWest(shapes: Shapes) {
   }
 }
 
+// The federal building wears its solar panels like a hat that's too big.
+function addSolarRoof(shapes: Shapes) {
+  const corners: Flat[] = [[-464.5, 598], [-416, 616.5], [-442, 685], [-490.5, 666.5]];
+  const at = ([x, y]: Flat, z: number): Vec => [x, y, z];
+  shapes.color = rgb("#6d7f93");
+  shapes.prism(corners, 87, 88.5);
+  shapes.color = rgb("#e9eef2");
+  shapes.newPart();
+  const between = (a: Flat, b: Flat, t: number): Flat => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const [a, b, c, d] = corners;
+  for (let i = 0; i <= 6; i++) shapes.beam(at(between(a, d, i / 6), 88.7), at(between(b, c, i / 6), 88.7), 0.8);
+  for (let i = 0; i <= 4; i++) shapes.beam(at(between(a, b, i / 4), 88.7), at(between(d, c, i / 4), 88.7), 0.8);
+  shapes.color = rgb("#8d99a3");
+  shapes.newPart();
+  for (const corner of [a, b, c, d]) shapes.beam(at(between([-453.5, 641.5], corner, 0.75), 80), at(between([-453.5, 641.5], corner, 0.9), 87), 1);
+}
+
+// Pointed plum-colored roofs on the little hotel by the river.
+function addRiverHotel(shapes: Shapes) {
+  shapes.color = rgb("#8a5a6b");
+  for (const [x, y, r, tip] of [[-229, 960, 17, 29], [-245.5, 1008, 11, 24], [-226, 990, 9, 22]]) {
+    shapes.turned([x, y], [[r, 14.5], [0.01, tip]], 8);
+  }
+}
+
 function addKoinCrown(shapes: Shapes) {
   shapes.color = rgb("#7fa6c0");
   shapes.prism(square(toMeters(-122.67762, 45.51316), 24, 20), 121, 155, 0.06);
@@ -237,4 +311,9 @@ export function addLandmarks(shapes: Shapes) {
   addUnionStation(shapes);
   addGardens(shapes);
   addDocks(shapes);
+  addSolarRoof(shapes);
+  addRiverHotel(shapes);
+  addStadium(shapes);
+  addTram(shapes);
+  addWallacePark(shapes);
 }

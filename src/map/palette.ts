@@ -6,6 +6,8 @@ export const palette = {
   rail: "#c9b494",
   grass: "#cfe06b",
   woods: "#b3cf58",
+  field: "#9ccb62",
+  track: "#e39a86",
   river: "#a5d6e3",
   ink: "#2b2a35",
   pick: "#ffd55e",

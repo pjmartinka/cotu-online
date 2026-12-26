@@ -80,6 +80,22 @@ const ground: LayerSpecification[] = [
     paint: { "fill-color": palette.woods },
   },
   {
+    id: "tracks",
+    type: "fill",
+    source: CITY,
+    "source-layer": "landuse",
+    filter: classIn("track"),
+    paint: { "fill-color": palette.track },
+  },
+  {
+    id: "fields",
+    type: "fill",
+    source: CITY,
+    "source-layer": "landuse",
+    filter: classIn("pitch"),
+    paint: { "fill-color": palette.field },
+  },
+  {
     id: "paths",
     type: "line",
     source: CITY,

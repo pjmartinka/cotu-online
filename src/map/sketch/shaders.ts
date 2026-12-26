@@ -174,6 +174,33 @@ float facade(float along, float up, inout vec3 color) {
     color = mix(color, vec3(0.97, 0.90, 0.80), band(fract(up / 19.0) * 19.0, 0.0, 1.3));
     return 0.0;
   }
+  if (v_look > 5.5) {
+    if (v_look < 6.5) {
+      // Bands: rows of dark windows between floors of the building's own color.
+      color = mix(color, color * vec3(0.44, 0.47, 0.55), windows(vec2(along, up), vec2(5.0, 4.8), vec2(0.88, 0.46)));
+      return 0.0;
+    }
+    if (v_look < 7.5) {
+      // Fins: tall white ribs that jump sideways every few floors.
+      float story = floor(up / 11.5);
+      float shift = fract(sin(story * 12.9) * 43.7) * 5.0;
+      vec3 glass = color * vec3(0.50, 0.60, 0.68);
+      color = mix(color, glass, windows(vec2(along + shift, up), vec2(5.2, 11.5), vec2(0.62, 0.93)));
+      return ruled(up, 11.5, 0.6) * 0.3;
+    }
+    if (v_look < 8.5) {
+      // Glass: panes in the building's color, pale floors, and a few lights on.
+      vec2 pane = floor(vec2(along / 4.4, up / 4.6));
+      float lit = step(0.86, fract(sin(dot(pane, vec2(12.9, 78.2)) + v_seed * 9.0) * 4375.8));
+      vec3 glass = mix(color * 0.86, vec3(1.0, 0.90, 0.62), lit * 0.55);
+      color = mix(mix(color, vec3(1.0), 0.72), glass, windows(vec2(along, up), vec2(4.4, 4.6), vec2(0.9, 0.72)));
+      return 0.0;
+    }
+    // School: brick, tall windows and a pale trim along the top.
+    color = mix(color, vec3(0.42, 0.45, 0.52), windows(vec2(along, up - 0.6), vec2(4.6, v_top / 3.0), vec2(0.62, 0.55)));
+    color = mix(color, vec3(0.98, 0.93, 0.84), band(up, v_top - 1.6, v_top + 1.0));
+    return 0.0;
+  }
   // Twelve West: pale glass with fine floor lines.
   color = mix(vec3(0.78, 0.88, 0.90), vec3(0.56, 0.72, 0.78), windows(vec2(along, up), vec2(2.4, 3.7), vec2(0.8, 0.62)));
   return ruled(up, 3.7, 0.5) * 0.35;
@@ -237,6 +264,7 @@ void main() {
       ink = floors * smoothstep(0.45, 0.95, up / v_top) * 0.7;
     }
     if (v_look > 0.5) {
+      color = wash;
       ink = facade(along, up, color);
       color = mix(color, color * u_shade, shade);
     }

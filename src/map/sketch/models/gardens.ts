@@ -1,4 +1,4 @@
-// The rose gardens in Ladd's Addition, and Lone Fir Cemetery.
+// The rose gardens in Ladd's Addition and Washington Park, and Lone Fir Cemetery.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
 import type { Shapes } from "./Shapes";
@@ -31,7 +31,25 @@ const lanes: { from: Flat; to: Flat }[] = [
   { from: [2419, 121], to: [2419, 304] },
 ];
 
+// The International Rose Test Garden: long beds between straight paths, as
+// left, right, top and bottom.
+const testBeds: [number, number, number, number][] = [
+  [-2658, -2605, 125, 156],
+  [-2657, -2628, 101, 121],
+  [-2626, -2605, 101, 121],
+  [-2674, -2664, 92, 155],
+  [-2695, -2683, 55, 118],
+  [-2695, -2683, 127, 165],
+  [-2695, -2683, 21, 45],
+  [-2695, -2683, 174, 203],
+  [-2675, -2663, 174, 203],
+];
+const SHAKESPEARE: Flat = [-2638, 184];
+const STAGE: Flat = [-2627, 52];
+
 export const gardenClearings: { from: Flat; to?: Flat; reach: number }[] = [
+  { from: [-2660, 60], to: [-2650, 185], reach: 38 },
+  { from: [-2628, 60], to: [-2612, 200], reach: 34 },
   // Each garden, and the trees on the near side that would hide it.
   ...roseGardens.map(([x, y]) => ({ from: [x, y] as Flat, to: [x + 9, y + 17] as Flat, reach: 25 })),
   { from: [1697, 1296], reach: 34 },
@@ -44,8 +62,9 @@ export const gardenClearings: { from: Flat; to?: Flat; reach: number }[] = [
 ];
 
 /** A round bush: a green dome, dotted with flowers if it has a color. */
-function addBush(shapes: Shapes, [x, y]: Flat, radius: number, color: number[]) {
+function addBush(shapes: Shapes, [x, y]: Flat, radius: number, color: number[], simple = false) {
   shapes.color = color;
+  if (simple) return shapes.turned([x, y], [[radius, 0], [radius * 0.85, radius], [0.01, radius * 1.4]], 5);
   shapes.turned([x, y], [[radius * 0.8, 0], [radius, radius * 0.6], [radius * 0.6, radius * 1.2], [0.01, radius * 1.4]], 7);
 }
 
@@ -78,6 +97,59 @@ function addRoseGarden(shapes: Shapes, [x, y]: Flat, which: number) {
     }
   }
   addBush(shapes, [x, y], 2.4, ROSES[which % ROSES.length]);
+}
+
+function addTestGarden(shapes: Shapes) {
+  for (const [b, [left, right, top, bottom]] of testBeds.entries()) {
+    // Beds run in pairs of rows with grass between them.
+    const rows = Math.max(1, Math.round((bottom - top) / 5));
+    const deep = (bottom - top) / rows;
+    for (let row = 0; row < rows; row++) {
+      const y = top + (row + 0.5) * deep;
+      shapes.color = rgb("#7da851");
+      shapes.prism([[left, y - 1.5], [right, y - 1.5], [right, y + 1.5], [left, y + 1.5]], 0, 0.6);
+      const count = Math.round((right - left) / 3.6);
+      // Every kind gets its own stretch of a row.
+      for (let i = 0; i < count; i++) {
+        const kind = Math.floor(i / 4) * 2 + row + b * 2;
+        addBush(shapes, [left + ((i + 0.5) / count) * (right - left), y], 1.45, ROSES[kind % ROSES.length], true);
+      }
+    }
+  }
+  // Shakespeare has a round one to himself.
+  const [x, y] = SHAKESPEARE;
+  for (let i = 0; i < 12; i++) {
+    if (i % 3 === 0) continue;
+    const angle = (i / 12) * Math.PI * 2;
+    addBush(shapes, [x + Math.cos(angle) * 9.5, y + Math.sin(angle) * 9.5], 1.9, ROSES[i % ROSES.length]);
+  }
+  shapes.color = rgb("#d98a72");
+  shapes.turned(SHAKESPEARE, [[4, 0], [4, 0.8], [0.01, 0.9]], 14);
+  shapes.color = rgb("#f2ece0");
+  shapes.turned(SHAKESPEARE, [[1.1, 0.8], [0.7, 3], [1.2, 3.3], [0.9, 4.6], [0.01, 5.2]], 8);
+}
+
+/** Grass steps around a stage, for the free concerts. */
+function addAmphitheater(shapes: Shapes) {
+  const [x, y] = STAGE;
+  for (let row = 0; row < 7; row++) {
+    const r = 17 + row * 4.6;
+    const up = 0.5 + row * 0.75;
+    const arc = (radius: number, z: number) =>
+      Array.from({ length: 13 }, (_, i): [number, number, number] => {
+        // From south-southwest around to north.
+        const angle = Math.PI * (0.62 + (i / 12) * 0.82);
+        return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, z];
+      });
+    const [front, lip, back] = [arc(r, 0), arc(r, up), arc(r + 4.6, up)];
+    for (const [color, near, far] of [["#c9c0ae", front, lip], [row % 2 ? "#bfd968" : "#b1cf5c", lip, back]] as const) {
+      shapes.color = rgb(color);
+      shapes.newPart();
+      for (let i = 1; i < near.length; i++) shapes.polygon([near[i - 1], near[i], far[i], far[i - 1]]);
+    }
+  }
+  shapes.color = rgb("#e2cda6");
+  shapes.prism([[x + 1, y - 9], [x + 10, y - 9], [x + 10, y + 7], [x + 1, y + 7]], 0, 1.4);
 }
 
 // Headstones face the lanes in rows, big enough to see and none of them quite
@@ -128,6 +200,8 @@ export function addGardens(shapes: Shapes) {
   shapes.ownInk = true;
   for (const [i, garden] of roseGardens.entries()) addRoseGarden(shapes, garden, i);
   for (const [i, spot] of camellias.entries()) addBush(shapes, spot, 3.6 + (i % 3) * 0.5, rgb(i % 3 === 0 ? "#6f9a4f" : "#86ad55"));
+  addTestGarden(shapes);
   shapes.ownInk = false;
+  addAmphitheater(shapes);
   addHeadstones(shapes);
 }
