@@ -4,6 +4,7 @@ import { type TownEvent, comingUp } from "../events/events";
 import { loadPlans, savePlans } from "../events/plans";
 import { type Person, crew, withNeighbors } from "../people/crew";
 import { MY_ID, type Me, loadMe, saveMe } from "../people/me";
+import { unpackOnHomeScreen } from "./homeScreen";
 import { type Invite, forgetInvite, reloadOnInvite, takeInvite } from "./invite";
 import { type Going, type Refusal, type Town, askTown, keepCopy, loadCopy } from "./town";
 
@@ -72,6 +73,7 @@ export function useTown() {
   );
 
   useEffect(() => {
+    unpackOnHomeScreen();
     latest.current = loadMe();
     setMe(latest.current);
     const from = takeInvite();

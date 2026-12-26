@@ -16,6 +16,7 @@ import { HOME_RADIUS, MY_ID, blurHome } from "../people/me";
 import { useTown } from "../town/useTown";
 import { watchTraffic } from "../traffic/feed";
 import { EventsPanel } from "./EventsPanel";
+import { HomeScreenTip } from "./HomeScreenTip";
 import { Logo } from "./Logo";
 import { Maker } from "./Maker";
 import { PersonPicture } from "./PersonPicture";
@@ -421,6 +422,9 @@ export function CityMap() {
           onTyping={setTyping}
         />
       )}
+
+      {/* Kept here all along, to catch Chrome's offer whenever it comes. */}
+      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !requesting && trouble === "ok"} />
 
       {followed && !saying && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
 

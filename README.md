@@ -117,6 +117,15 @@ on the map, behind any buildings in the way.
   [described here](https://pnwphotoblog.com/goodbye-made-in-oregon-sign-2/). The
   timing is a guess. The stag's nose is red in December.
 
+## On a phone's home screen
+
+People with a character see one tip, on phones only, about adding the site to
+their home screen. On Android it's a button when Chrome allows that. On an iPhone
+the home screen version can't see what Safari saved, so for an hour after the tip
+shows, the character and the invite also sit in cookies, which iOS 17.2 and later
+[copies over](https://webkit.org/?p=14787). While they last, those cookies go to
+GitHub Pages with every request. Not yet tried on a real iPhone.
+
 ## Traffic and weather
 
 - **Weather** comes straight from [Open-Meteo](https://open-meteo.com/) to each
