@@ -60,15 +60,13 @@ export function plainNote(note: string): string {
 
 /** Everything that isn't over yet, soonest first. Of a repeating event, only the next one. */
 export function fromCalendar(raw: RawEvent[], going: [string, string][] = [], now = new Date()): TownEvent[] {
-  const seen = new Set<string>();
-  return raw
-    .filter(({ end }) => end > now.getTime())
-    .sort((a, b) => a.start - b.start)
-    .filter(({ title, place }) => {
-      const key = `${title}\n${place}`;
-      return !seen.has(key) && seen.add(key);
-    })
-    .map(({ id, title, place, note, at, allDay, start, end }) => {
+  const repeats = new Map<string, RawEvent[]>();
+  for (const event of raw.filter(({ end }) => end > now.getTime()).sort((a, b) => a.start - b.start)) {
+    const key = `${event.title}\n${event.place}`;
+    repeats.set(key, [...(repeats.get(key) ?? []), event]);
+  }
+  return [...repeats.values()]
+    .map(([{ id, title, place, note, at, allDay, start, end }, ...later]) => {
       const words = plainNote(note);
       const named = at ? undefined : (knownPlace(place) ?? knownPlace(title) ?? knownPlace(words));
       const spot = at ?? named?.at;
@@ -81,6 +79,7 @@ export function fromCalendar(raw: RawEvent[], going: [string, string][] = [], no
         start: new Date(start),
         end: new Date(end),
         allDay,
+        later: later.map((again) => new Date(again.start)),
         note: words,
         there: going.filter(([event]) => event === id).map(([, person]) => person),
       };

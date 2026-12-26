@@ -3,6 +3,7 @@
 export const palette = {
   paper: "#fcfaf5",
   street: "#e4ded3",
+  runway: "#cbc8c9",
   rail: "#c9b494",
   grass: "#cfe06b",
   woods: "#b3cf58",

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { type TownEvent, isOn, whenText } from "../events/events";
+import { type TownEvent, againText, isOn, whenText } from "../events/events";
+import type { EventSpot } from "../events/spots";
 import type { Person } from "../people/crew";
 import { MY_ID } from "../people/me";
 import { PersonPicture } from "./PersonPicture";
@@ -10,48 +11,54 @@ import "./EventsPanel.css";
 type Props = {
   /** Missing when the shared calendar can't be read, or hasn't been yet. */
   events?: TownEvent[];
+  /** The sign that was tapped, if several events share it. */
+  spot?: EventSpot;
   picked?: TownEvent;
   /** Are these from the friends' own calendar, or made up? */
   real: boolean;
   waiting: boolean;
   /** Everyone in town, for the faces of whoever is going. */
   people: Person[];
-  onPick: (id?: string) => void;
+  onPick: (id: string) => void;
+  /** To the list this came from: everything at the spot, or everything. */
+  onBack: () => void;
   /** Missing for a visitor without a character. */
   onGo?: (id: string, yes: boolean) => void;
   onNeedCharacter: () => void;
   onClose: () => void;
 };
 
-/** The list of what's coming up, or one event from it. */
-export function EventsPanel({ events, picked, real, waiting, people, onPick, onGo, onNeedCharacter, onClose }: Props) {
+/** The list of what's coming up, everywhere or at one spot, or one event from it. */
+export function EventsPanel({ events, spot, picked, real, waiting, people, onPick, onBack, onGo, onNeedCharacter, onClose }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), [picked?.id]);
+  useEffect(() => heading.current?.focus(), [picked?.id, spot?.key]);
+  const place = spot?.lead.place?.split(",")[0] ?? "this spot";
 
   return (
     <section className="events" aria-label="Events" onKeyDown={(key) => key.key === "Escape" && onClose()}>
       <header>
-        {picked && <button type="button" onClick={() => onPick(undefined)}>All events</button>}
+        {(picked || spot) && <button type="button" onClick={onBack}>{picked && spot ? `All ${spot.events.length} here` : "All events"}</button>}
         <button type="button" className="round events-close" aria-label="Close" onClick={onClose}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
         </button>
       </header>
-      <h2 ref={heading} tabIndex={-1}>{picked ? picked.title : "What’s on"}</h2>
+      <h2 ref={heading} tabIndex={-1}>{picked ? picked.title : spot ? `What’s on at ${place}` : "What’s on"}</h2>
       {picked ? (
         <div className="event-detail">
           <p className="event-when">{whenText(picked)}{picked.place && <><br />{picked.place}</>}</p>
+          {againText(picked) && <p>{againText(picked)}.</p>}
           {picked.away && <p className="event-note">{picked.away}</p>}
           {picked.note && <p className="event-note">{withLinks(picked.note)}</p>}
           <Guests event={picked} people={people} onGo={onGo} onNeedCharacter={onNeedCharacter} />
         </div>
       ) : (
         <ul>
-          {events?.map((event) => (
+          {(spot?.events ?? events)?.map((event) => (
             <li key={event.id}>
               <button type="button" data-now={isOn(event) || undefined} onClick={() => onPick(event.id)}>
                 <strong>{event.title}</strong>
-                <span>{whenText(event)}</span>
-                {event.place && <span>{event.place}</span>}
+                <span>{whenText(event)}{event.later?.length ? ", and it repeats" : ""}</span>
+                {!spot && event.place && <span>{event.place}</span>}
                 {event.there.includes(MY_ID) && <span className="event-mine">You’re going</span>}
               </button>
             </li>

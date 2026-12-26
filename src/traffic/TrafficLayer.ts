@@ -23,8 +23,9 @@ const HEADINGS = 48;
 const PART = (Math.PI * 2) / HEADINGS;
 const LOOP = 0.9; // Seconds, for paddles and such.
 // How long a bus is drawn, in screen pixels, at each zoom level.
-const LONG: [number, number][] = [[11, 9], [13, 17], [15, 30], [16, 44], [17, 68], [18, 108], [19, 180]];
-const FROM = 12.2; // The zoom level where they start to show.
+const LONG: [number, number][] = [[14, 23.5], [15, 30], [16, 44], [17, 68], [18, 108], [19, 180]];
+const FROM = 14; // The zoom level where they start to show, along with the houses and trees.
+const SIGNS_FROM = 12.2;
 const TAGS_FROM = 16;
 const NEAR_GROUND = 60; // Meters. Anything lower can pass behind buildings.
 
@@ -61,12 +62,13 @@ export class TrafficLayer implements CustomLayerInterface {
 
   render(_: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
     const view = new View(this.map, args);
-    if (view.zoom < FROM) return;
+    if (view.zoom < SIGNS_FROM) return;
     const long = byZoom(LONG, view.zoom);
     const now = Date.now() / 1000;
-    this.traffic.update(long * LENGTHS.max * view.size, now);
     this.addSign(view, now);
     this.addLoaf(view, now);
+    if (view.zoom < FROM) return this.quads.draw(this.sheet);
+    this.traffic.update(long * LENGTHS.max * view.size, now);
     this.placed = this.traffic.vehicles
       .map((vehicle) => ({ vehicle, ...view.place(vehicle.x, vehicle.y, vehicle.up) }))
       .filter(({ x, y }) => x > -200 && y > -200 && x < view.width + 200 && y < view.height + 200)
@@ -88,13 +90,13 @@ export class TrafficLayer implements CustomLayerInterface {
       .sort((a, b) => a.gap - b.gap)[0]?.vehicle;
   }
 
-  private addVehicle(view: View, { vehicle: { id, trip, model, color, heading, sign, ...at }, x, y }: Placed, long: number, now: number) {
+  private addVehicle(view: View, { vehicle: { id, trip, model, color, heading, sign, long: meters, ...at }, x, y }: Placed, long: number, now: number) {
     const { quads, sheet } = this;
     const turn = heading - view.bearing;
     const nth = ((Math.round(turn / PART) % HEADINGS) + HEADINGS) % HEADINGS;
     const frames = MOVING[model] ?? 1;
     const frame = Math.floor((now / LOOP) * frames) % frames;
-    const scale = (long * LENGTHS[model]) / 100;
+    const scale = (meters ? meters / view.size : long * LENGTHS[model]) / 100;
     // The one someone tapped shows faintly through buildings, so it doesn't get lost.
     const picked = trip === this.traffic.picked;
     // How far its near end sticks out toward us, or a bridge would hide its own buses. Boats go under bridges.

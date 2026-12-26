@@ -54,6 +54,7 @@ Every change to the `main` branch is published automatically by
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
 | Soccer balls, and heading and kicking them | `src/people/Ball.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
+| PDX, its gates and its made-up planes | `src/traffic/airport.ts` |
 | The made-up events | `src/events/events.ts` |
 | The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
@@ -127,7 +128,8 @@ Worth reading:
   and the Vancouver waterfront, in `src/map/clearArea.json`. Everything inside is
   drawn in full color.
 - **Names:** loose neighborhood names from far away, particular spots up close.
-- **Clouds** cover everything past that line. Searching for something out there
+- **Clouds** cover everything past that line. Their torn edge strays from it by up to
+  a mile, see `src/map/sketch/clearPicture.ts`. Searching for something out there
   goes to the edge of town in its direction, and people who live out there hang
   around the middle of town.
 - **Camera:** the map library can't draw a true parallel (axonometric) view, but
@@ -253,6 +255,8 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   shows the next six weeks of a shared Google Calendar. An event gets a sign if it
   has an address, or names a place listed in `src/events/calendar.ts`. The rest
   are only in the What's on list.
+- **Several events at one spot** share a sign with a count, and tapping it lists
+  them. Of a repeating event, only the next one is shown, with the dates after it.
 - **Events under the clouds** get a sign in the fog, just past the edge of town in
   their direction. See `src/events/faraway.ts`.
 - **Made-up events:** they always have dates coming up, and one is always on now.

@@ -1,5 +1,7 @@
 .city .event-marker {
   display: grid;
+  /* Or a long name would push the sign off its spot. */
+  grid-template-columns: 100%;
   justify-items: center;
   width: 60px;
   min-height: 0;
@@ -55,12 +57,31 @@
 }
 
 /* Only what's on right now, with someone going, hops for attention. */
-.event-marker[data-now="true"][data-going="true"] svg {
+.event-marker[data-hopping="true"] svg {
   animation: event-hop 1.6s ease-in-out infinite;
 }
 
 .event-marker[data-picked="true"] svg {
   width: 44px;
+}
+
+/* How many events share this sign, if it's more than one. */
+.event-marker b {
+  position: absolute;
+  top: -4px;
+  left: calc(50% + 7px);
+  min-width: 14px;
+  padding: 0 4px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.event-marker b:empty {
+  display: none;
 }
 
 .event-marker span {

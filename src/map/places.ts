@@ -24,7 +24,7 @@ export const areas: Place[] = [
   { name: "Mount Tabor", longitude: -122.5945, latitude: 45.5122, from: 11 },
   { name: "Sellwood", longitude: -122.652, latitude: 45.468, from: 11 },
   { name: "Forest Park", longitude: -122.754, latitude: 45.57, from: 11 },
-  { name: "The Airport", longitude: -122.597, latitude: 45.588, from: 11 },
+  { name: "PDX", longitude: -122.597, latitude: 45.588, from: 11 },
   { name: "Vancouver", longitude: -122.67, latitude: 45.6285, from: 11 },
   { name: "Laurelhurst", longitude: -122.6235, latitude: 45.5265, from: 12 },
   { name: "Division", longitude: -122.628, latitude: 45.5045, from: 12.4 },
@@ -46,6 +46,7 @@ export const spots: Place[] = [
   { name: "Park Blocks", longitude: -122.6832, latitude: 45.5152, from: AREAS_UNTIL },
   { name: "Lone Fir Cemetery", longitude: -122.6424, latitude: 45.5181, from: 14.8 },
   { name: "Duckworth Dock", longitude: -122.6662, latitude: 45.5246, from: 15 },
+  { name: "PDX", longitude: -122.5935, latitude: 45.5876, from: AREAS_UNTIL },
   { name: "Rose Garden", longitude: -122.7051, latitude: 45.5181, from: 14.8 },
 ];
 
@@ -75,6 +76,7 @@ export const OUR_NAMES: Record<string, string> = {
   "Chapman Elementary School": "Chapman School",
   "Holy Trinity Greek Orthodox Church": "Holy Trinity",
   "Ladd Circle": "Ladd’s Circle",
+  "Portland International Airport": "PDX",
   "Oregon Museum of Science and Industry": "OMSI",
   "Veterans Memorial Coliseum": "The Coliseum",
 };
