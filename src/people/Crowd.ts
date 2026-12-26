@@ -78,7 +78,8 @@ export class Crowd {
   puffs: Puff[] = [];
   /** People standing on each other's heads. */
   piles: Pile[] = [];
-  readonly ball = new Ball(this);
+  /** On the grass at Wallace Park, and on the field at Providence Park. */
+  readonly balls = [new Ball(this, [-2537, -1421]), new Ball(this, [-1605.25, -148])];
   readonly cat = new Cat(this);
   time = 0;
   /** How many meters one screen pixel covers. */
@@ -176,14 +177,14 @@ export class Crowd {
       else walker.moving = false;
     }
     this.piles = this.piles.filter((pile) => balance(this, pile, seconds));
-    this.ball.update(seconds);
+    for (const ball of this.balls) ball.update(seconds);
     this.cat.update(seconds);
     if (seconds) this.greet();
   }
 
   /** Is anyone being played with right now? */
   get playing() {
-    return this.puffs.length > 0 || this.ball.moving || this.cat.hopping || this.walkers.some((w) => w.play || w.pop);
+    return this.puffs.length > 0 || this.balls.some((ball) => ball.moving) || this.cat.hopping || this.walkers.some((w) => w.play || w.pop);
   }
 
   /** A tap. It pops the balloon of anyone who's up in the air. */
@@ -294,8 +295,8 @@ export class Crowd {
     w.actAt = this.time + between(12, 45);
     const chance = Math.random();
     // Nobody can walk past a loose ball.
-    const { ball } = this;
-    if (chance < 0.7 && Math.hypot(ball.x - w.x, ball.y - w.y) < 180 && this.clearWay(w, ball.x, ball.y)) {
+    const ball = this.balls.find(({ x, y }) => Math.hypot(x - w.x, y - w.y) < 180 && this.clearWay(w, x, y));
+    if (chance < 0.7 && ball) {
       w.errand = { to: [ball.x, ball.y], act: "kickups" };
       return;
     }

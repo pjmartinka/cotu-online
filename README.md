@@ -31,8 +31,10 @@ Every change to the `main` branch is published automatically by
 | Bridge colors | `src/map/bridgeColors.ts` |
 | Bridge models | `src/map/sketch/models/bridges.ts` |
 | Landmarks with their own look | `src/map/sketch/models/landmarks.ts` |
+| How buildings and trees spring up | `src/map/sketch/Spring.ts` |
 | House roofs, and their steepness | `src/map/sketch/roofs.ts` |
 | Which buildings get a name when tapped | `src/map/BuildingNames.ts`, and our own names in `src/map/places.ts` |
+| What the search bar finds, and in what order | `src/search/search.ts` |
 | The title | `src/components/Logo.tsx` |
 | Colors | `src/map/palette.ts` |
 | Pencil lines, floors, trees, paper and clouds | `src/map/sketch/shaders.ts` |
@@ -46,9 +48,10 @@ Every change to the `main` branch is published automatically by
 | What people get up to, like kayaking and picnics | `src/people/draw/acts.ts` |
 | How people walk, what they choose to do, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
-| The ball at Wallace Park | `src/people/Ball.ts` |
+| Soccer balls, and heading and kicking them | `src/people/Ball.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
 | The made-up events | `src/events/events.ts` |
+| The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
 | The script inside the Google Sheet | `sheet/town.gs` |
@@ -72,10 +75,45 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
    number or the ground color changes, then adds crayon strokes, paper grain and
    the clouds.
 
+Low outlines of buildings appear when you zoom in past level 13. They spring up to
+their real height at 14, trees follow just after, and it all folds away on the way out. `Spring.ts` has the timing. Map squares come in two sets,
+simple and detailed, that swap at level 14. `SketchLayer.ts` fetches the other set a
+little early and keeps the old one standing until its replacement is ready.
+
 People, vehicles and the Portland sign are flat pictures placed on top. They share
 three files in `src/map/`: `View.ts` finds where a spot in town is on the screen,
 `PictureSheet.ts` draws each picture once and keeps it, and `Quads.ts` puts them
 on the map, behind any buildings in the way.
+
+## How it should feel
+
+Like the best corners of the 2000s web: Club Penguin, Neopets, a buddy list full
+of friends, Addicting Games, Twitter and Facebook before the pictures. You wander
+around, and what you find feels personal, as if you were the first to notice it.
+
+- **Nothing is forced.** No tours, scores, streaks or nudges to come back. Looking
+  around for a minute and leaving is a fine way to use it.
+- **Let people find things.** Leave small surprises unlabeled and unannounced. If
+  poking at it is enough to work it out, it doesn't need a hint.
+- **Everything answers a touch,** and always the same way. A tap pokes. A drag picks
+  up, and letting go on the move throws. Anything that looks loose should be loose.
+- **Things have weight.** They swing, bounce, splash and roll to a stop, and they
+  stay where they land instead of snapping back.
+- **There's no wrong move.** Playing around can't break or lose anything, or bother
+  anyone else.
+- **Somebody made this.** Specific, local and a bit odd beats polished and general.
+- **One town, not many rooms,** so friends keep running into each other.
+
+Worth reading:
+
+- [My website is a shifting house next to a river of knowledge](https://thecreativeindependent.com/essays/laurel-schwulst-my-website-is-a-shifting-house-next-to-a-river-of-knowledge-what-could-yours-be/)
+  by Laurel Schwulst, on websites as rooms, gardens and puddles.
+- [An interview about Windosill](https://www.gamedeveloper.com/game-platforms/interview-windosill-s-smith-on-devising-indie-abstraction)
+  with its maker, Patrick Smith: "Discovery is probably the point of the game."
+- [We made these sites for kids](https://thehistoryoftheweb.com/we-made-these-sites-for-kids/)
+  by Jay Hoffmann, on how players of Neopets and Club Penguin made up games of their own.
+- [Twenty questions for Lance Priebe](https://theislandersapp.pages.dev/interview/rocketsnail-on-games-and-worlds),
+  a creator of Club Penguin, including why more rooms mean fewer encounters.
 
 ## Decisions so far
 
@@ -102,9 +140,12 @@ on the map, behind any buildings in the way.
   not its roof, so `scripts/update-roofs.mjs` guesses: steep gables and some hips
   before 1940, low hips and gables mid-century, steep or flat for new ones. Shops
   and big apartments stay flat. `src/map/sketch/roofs.ts` then fits one or two
-  simple roofs to each house's outline, on the visitor's device. So far this only
-  covers four map squares around Ladd's Addition. To cover more, add squares to
-  the script and run it.
+  simple roofs to each outline, on the visitor's device. Heights in the map data go
+  to the peak, so the walls stop short of that. A height that looks like the tree
+  next door or a steeple gets capped. Churches are found by their name on the map
+  and get a steep gable. To refresh the list, run `node scripts/update-roofs.mjs`.
+- **Small buildings** have finer pencil work than big ones: siding and small
+  windows, in `house` in `shaders.ts`.
 - **Bridges:** the 12 over the Willamette are simple models. Spans and towers
   follow the real ones, but roadways sit lower, because the map's ground is flat
   and the ramps have to reach it. Ramps follow `riverBridges.json`, a copy of 13
@@ -156,8 +197,10 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   [adsb.lol](https://www.adsb.lol/), and everyone's map shares its answer. Live
   buses and trains have an amber sign saying where they're going.
 - **Everyone else sees made-up ones** following real routes in
-  `src/traffic/routes.json`. Those also take over if a feed stops answering. To
-  refresh the routes, run `node scripts/update-routes.mjs`.
+  `src/traffic/routes.json`. A map that has had real buses and trains never mixes
+  in made-up ones. Planes are the exception: adsb.lol only answers so many times a
+  day, so made-up ones often fill in. To refresh the routes, run
+  `node scripts/update-routes.mjs`.
 - **Tapping a bus or train** shows its line and route. The names are TriMet's own,
   in `src/traffic/lineNames.json`.
 - **Building names** stay off the map until someone zooms in close or taps the
@@ -205,9 +248,19 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   to pick them up, and let go while moving to throw them. In water they splash,
   then swim to shore or find a boat. They stay around wherever they land. Only the
   person doing it sees it.
+- **Soccer balls:** there's one at Wallace Park and one on the field at Providence
+  Park. Tap, carry and throw them the same way. Someone with a ball flying at them
+  tries to head or kick it, to whoever is close by or back where it came from. One
+  time in five it goes wrong. A ball goes home after two minutes alone.
 - **Piles:** let go of someone gently over another person's head and they stand on
   it. Piles sway more with every person, and landing off center tips them. Left
   alone, they come down after about a minute. See `src/people/piles.ts`.
+- **Search** finds places, streets, addresses and people, all on the visitor's own
+  device, so nobody else learns what they typed. The names come from the map data,
+  and are refreshed with `node scripts/update-search.mjs`. An address lands about
+  where its number falls along the block, usually within 100 meters, going by the
+  city's street list. That's refreshed with `node scripts/update-addresses.mjs`. There are no zoom buttons: pinch,
+  scroll, or press + and - on a keyboard.
 - **Speech bubbles:** tap your own character, "Find me" or the chat button to give
   them something to say. It pops up for a few seconds whenever anyone gets close, one person at a
   time. In the real town it's kept in the People tab, in the Says column.
@@ -249,7 +302,8 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 available under the Open Database License, including `riverBridges.json`. Tiles by
 [OpenFreeMap](https://openfreemap.org) and
 [OpenMapTiles](https://www.openmaptiles.org/). City limits: Metro Data
-Resource Center, by way of the City of Portland's open data. Trees: City of
+Resource Center, by way of the City of Portland's open data. House numbers and
+trees: City of
 Portland open data (public domain). Weather: [Open-Meteo](https://open-meteo.com/)
 (CC BY 4.0). Live buses and trains: [TriMet](https://developer.trimet.org/). Live
 planes: [adsb.lol](https://www.adsb.lol/) (ODbL). Lettering: Macondo

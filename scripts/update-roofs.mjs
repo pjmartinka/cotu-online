@@ -2,14 +2,14 @@
 // probably have, and packs that into small files in public/roofs, one per square
 // of the map. The list has no roof shapes, so this goes by age and type. Run it
 // by hand:  node scripts/update-roofs.mjs
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 
 const SERVICE = "https://www.portlandmaps.com/arcgis/rest/services/Public/Basemap_Color_Buildings/MapServer/0";
 const ZOOM = 14;
 const STEPS = 4096;
 const PAGE = 2000;
-// Trying it around Ladd's Addition first. Add squares here to cover more of town.
-const SQUARES = [[2609, 5860], [2610, 5860], [2609, 5861], [2610, 5861]];
+// The same squares as the street trees, which cover the whole city.
+const SQUARES = JSON.parse(await readFile("src/map/sketch/treeSquares.json", "utf8")).map((square) => square.split("-").map(Number));
 // Buildings just over the edge are drawn from both sides, so both need to know.
 const EDGE = 128;
 const SHIFT = 512;
@@ -22,9 +22,19 @@ const STEEP_HIP = 1;
 const LOW_GABLE = 2;
 const LOW_HIP = 3;
 
+/** The size of an outline given in longitude and latitude. */
+function squareMeters(points) {
+  const [east, north] = [111320 * Math.cos((45.52 * Math.PI) / 180), 111150];
+  const [[x0, y0]] = points;
+  const twice = points.slice(1).reduce((sum, [x, y], i) => sum + (points[i][0] - x0) * (y - y0) - (x - x0) * (points[i][1] - y0), 0);
+  return (Math.abs(twice) / 2) * east * north;
+}
+
 /** The likely roof, or undefined for a flat one. "Chance" is from 0 to 1, and always the same for a building. */
-function roofFor({ BLDG_TYPE: type, BLDG_USE: use, YEAR_BUILT: year }, chance) {
+function roofFor({ BLDG_TYPE: type, BLDG_USE: use, YEAR_BUILT: year }, size, chance) {
   const known = (type ?? "").trim();
+  // With no type, "residential" is about the lot. Churches turn up here too.
+  if ((!known || known === "Unknown") && size > 330) return undefined;
   if (!HOME.test(known && known !== "Unknown" ? known : use ?? "")) return undefined;
   if (/multi/i.test(use ?? "") && !/house|plex/i.test(known)) return undefined;
   if (/garage|accessory/i.test(known)) return chance < 0.7 ? LOW_GABLE : LOW_HIP;
@@ -77,9 +87,8 @@ async function buildingsIn(x, y) {
   }
 }
 
-await rm("public/roofs", { recursive: true, force: true });
-await mkdir("public/roofs", { recursive: true });
 const tally = [0, 0, 0, 0];
+const files = new Map();
 for (const [x, y] of SQUARES) {
   const packed = new Set();
   for (const { attributes, geometry } of await buildingsIn(x, y)) {
@@ -91,13 +100,16 @@ for (const [x, y] of SQUARES) {
     if (px < -EDGE || py < -EDGE || px > STEPS + EDGE || py > STEPS + EDGE) continue;
     // Tied to the spot on the whole map, so both squares agree at an edge.
     const chance = Math.abs(Math.sin((x * STEPS + px) * 12.9898 + (y * STEPS + py) * 78.233) * 43758.5453) % 1;
-    const roof = roofFor(attributes, chance);
+    const roof = roofFor(attributes, squareMeters(points), chance);
     if (roof === undefined) continue;
     tally[roof]++;
     // One number per building: 13 bits across, 13 down, 2 for the roof.
     packed.add(((px + SHIFT) * 2 ** 15 + (py + SHIFT) * 4 + roof) >>> 0);
   }
-  await writeFile(`public/roofs/${x}-${y}.bin`, Uint32Array.from(packed).sort());
+  if (packed.size) files.set(`${x}-${y}`, Uint32Array.from(packed).sort());
 }
-await writeFile("src/map/sketch/roofSquares.json", `${JSON.stringify(SQUARES.map((square) => square.join("-")).sort())}\n`);
+await rm("public/roofs", { recursive: true, force: true });
+await mkdir("public/roofs", { recursive: true });
+for (const [square, roofs] of files) await writeFile(`public/roofs/${square}.bin`, roofs);
+await writeFile("src/map/sketch/roofSquares.json", `${JSON.stringify([...files.keys()].sort())}\n`);
 console.log(`steep gables ${tally[0]}, steep hips ${tally[1]}, low gables ${tally[2]}, low hips ${tally[3]}`);

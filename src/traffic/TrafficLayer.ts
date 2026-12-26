@@ -4,16 +4,18 @@ import { Quads } from "../map/Quads";
 import { View, byZoom } from "../map/View";
 import { INK, type Pen, inside, shape } from "../people/draw/pen";
 import { LENGTHS, MOVING, drawVehicle, onWheels } from "./drawVehicle";
+import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
-type Picture = "vehicle" | "tag" | "card" | "sign";
+type Picture = "vehicle" | "tag" | "card" | "sign" | "loaf";
 
 const CELLS: Record<Picture, Cell> = {
   vehicle: { left: -88, top: -78, width: 176, height: 134, detail: 1.25, count: 126 },
   tag: { left: -170, top: -30, width: 340, height: 60, detail: 0.9, count: 40 },
   card: { left: -230, top: -10, width: 460, height: 130, detail: 1, count: 2 },
   sign: SIGN_CELL,
+  loaf: LOAF_CELL,
 };
 
 const HEADINGS = 48;
@@ -29,7 +31,7 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 type Placed = { vehicle: Vehicle; x: number; y: number };
 
-/** Draws everything that moves around town by itself, and the lights on the big sign. */
+/** Draws everything that moves around town by itself, and the two signs that do. */
 export class TrafficLayer implements CustomLayerInterface {
   readonly id = "traffic";
   readonly type = "custom" as const;
@@ -63,6 +65,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const now = Date.now() / 1000;
     this.traffic.update(long * LENGTHS.max * view.size, now);
     this.addSign(view, now);
+    this.addLoaf(view, now);
     this.placed = this.traffic.vehicles
       .map((vehicle) => ({ vehicle, ...view.place(vehicle.x, vehicle.y, vehicle.up) }))
       .filter(({ x, y }) => x > -200 && y > -200 && x < view.width + 200 && y < view.height + 200)
@@ -117,7 +120,8 @@ export class TrafficLayer implements CustomLayerInterface {
       y + bob + across * sin + down * cos,
     ]);
     quads.add(view, picture, corners, show);
-    if (!sign || picked || view.zoom < TAGS_FROM) return;
+    // Only the front car of a train has a sign.
+    if (!sign || id !== trip || picked || view.zoom < TAGS_FROM) return;
     const size = 0.36;
     const under = y + 26 * scale;
     quads.addBox(view, sheet.get("tag", sign, (pen) => drawTag(pen, sign)), x + tag.left * size, under, x - tag.left * size, under + tag.height * size, { ...show, solid: clamp((view.zoom - TAGS_FROM) * 3) });
@@ -136,6 +140,13 @@ export class TrafficLayer implements CustomLayerInterface {
     const size = 0.5;
     const top = y + (long * LENGTHS[vehicle.model] * 0.3 + 6);
     this.quads.addBox(view, box, x + card.left * size, top, x - card.left * size, top + card.height * size, { depth: -1, hides: 0 });
+  }
+
+  private addLoaf(view: View, now: number) {
+    const { pieces, middle, reach } = placeLoaf(view, now);
+    const show = { depth: view.depthAt(...middle, reach), solid: clamp((view.zoom - 14) * 2) };
+    if (!show.solid) return;
+    for (const { part, corners, solid } of pieces) this.quads.add(view, trimmed(this.sheet.get("loaf", part, (pen) => drawLoafPart(pen, part))), corners, { ...show, solid: show.solid * solid });
   }
 
   /** The sign is a flat board, so its corners are found in town and then on the screen. */

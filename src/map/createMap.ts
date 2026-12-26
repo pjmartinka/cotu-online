@@ -11,10 +11,13 @@ import { BuildingNames } from "./BuildingNames";
 import { type LngLat, fromMeters, toMeters } from "./ground";
 import { IdleCamera } from "./IdleCamera";
 import { FIRST_LABEL, cityStyle } from "./layers";
+import { places } from "./places";
 import { SketchLayer } from "./sketch/SketchLayer";
 import { CITY, PICKING, ROUTE, WEATHER_CREDIT } from "./sources";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+const SPOT_ZOOM = 15.5;
 
 export type World = {
   map: MapLibreMap;
@@ -25,6 +28,8 @@ export type World = {
   traffic: Traffic;
   /** Shows a circle on the ground, while someone picks a spot. */
   showCircle: (center?: LngLat, radius?: number) => void;
+  /** Flies somewhere and says what it's called. */
+  visit: (name: string, at: LngLat, zoom: number) => void;
   remove: () => void;
 };
 
@@ -106,7 +111,16 @@ export async function createWorld(container: HTMLElement): Promise<World> {
     showCircle(center, radius = 0) {
       map.getSource<GeoJSONSource>(PICKING)?.setData({ type: "FeatureCollection", features: center ? [circle(center, radius)] : [] });
     },
+    visit(name, at, zoom) {
+      camera.stop();
+      names.clear();
+      map.flyTo({ center: at, zoom });
+      // Neighborhoods and our own places have a name on the map already.
+      if (zoom < SPOT_ZOOM || places.some((place) => place.name === name)) return;
+      map.once("moveend", () => names.label(at, [name]));
+    },
     remove() {
+      names.clear();
       camera.remove();
       hands.remove();
       crowd.stop();

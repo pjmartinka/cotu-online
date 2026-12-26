@@ -12,6 +12,8 @@
 
 import { rgb } from "../palette";
 import foliage from "./foliage.json";
+import { DEFAULT_HEIGHT_METERS, EXTENT } from "./buildTile";
+import { RISE, SCATTER, SPREAD } from "./Spring";
 
 export const MAX_PLACES = 24;
 
@@ -37,6 +39,22 @@ float finishedAt(vec2 ground) {
 }
 `;
 
+// How much of its height something has while it springs up. See Spring.ts.
+const springing = /* glsl */ `
+// Each spring is where it spreads from, how far to the edge of the screen, and its clock.
+uniform float u_rise; // 0 to 1, for a square of the map that has only just arrived
+
+float springy(float progress) {
+  float left = clamp(progress, 0.0, 1.0) - 1.0;
+  return 1.0 + 2.4 * left * left * left + 1.4 * left * left;
+}
+
+float springAt(vec4 spring, vec2 ground, float later) {
+  float wait = min(1.0, distance(ground, spring.xy) / spring.z) * ${SPREAD.toFixed(2)} + later * ${SCATTER.toFixed(2)};
+  return springy((spring.w - wait) / ${RISE.toFixed(2)});
+}
+`;
+
 export const buildingVertex = /* glsl */ `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 a_position;
@@ -46,7 +64,8 @@ layout(location = 3) in vec2 a_seed;     // random seed, look
 layout(location = 4) in vec4 a_real;     // real color, if known
 uniform mat4 u_matrix;
 uniform vec3 u_tile; // ground position of the tile corner, and size of one unit
-uniform float u_rise;
+uniform vec4 u_spring;
+uniform vec4 u_tall; // the same, for whatever is taller than LOW
 out vec2 v_position;
 out vec2 v_wall; // along, up, in meters
 out float v_finished;
@@ -55,10 +74,16 @@ flat out float v_top;
 flat out float v_seed;
 flat out float v_look;
 flat out vec4 v_real;
+out float v_grown;
 flat out vec2 v_normal;
 ${finished}
+${springing}
 void main() {
-  gl_Position = u_matrix * vec4(a_position, a_measures.x * u_rise, 1.0);
+  vec2 ground = u_tile.xy + a_position * u_tile.z;
+  v_grown = springAt(u_spring, ground, 0.0);
+  const float LOW = ${(DEFAULT_HEIGHT_METERS * 10).toFixed(1)};
+  float height = min(a_measures.x, LOW) * v_grown + max(a_measures.x - LOW, 0.0) * springAt(u_tall, ground, 0.0) * springy(u_rise);
+  gl_Position = u_matrix * vec4(a_position, height, 1.0);
   v_position = a_position;
   v_wall = vec2(a_measures.y, a_measures.x) * 0.1;
   v_top = a_measures.z * 0.1;
@@ -67,12 +92,13 @@ void main() {
   v_look = a_seed.y;
   v_real = a_real;
   v_normal = a_facing.xy;
-  v_finished = finishedAt(u_tile.xy + a_position * u_tile.z);
+  v_finished = finishedAt(ground);
 }
 `;
 
 export const buildingFragment = /* glsl */ `#version 300 es
 precision highp float;
+precision highp int; // Phones may otherwise cut whole numbers short, and random() needs all of them.
 in vec2 v_position;
 in vec2 v_wall;
 in float v_finished;
@@ -81,8 +107,9 @@ flat in float v_top;
 flat in float v_seed;
 flat in float v_look;
 flat in vec4 v_real;
+in float v_grown;
 flat in vec2 v_normal;
-uniform vec4 u_bounds;
+uniform int u_quarters; // which quarters of the square to draw, one bit each
 uniform vec2 u_screen_right; // which way on the ground is right on the screen
 uniform sampler2D u_noise;
 uniform vec3 u_white;
@@ -93,8 +120,12 @@ uniform vec3 u_blush;
 layout(location = 0) out vec4 out_color; // color, and how dark the pencil is
 layout(location = 1) out vec4 out_face;  // face number, finished, 1
 
+// In whole numbers, so every graphics card gives a building the same colors.
 float random(float n) {
-  return fract(sin(v_seed * 91.7 + n * 47.3) * 4375.85);
+  uint h = uint(v_seed * 255.0 + 0.5) * 0x9e3779b1u ^ uint(n) * 0x85ebca6bu;
+  h = (h ^ (h >> 15)) * 0x2c1b3c6du;
+  h = (h ^ (h >> 12)) * 0x297a2d39u;
+  return float((h ^ (h >> 15)) & 0xffffu) / 65535.0;
 }
 
 // A pencil line wherever "value" crosses a multiple of "every". It fades out
@@ -206,9 +237,35 @@ float facade(float along, float up, inout vec3 color) {
   return ruled(up, 3.7, 0.5) * 0.35;
 }
 
+// Walls of a house: siding, and small windows with pale frames. Changes the
+// color and returns the pencil marks.
+float house(float along, float up, float style, inout vec3 color) {
+  // A church has one row of tall ones.
+  bool church = v_look > 90.5;
+  vec2 room = church ? vec2(4.2, max(v_top, 3.0)) : vec2(2.7, 2.6);
+  vec2 cell = floor(vec2(along, up) / room);
+  vec2 off = abs(vec2(along, up) - (cell + vec2(0.5, 0.56)) * room);
+  // Whole windows only, with a few left out.
+  float shown = step((cell.y + 1.0) * room.y, v_top + 0.35) * step(church ? 0.0 : 0.3, texture(u_noise, (cell + 0.5) / 256.0 + v_seed).r);
+  float soft = fwidth(up) * 0.8;
+  float narrow = style < 0.5 ? 0.42 : 0.62;
+  float pane = max(off.x - narrow, off.y - (church ? room.y * 0.3 : 0.62));
+  float frame = shown * (1.0 - smoothstep(0.2 - soft, 0.2 + soft, pane));
+  float glass = shown * (1.0 - smoothstep(-soft, soft, pane));
+  // One bar across the middle, like a sash.
+  glass *= smoothstep(0.03, 0.03 + soft, off.y);
+  float siding = style < 0.7 ? ruled(up, 0.36, 0.4) * 0.22
+                             : ruled(up, 0.6, 0.4) * pressure(vec2(along / 9.0, up / 7.0)) * 0.3;
+  color = mix(color, vec3(1.0), frame);
+  color = mix(color, vec3(0.50, 0.55, 0.64), glass * 0.85);
+  return siding * (1.0 - frame);
+}
+
 void main() {
-  if (v_position.x < u_bounds.x || v_position.y < u_bounds.y ||
-      v_position.x >= u_bounds.z || v_position.y >= u_bounds.w) discard;
+  const float HALF = ${(EXTENT / 2).toFixed(1)};
+  int quarter = int(v_position.x >= HALF) + 2 * int(v_position.y >= HALF);
+  if (min(v_position.x, v_position.y) < 0.0 || max(v_position.x, v_position.y) >= HALF * 2.0 ||
+      (u_quarters >> quarter & 1) == 0 || v_grown < 0.02) discard;
 
   bool roof = dot(v_normal, v_normal) < 0.01;
   bool tall = v_top > 45.0;
@@ -223,6 +280,12 @@ void main() {
   else if (pick < 0.07) wash = u_ochre;
   else if (pick < 0.13) wash = u_blush;
   else if (pick < 0.16) wash = u_glass;
+  // Houses come in all the colors of a paint store. Churches stay as they are.
+  if (v_look > 89.5 && v_look < 90.5) {
+    const vec3 paints[10] = vec3[](vec3(0.99, 0.98, 0.95), vec3(0.66, 0.77, 0.86), vec3(0.71, 0.80, 0.66), vec3(0.93, 0.63, 0.54), vec3(0.98, 0.84, 0.51),
+                                   vec3(0.80, 0.72, 0.86), vec3(0.55, 0.75, 0.74), vec3(0.95, 0.75, 0.77), vec3(0.80, 0.81, 0.83), vec3(0.87, 0.76, 0.62));
+    wash = paints[int(random(6.0) * 9.99)];
+  }
   // Where the real color is on record, use it, a little faded like old ink.
   if (v_real.a > 0.5) wash = mix(vec3(1.0), v_real.rgb, 0.8) * 0.97 + 0.03;
 
@@ -233,7 +296,7 @@ void main() {
                  : kind < 0.74 ? vec3(0.76, 0.80, 0.65) : kind < 0.88 ? vec3(0.87, 0.63, 0.54) : vec3(0.86, 0.85, 0.83);
     float shade = smoothstep(-0.6, 0.9, dot(normalize(v_normal), u_screen_right));
     color = mix(shingle * 1.08, shingle * 0.84, shade);
-    ink = ruled(v_wall.y, 1.1, 0.5) * pressure(v_position / 60.0) * 0.3;
+    ink = ruled(v_wall.y, 0.55, 0.4) * pressure(v_position / 40.0) * 0.26;
   } else if (roof) {
     color = mix(u_white, wash, tall ? 0.0 : 0.75);
     if (random(3.0) < 0.22) {
@@ -271,13 +334,16 @@ void main() {
       // Only a hint: a few short strokes near the top.
       ink = floors * smoothstep(0.45, 0.95, up / v_top) * 0.7;
     }
-    if (v_look > 0.5) {
+    if (v_look > 89.5) {
+      ink = house(along, up + drift * 0.15, style, color);
+    } else if (v_look > 0.5) {
       color = wash;
       ink = facade(along, up, color);
       color = mix(color, color * u_shade, shade);
     }
     // Darker faces get extra diagonal hatching.
-    ink = max(ink, shade * 0.4 * ruled(along + up * 0.9, 1.9, 0.6) * pressure(vec2(along + up, along - up) / 60.0));
+    float stroke = v_look > 89.5 ? 0.95 : 1.9;
+    ink = max(ink, shade * (v_look > 89.5 ? 0.24 : 0.4) * ruled(along + up * 0.9, stroke, 0.6) * pressure(vec2(along + up, along - up) / 60.0));
   }
 
   out_color = vec4(color, ink);
@@ -292,7 +358,7 @@ layout(location = 0) in vec2 a_corner;
 layout(location = 1) in vec4 a_tree; // x, y, height, seed plus 256 times color
 uniform mat4 u_matrix;
 uniform vec3 u_tile;
-uniform float u_rise;
+uniform vec4 u_spring;
 uniform float u_pixels_per_decimeter;
 uniform vec2 u_viewport;
 out vec2 v_corner;
@@ -305,6 +371,7 @@ flat out float v_face;
 const vec3 lights[16] = ${colorList("light")};
 const vec3 darks[16] = ${colorList("dark")};
 ${finished}
+${springing}
 void main() {
   v_corner = a_corner;
   int color = int(a_tree.w) / 256;
@@ -316,10 +383,11 @@ void main() {
   float late = fract(v_seed * 29.0) * 0.6 * (1.0 - v_conifer) * step(4.0, float(color)) * (color == 8 ? 0.2 : 1.0);
   v_light = mix(v_light, lights[1], late * late * 2.0);
   v_dark = mix(v_dark, darks[1], late * late * 2.0);
-  v_finished = finishedAt(u_tile.xy + a_tree.xy * u_tile.z);
+  vec2 ground = u_tile.xy + a_tree.xy * u_tile.z;
+  v_finished = finishedAt(ground);
   v_face = 1.0 + mod(a_tree.x * 37.0 + a_tree.y * 101.0 + a_tree.w, 65534.0);
   // Trees thin out towards the unfinished parts.
-  float there = step(v_seed * 0.85 + 0.1, v_finished) * u_rise;
+  float there = step(v_seed * 0.85 + 0.1, v_finished) * springAt(u_spring, ground, fract(v_seed * 13.0)) * springy(u_rise);
   float size = a_tree.z * there;
   // Leafy trees are round and conifers tall and narrow.
   gl_Position = u_matrix * vec4(a_tree.xy, size * mix(0.5, 0.48, v_conifer), 1.0);

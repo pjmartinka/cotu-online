@@ -48,7 +48,8 @@ export function HomeScreenTip({ shown }: { shown: boolean }) {
       <h2>Keep COTU on your home screen</h2>
       {phone === "iphone" ? (
         <p>
-          Tap Share <ShareIcon />, then <b>Add to Home Screen</b>. No Share button? It’s behind the three dots.
+          By the web address, tap <LinesIcon /> or <DotsIcon />, then Share <ShareIcon />. If you can already see Share, start there.{" "}
+          <b>Add to Home Screen</b> is in that list, or under View More.
         </p>
       ) : offer ? (
         <p>It opens full screen, like an app.</p>
@@ -64,6 +65,20 @@ export function HomeScreenTip({ shown }: { shown: boolean }) {
     </aside>
   );
 }
+
+// Safari's menu has moved around: three lines from iOS 27, three dots in iOS 26,
+// and some layouts show Share by itself.
+const LinesIcon = () => (
+  <svg viewBox="0 0 24 24" role="img" aria-label="(three lines)">
+    <path d="M4 7h16M4 12h16M4 17h10" />
+  </svg>
+);
+
+const DotsIcon = () => (
+  <svg viewBox="0 0 24 24" role="img" aria-label="(three dots)">
+    <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="4" />
+  </svg>
+);
 
 /** The square with an arrow that iPhones use for sharing. */
 const ShareIcon = () => (
