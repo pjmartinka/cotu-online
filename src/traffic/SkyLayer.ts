@@ -14,7 +14,7 @@ const CELLS: Record<Picture, Cell> = {
   name: { left: -60, top: -20, width: 120, height: 40, detail: 1.5, count: 2 },
 };
 
-const CARS_FROM = 13;
+const CARS_FROM = 14;
 const BIRDS_FROM = 14.2;
 const NAMES_FROM = 17;
 

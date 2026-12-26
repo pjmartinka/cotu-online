@@ -2,7 +2,9 @@
 // made-up ones that keep to a timetable where it doesn't.
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { roadHeight } from "../map/sketch/models/bridges";
-import { type Model, onWheels } from "./drawVehicle";
+import { Path, ease, mix, turnBetween } from "./Path";
+import { airport } from "./airport";
+import { LENGTHS, type Model, onWheels } from "./drawVehicle";
 import lineNames from "./lineNames.json";
 import routes from "./routes.json";
 
@@ -19,6 +21,8 @@ export type Vehicle = {
   x: number;
   y: number;
   up: number;
+  /** How many meters long it's drawn, if that's not up to the zoom level. */
+  long?: number;
   /** Which way it points, in turns of the map: 0 is east, a quarter turn is south. */
   heading: number;
 };
@@ -57,79 +61,8 @@ const TOO_FAR = 1800; // It jumps instead of gliding.
 // Planes fly much lower here than in life, or they'd be off the screen.
 const lower = (meters: number) => 90 + Math.min(4500, meters) * 0.07;
 
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-/** From 0 to 1, starting and stopping gently. */
-const ease = (t: number) => {
-  const part = Math.min(1, Math.max(0, t));
-  return part * part * (3 - 2 * part);
-};
-
-/** The shortest way round from one heading to another. */
-const turnBetween = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
-
-/** A line along the ground that can be asked for the spot so many meters along. */
-class Path {
-  readonly points: Flat[];
-  readonly far: number[] = [0];
-  /** The heading of the part before each point. It keeps counting past a full turn, so it never jumps. */
-  private readonly headings: number[] = [0];
-  /** All the headings up to each point added up, meter by meter. */
-  private readonly turned: number[] = [0];
-
-  constructor(line: number[][]) {
-    this.points = line
-      .map(([longitude, latitude]) => toMeters(longitude, latitude))
-      .filter(([x, y], i, all) => !i || Math.hypot(x - all[i - 1][0], y - all[i - 1][1]) > 0);
-    for (let i = 1; i < this.points.length; i++) {
-      const [a, b] = [this.points[i - 1], this.points[i]];
-      const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const before = this.headings[i - 1];
-      const heading = before + turnBetween(before, Math.atan2(b[1] - a[1], b[0] - a[0]));
-      this.far.push(this.far[i - 1] + long);
-      this.headings.push(heading);
-      this.turned.push(this.turned[i - 1] + heading * long);
-    }
-  }
-
-  get length() {
-    return this.far[this.far.length - 1];
-  }
-
-  at(meters: number): { x: number; y: number; turned: number } {
-    let i = this.far.findIndex((far) => far > meters);
-    if (i < 1) i = meters <= 0 ? 1 : this.far.length - 1;
-    const [a, b] = [this.points[i - 1], this.points[i]];
-    const t = (meters - this.far[i - 1]) / (this.far[i] - this.far[i - 1]);
-    return { x: mix(a[0], b[0], t), y: mix(a[1], b[1], t), turned: mix(this.turned[i - 1], this.turned[i], t) };
-  }
-
-  /**
-   * Where something with wheels at both ends would be. They reach this far ahead
-   * and behind, so corners come out round, even where a route doubles back.
-   */
-  ride(meters: number, reach: number) {
-    const [from, to] = [Math.max(0, meters - reach), Math.min(this.length, meters + reach)];
-    const [a, b] = [this.at(from), this.at(to)];
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, heading: (b.turned - a.turned) / (to - from) };
-  }
-
-  /** How far along the closest spot is, and how far away. */
-  nearest([x, y]: Flat): { along: number; away: number } {
-    let best = { along: 0, away: Infinity };
-    for (let i = 1; i < this.points.length; i++) {
-      const [a, b] = [this.points[i - 1], this.points[i]];
-      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
-      const long = this.far[i] - this.far[i - 1];
-      const t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / long ** 2));
-      const away = Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y);
-      if (away < best.away) best = { along: this.far[i - 1] + t * long, away };
-    }
-    return best;
-  }
-}
-
 type Line = { kind: string; name: string; path: Path };
-const lines: Line[] = routes.map(({ kind, name, path }) => ({ kind, name, path: new Path(path) }));
+const lines: Line[] = routes.map(({ kind, name, path }) => ({ kind, name, path: new Path(path.map(([longitude, latitude]) => toMeters(longitude, latitude))) }));
 const tracks = lines.filter(({ kind }) => kind === "max" || kind === "streetcar");
 const river = lines.find(({ kind }) => kind === "boat")!.path;
 
@@ -188,29 +121,6 @@ function boats(seconds: number): Vehicle[] {
     ["sailboat", "#fbfaf5", 2.4, 13800, 56],
   ];
   return fleet.map(([model, color, speed, start, side], i) => ({ id: `boat ${i}`, trip: `boat ${i}`, model, color, up: 0, ...shuttle(river, start + seconds * speed, side, 40) }));
-}
-
-const AIRPORT: Flat = toMeters(-122.5975, 45.5887);
-
-/** Now and then, one comes in to land from the east, or takes off to the west. */
-function planes(seconds: number): Vehicle[] {
-  return [0, 1, 2].map((i) => {
-    const t = ((seconds + i * 67) % 200) / 200;
-    const landing = i !== 1;
-    const far = (landing ? 1 - t : t) * 14000;
-    // The runways point a little north of west.
-    const way = landing ? 0.2 : Math.PI + 0.2;
-    return {
-      id: `plane ${i}`,
-      trip: `plane ${i}`,
-      model: "plane",
-      color: ["#3c78c3", "#2f9c8c", "#cf3a3f"][i],
-      x: AIRPORT[0] + Math.cos(way) * far,
-      y: AIRPORT[1] + Math.sin(way) * far,
-      up: lower(far * 0.12) - 90 * Math.max(0, 1 - far / 1500),
-      heading: landing ? way + Math.PI : way,
-    };
-  });
 }
 
 /** A real one, gliding from where it was drawn to where it was last seen. */
@@ -287,7 +197,8 @@ export class Traffic {
     const { reach } = this;
     const all: Vehicle[] = [
       ...(now < this.realUntil ? [] : [...pretend("bus", seconds, 0, reach), ...pretend("max", seconds, carLength, reach), ...pretend("streetcar", seconds, 0, reach)]),
-      ...(now - this.lastPlane < FORGET_AFTER ? [] : planes(seconds)),
+      // Made-up ones stay on the ground while there are real ones in the air.
+      ...airport(seconds, (carLength * LENGTHS.plane) / LENGTHS.max).filter(({ up }) => up === 0 || now - this.lastPlane > FORGET_AFTER),
       ...boats(seconds),
     ];
     for (const [id, seen] of this.seen) {

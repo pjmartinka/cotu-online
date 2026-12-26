@@ -52,6 +52,7 @@ Every change to the `main` branch is published automatically by
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
 | Soccer balls, and heading and kicking them | `src/people/Ball.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
+| PDX, its gates and its made-up planes | `src/traffic/airport.ts` |
 | The made-up events | `src/events/events.ts` |
 | The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
