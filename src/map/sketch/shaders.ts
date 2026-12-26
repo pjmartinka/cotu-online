@@ -226,7 +226,15 @@ void main() {
   // Where the real color is on record, use it, a little faded like old ink.
   if (v_real.a > 0.5) wash = mix(vec3(1.0), v_real.rgb, 0.8) * 0.97 + 0.03;
 
-  if (roof) {
+  if (v_look > 99.5) {
+    // Shingles: mostly grays and browns, some mossy, some red.
+    float kind = random(5.0);
+    vec3 shingle = kind < 0.34 ? vec3(0.74, 0.75, 0.79) : kind < 0.58 ? vec3(0.83, 0.73, 0.63)
+                 : kind < 0.74 ? vec3(0.76, 0.80, 0.65) : kind < 0.88 ? vec3(0.87, 0.63, 0.54) : vec3(0.86, 0.85, 0.83);
+    float shade = smoothstep(-0.6, 0.9, dot(normalize(v_normal), u_screen_right));
+    color = mix(shingle * 1.08, shingle * 0.84, shade);
+    ink = ruled(v_wall.y, 1.1, 0.5) * pressure(v_position / 60.0) * 0.3;
+  } else if (roof) {
     color = mix(u_white, wash, tall ? 0.0 : 0.75);
     if (random(3.0) < 0.22) {
       ink = ruled(v_position.x + v_position.y * 0.6, 5.0, 0.6) * 0.35 * pressure(v_position / 90.0);

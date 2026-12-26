@@ -26,6 +26,7 @@ import {
   treeFragment,
   treeVertex,
 } from "./shaders";
+import roofSquareList from "./roofSquares.json";
 import treeSquareList from "./treeSquares.json";
 import { type Program, compile } from "./compile";
 import type { TileReply, TileRequest } from "./worker";
@@ -53,6 +54,7 @@ type Tile = {
 };
 
 const treeSquares = new Set(treeSquareList);
+const roofSquares = new Set(roofSquareList);
 
 const keyOf = ({ z, x, y }: TileAddress) => `${z}/${x}/${y}`;
 
@@ -435,8 +437,11 @@ export class SketchLayer implements CustomLayerInterface {
     };
     this.tiles.set(key, tile);
     const square = `${address.x}-${address.y}`;
-    const treesUrl = address.z === LAST_ZOOM && treeSquares.has(square) ? `${this.basePath}/trees/${square}.bin` : undefined;
-    this.worker.postMessage({ key, url, treesUrl, address } satisfies TileRequest);
+    const listUrl = (kind: string, squares: Set<string>) =>
+      address.z === LAST_ZOOM && squares.has(square) ? `${this.basePath}/${kind}/${square}.bin` : undefined;
+    const treesUrl = listUrl("trees", treeSquares);
+    const roofsUrl = listUrl("roofs", roofSquares);
+    this.worker.postMessage({ key, url, treesUrl, roofsUrl, address } satisfies TileRequest);
     return tile;
   }
 

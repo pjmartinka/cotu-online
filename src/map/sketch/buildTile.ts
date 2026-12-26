@@ -4,6 +4,7 @@ import { VectorTile, type VectorTileFeature, classifyRings } from "@mapbox/vecto
 import earcut from "earcut";
 import { PbfReader } from "pbf";
 import { type LngLat, fromMeters, toWorld } from "../ground";
+import { RoofList, addPitchedRoof } from "./roofs";
 import { clearings, facades, replaced } from "./models/landmarks";
 
 export type TileAddress = { z: number; x: number; y: number };
@@ -24,7 +25,7 @@ export type TileShapes = {
 //   uint16 face       number shared by all corners of one flat face
 //   int8 nx, ny       direction the wall faces; 0, 0 for roofs
 //   uint8 seed        random number, the same for the whole building
-//   uint8 look        which landmark facade to use, 0 for none
+//   uint8 look        which landmark facade to use, 0 for none, PITCHED for a sloping roof
 //   uint8 r, g, b, a  the real color, if a is not 0
 export const VERTEX_BYTES = 20;
 export const EXTENT = 4096;
@@ -33,7 +34,7 @@ const DEFAULT_HEIGHT_METERS = 5;
 const CORNER_COS = Math.cos((25 * Math.PI) / 180);
 const PORTLAND_LATITUDE_COS = Math.cos((45.52 * Math.PI) / 180);
 
-type Point = { x: number; y: number };
+export type Point = { x: number; y: number };
 
 function hash(a: number, b: number): number {
   let h = Math.imul(a | 0, 0x9e3779b1) ^ Math.imul(b | 0, 0x85ebca6b);
@@ -42,7 +43,7 @@ function hash(a: number, b: number): number {
   return (h ^ (h >>> 15)) >>> 0;
 }
 
-class Vertices {
+export class Vertices {
   private buffer = new ArrayBuffer(1 << 20);
   private view = new DataView(this.buffer);
   count = 0;
@@ -82,7 +83,7 @@ function metersPerUnit(z: number) {
   return (40075016.7 * PORTLAND_LATITUDE_COS) / 2 ** z / EXTENT;
 }
 
-function faceNumber(seed: number, part: number) {
+export function faceNumber(seed: number, part: number) {
   // Zero means "no building here", so it is never used for a face.
   return 1 + (hash(seed, part) % 65535);
 }
@@ -142,7 +143,7 @@ function inTile([longitude, latitude]: LngLat, { z, x, y }: TileAddress): Point 
   return { x: (across * 2 ** z - x) * EXTENT, y: (down * 2 ** z - y) * EXTENT };
 }
 
-function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, indices: number[]) {
+function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, indices: number[], roofs?: RoofList) {
   const layer = tile.layers.building;
   if (!layer) return;
   const unit = metersPerUnit(address.z);
@@ -184,6 +185,9 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
 
       let part = 1;
       for (const ring of polygon) part = addWalls(ring, base, top, unit, id, part, out, indices);
+
+      const kind = styled ? undefined : roofs?.near((minX + maxX) / 2, (minY + maxY) / 2);
+      if (kind !== undefined && addPitchedRoof(polygon, kind, top, unit, id, part, out, indices)) continue;
 
       const flat: number[] = [];
       const holes: number[] = [];
@@ -394,11 +398,11 @@ function addTrees(tile: VectorTile, address: TileAddress, listed?: Uint32Array):
   return keepDry(tile, clear(trees, address, unit));
 }
 
-export function buildTile(data: ArrayBuffer, address: TileAddress, listedTrees?: Uint32Array): TileShapes {
+export function buildTile(data: ArrayBuffer, address: TileAddress, listedTrees?: Uint32Array, listedRoofs?: Uint32Array): TileShapes {
   const tile = new VectorTile(new PbfReader(new Uint8Array(data)));
   const out = new Vertices();
   const indices: number[] = [];
-  addBuildings(tile, address, out, indices);
+  addBuildings(tile, address, out, indices, listedRoofs && new RoofList(listedRoofs));
   // Seen from further out, trees would only be specks.
   const trees = address.z >= 14 ? addTrees(tile, address, listedTrees) : [];
   return { vertices: out.finish(), indices: new Uint32Array(indices), trees: new Int16Array(trees) };
