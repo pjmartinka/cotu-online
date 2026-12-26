@@ -164,6 +164,43 @@ function isInside({ x, y }: Point, ring: Point[]) {
   return inside;
 }
 
+type Block = { polygon: Point[][]; base: number; top: number; listed: number; minX: number; minY: number; maxX: number; maxY: number };
+
+/** Whether one building is entirely within another, give or take a meter. */
+function isWithin(inner: Block, outer: Block, slack: number) {
+  if (inner.base < outer.base || inner.top > outer.top || outer.polygon.length > 1) return false;
+  if (inner.minX < outer.minX - slack || inner.minY < outer.minY - slack || inner.maxX > outer.maxX + slack || inner.maxY > outer.maxY + slack) return false;
+  const ring = outer.polygon[0];
+  const isNearEdge = ({ x, y }: Point) =>
+    ring.some((b, i) => {
+      if (!i) return false;
+      const a = ring[i - 1];
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(a.x + dx * t - x, a.y + dy * t - y) <= slack;
+    });
+  // The middles of the walls too, or one could reach across a courtyard.
+  return inner.polygon[0].every((b, i, corners) => {
+    const a = corners[Math.max(0, i - 1)];
+    return [b, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } as Point].every((p) => isInside(p, ring) || isNearEdge(p));
+  });
+}
+
+/** Leaves out buildings that are in the map data twice, or hidden inside another. Their walls would flicker through each other. */
+function withoutDoubles(blocks: Block[], slack: number): Block[] {
+  const extra = new Set<Block>();
+  const sorted = [...blocks].sort((a, b) => a.minX - b.minX);
+  sorted.forEach((a, i) => {
+    for (let j = i + 1; j < sorted.length && sorted[j].minX < a.maxX; j++) {
+      const b = sorted[j];
+      if (b.minY >= a.maxY || b.maxY <= a.minY || extra.has(a) || extra.has(b)) continue;
+      if (isWithin(b, a, slack)) extra.add(b);
+      else if (isWithin(a, b, slack)) extra.add(a);
+    }
+  });
+  return blocks.filter((block) => !extra.has(block));
+}
+
 function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, indices: number[], roofs?: RoofList) {
   const layer = tile.layers.building;
   if (!layer) return;
@@ -174,13 +211,14 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
   const hidden = near(replaced);
   const churches = roofs ? churchesIn(tile) : [];
 
+  const blocks: Block[] = [];
   for (let f = 0; f < layer.length; f++) {
     const feature = layer.feature(f);
     if (feature.type !== 3 || feature.properties.hide_3d) continue;
-    const given = Math.round(Number(feature.properties.render_height ?? DEFAULT_HEIGHT_METERS) * 10);
+    const top = Math.round(Number(feature.properties.render_height ?? DEFAULT_HEIGHT_METERS) * 10);
     const base = Math.round(Number(feature.properties.render_min_height ?? 0) * 10);
     // A few entries in the data are underground or upside down.
-    if (base < 0 || given <= base) continue;
+    if (base < 0 || top <= base) continue;
     const color = /^#([0-9a-f]{6})$/i.exec(String(feature.properties.colour ?? ""));
     const listed = color ? parseInt(color[1], 16) : -1;
 
@@ -195,43 +233,47 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
         maxX = Math.max(maxX, p.x);
         maxY = Math.max(maxY, p.y);
       }
-      const isNear = (spot: { x: number; y: number; reach: number }) =>
-        Math.hypot(spot.x - (minX + maxX) / 2, spot.y - (minY + maxY) / 2) < spot.reach;
-      if (hidden.some(isNear)) continue;
-      const styled = special.find((spot) => given > (spot.item.over ?? 60) * 10 && isNear(spot))?.item;
-      out.look = styled?.look ?? 0;
-      out.real = styled?.color ? parseInt(styled.color.slice(1), 16) : listed;
-      // Only the part that reaches the roof is stretched.
-      let top = styled?.tall ? styled.tall * 10 : given;
-      const id = hash(address.x * EXTENT + minX, address.y * EXTENT + minY);
-
-      const worship = churches.some((spot) => isInside(spot, polygon[0]));
-      const kind = styled || base > 0 ? undefined : worship ? CHURCH : roofs?.near((minX + maxX) / 2, (minY + maxY) / 2);
-      const sloping = kind === undefined ? undefined : fitRoof(polygon, kind, top, unit);
-      if (sloping) top = sloping.walls;
-      // Small buildings get finer pencil work.
-      if (!styled && (sloping || (top < SMALL_METERS * 10 && areaInside(polygon[0]) * unit * unit < SMALL_SQUARE_METERS))) out.look = kind === CHURCH ? CHAPEL : HOUSE;
-
-      let part = 1;
-      for (const ring of polygon) part = addWalls(ring, base, top, unit, id, part, out, indices);
-      if (sloping) {
-        addRoof(sloping, unit, id, part, out, indices);
-        continue;
-      }
-
-      const flat: number[] = [];
-      const holes: number[] = [];
-      for (const [r, ring] of polygon.entries()) {
-        if (r > 0) holes.push(flat.length / 2);
-        for (const p of ring.slice(0, -1)) flat.push(p.x, p.y);
-      }
-      const first = out.count;
-      const roof = faceNumber(id, 0);
-      for (let i = 0; i < flat.length; i += 2) {
-        out.add(flat[i], flat[i + 1], top, 0, top, roof, 0, 0, id & 255);
-      }
-      for (const i of earcut(flat, holes)) indices.push(first + i);
+      blocks.push({ polygon, base, top, listed, minX, minY, maxX, maxY });
     }
+  }
+
+  for (const { polygon, base, top: given, listed, minX, minY, maxX, maxY } of withoutDoubles(blocks, 1.2 / unit)) {
+    const isNear = (spot: { x: number; y: number; reach: number }) =>
+      Math.hypot(spot.x - (minX + maxX) / 2, spot.y - (minY + maxY) / 2) < spot.reach;
+    if (hidden.some(isNear)) continue;
+    const styled = special.find((spot) => given > (spot.item.over ?? 60) * 10 && isNear(spot))?.item;
+    out.look = styled?.look ?? 0;
+    out.real = styled?.color ? parseInt(styled.color.slice(1), 16) : listed;
+    // Only the part that reaches the roof is stretched.
+    let top = styled?.tall ? styled.tall * 10 : given;
+    const id = hash(address.x * EXTENT + minX, address.y * EXTENT + minY);
+
+    const worship = churches.some((spot) => isInside(spot, polygon[0]));
+    const kind = styled || base > 0 ? undefined : worship ? CHURCH : roofs?.near((minX + maxX) / 2, (minY + maxY) / 2);
+    const sloping = kind === undefined ? undefined : fitRoof(polygon, kind, top, unit);
+    if (sloping) top = sloping.walls;
+    // Small buildings get finer pencil work.
+    if (!styled && (sloping || (top < SMALL_METERS * 10 && areaInside(polygon[0]) * unit * unit < SMALL_SQUARE_METERS))) out.look = kind === CHURCH ? CHAPEL : HOUSE;
+
+    let part = 1;
+    for (const ring of polygon) part = addWalls(ring, base, top, unit, id, part, out, indices);
+    if (sloping) {
+      addRoof(sloping, unit, id, part, out, indices);
+      continue;
+    }
+
+    const flat: number[] = [];
+    const holes: number[] = [];
+    for (const [r, ring] of polygon.entries()) {
+      if (r > 0) holes.push(flat.length / 2);
+      for (const p of ring.slice(0, -1)) flat.push(p.x, p.y);
+    }
+    const first = out.count;
+    const roof = faceNumber(id, 0);
+    for (let i = 0; i < flat.length; i += 2) {
+      out.add(flat[i], flat[i + 1], top, 0, top, roof, 0, 0, id & 255);
+    }
+    for (const i of earcut(flat, holes)) indices.push(first + i);
   }
 }
 

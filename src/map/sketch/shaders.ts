@@ -84,6 +84,9 @@ void main() {
   const float LOW = ${(DEFAULT_HEIGHT_METERS * 10).toFixed(1)};
   float height = min(a_measures.x, LOW) * v_grown + max(a_measures.x - LOW, 0.0) * springAt(u_tall, ground, 0.0) * springy(u_rise);
   gl_Position = u_matrix * vec4(a_position, height, 1.0);
+  // Where the walls or roofs of two buildings lie in the same place, one is
+  // always a hair closer. Otherwise they'd flicker through each other.
+  gl_Position.z += mod(a_seed.x * 7.0 + a_measures.z, 16.0) * 1e-6 * gl_Position.w;
   v_position = a_position;
   v_wall = vec2(a_measures.y, a_measures.x) * 0.1;
   v_top = a_measures.z * 0.1;
