@@ -232,7 +232,8 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   time balloons come out.
 - **Things to do** depend on where someone is: boats on the water, bikes on the
   street, picnics on the grass, and guitars or headstands anywhere.
-- **Going to an event:** open one and tap "I'm going". Opening it also pops whoever
+- **Going to an event:** open one and tap "I'm going". Its sign is gray until
+  someone does, then gold. Opening it also pops whoever
   is going into place around its sign. If hardly anyone is, a neighbor or two
   stands in. Real plans are kept on the Sheet's Going tab, and plans for made-up
   events only in that browser.

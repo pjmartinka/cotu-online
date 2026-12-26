@@ -6,7 +6,7 @@ import "./EventMarkers.css";
 
 const LABELS_FROM = 14.6;
 
-// A quest giver's gold "!".
+// A quest giver's "!". Gray until someone says they're going, then gold.
 const BANG = "M15 5h14l-3 27h-8Z M22 37a5 5 0 1 1 0 10a5 5 0 1 1 0-10Z";
 
 /** An event with a known spot. */
@@ -48,6 +48,7 @@ export class EventMarkers {
         this.markers.set(event.id, marker);
       }
       const { dataset } = marker.getElement();
+      dataset.going = `${event.there.length > 0}`;
       dataset.now = `${now}`;
       dataset.picked = `${picked}`;
     }

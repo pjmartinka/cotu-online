@@ -35,8 +35,27 @@
   stroke-width: 1.5;
 }
 
-/* Only what's on right now hops for attention. */
-.event-marker[data-now="true"] svg {
+/* Quieter while nobody has said they're going, and behind the gold ones. */
+.event-marker[data-going="false"]:not([data-picked="true"]) svg {
+  width: 28px;
+}
+
+.event-marker[data-going="false"] .fill {
+  fill: #bcb8b3;
+  stroke: #e6e3de;
+}
+
+.event-marker[data-going="false"] .edge {
+  fill: #6f6b70;
+  stroke: #6f6b70;
+}
+
+.event-marker[data-going="true"] {
+  z-index: 1;
+}
+
+/* Only what's on right now, with someone going, hops for attention. */
+.event-marker[data-now="true"][data-going="true"] svg {
   animation: event-hop 1.6s ease-in-out infinite;
 }
 

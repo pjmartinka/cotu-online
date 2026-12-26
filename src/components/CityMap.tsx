@@ -166,10 +166,12 @@ export function CityMap() {
 
   const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
 
-  // One sign for each spot: the picked event, or else whatever is on soonest.
+  // One sign for each spot: the picked event, or else the soonest one that
+  // someone is going to, or else whatever is on soonest.
   const signs = useMemo(() => {
     const spots = new Map<string, Placed>();
-    for (const event of picked ? [picked, ...(events ?? [])] : (events ?? [])) {
+    const wanted = (events ?? []).filter(({ there }) => there.length > 0);
+    for (const event of [...(picked ? [picked] : []), ...wanted, ...(events ?? [])]) {
       const { at } = event;
       const key = at?.map((degrees) => degrees.toFixed(4)).join();
       if (at && key && !spots.has(key)) spots.set(key, { ...event, at });
