@@ -42,10 +42,9 @@ const FETCH_CLOSER_FROM = 13.55;
 const FETCH_WIDER_UNTIL = 14.45;
 const RISE_MILLISECONDS = 500;
 
-type Bounds = [number, number, number, number];
-const WHOLE_TILE: Bounds = [0, 0, EXTENT, EXTENT];
-
-type Piece = { tile: Tile; bounds: Bounds };
+/** Which quarters of a square to draw, one bit each: 1 and 2 are the top, 4 and 8 the bottom. */
+type Piece = { tile: Tile; quarters: number };
+const WHOLE = 15;
 
 type Tile = {
   address: TileAddress;
@@ -303,9 +302,9 @@ export class SketchLayer implements CustomLayerInterface {
     gl.uniform3fv(this.building.at("u_glass"), ink.glass);
     gl.uniform3fv(this.building.at("u_ochre"), ink.ochre);
     gl.uniform3fv(this.building.at("u_blush"), ink.blush);
-    for (const { tile, bounds } of this.pieces) {
+    for (const { tile, quarters } of this.pieces) {
       place(this.building, tile, { u_spring: this.buildingSpring, u_tall: this.tallSpring });
-      gl.uniform4fv(this.building.at("u_bounds"), bounds);
+      gl.uniform1i(this.building.at("u_quarters"), quarters);
       gl.bindVertexArray(tile.buildings);
       gl.drawElements(gl.TRIANGLES, tile.indexCount, gl.UNSIGNED_INT, 0);
     }
@@ -445,45 +444,41 @@ export class SketchLayer implements CustomLayerInterface {
       maxzoom: closer ? LAST_ZOOM : FIRST_ZOOM,
       roundZoom: false,
     });
-    const pieces: Piece[] = [];
+    // One entry for each square, however many quarters are needed: drawing it costs the same.
+    const pieces = new Map<Tile, Piece>();
     // On the way out, tall buildings stay until they have folded away.
     const folding = !closer && this.tallSpring.visible ? new Set(this.pieces.filter(({ tile }) => tile.address.z === LAST_ZOOM).map(({ tile }) => tile)) : undefined;
-    const use = (tile: Tile, bounds: Bounds) => {
+    const use = (tile: Tile, quarters = WHOLE) => {
       tile.shownAt ??= now;
-      pieces.push({ tile, bounds });
+      pieces.set(tile, { tile, quarters: quarters | (pieces.get(tile)?.quarters ?? 0) });
     };
     for (const { canonical } of wanted) {
       const address = { z: canonical.z, x: canonical.x, y: canonical.y };
       const tile = this.request(address, now);
       if (folding?.size && address.z === FIRST_ZOOM) {
         for (let i = 0; i < 4; i++) {
-          const [right, down] = [i & 1, i >> 1];
-          const child = this.tiles.get(keyOf({ z: LAST_ZOOM, x: address.x * 2 + right, y: address.y * 2 + down }));
-          const half = EXTENT / 2;
-          if (child && folding.has(child)) use(child, WHOLE_TILE);
-          else if (tile?.state === "ready") use(tile, [right * half, down * half, (right + 1) * half, (down + 1) * half]);
+          const child = this.tiles.get(keyOf({ z: LAST_ZOOM, x: address.x * 2 + (i & 1), y: address.y * 2 + (i >> 1) }));
+          if (child && folding.has(child)) use(child);
+          else if (tile?.state === "ready") use(tile, 1 << i);
         }
         continue;
       }
       if (tile?.state === "ready") {
-        use(tile, WHOLE_TILE);
+        use(tile);
         continue;
       }
       const parent = this.tiles.get(keyOf({ z: address.z - 1, x: address.x >> 1, y: address.y >> 1 }));
       if (parent?.state === "ready") {
-        const half = EXTENT / 2;
-        const x = (address.x & 1) * half;
-        const y = (address.y & 1) * half;
-        use(parent, [x, y, x + half, y + half]);
+        use(parent, 1 << ((address.x & 1) + (address.y & 1) * 2));
         continue;
       }
       for (let i = 0; i < 4; i++) {
         const child = this.tiles.get(keyOf({ z: address.z + 1, x: address.x * 2 + (i & 1), y: address.y * 2 + (i >> 1) }));
-        if (child?.state === "ready") use(child, WHOLE_TILE);
+        if (child?.state === "ready") use(child);
       }
     }
     this.fetchEarly(now, zoom);
-    return pieces;
+    return [...pieces.values()];
   }
 
   private fetchEarly(now: number, zoom: number) {

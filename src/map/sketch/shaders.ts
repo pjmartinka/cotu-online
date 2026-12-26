@@ -12,7 +12,7 @@
 
 import { rgb } from "../palette";
 import foliage from "./foliage.json";
-import { DEFAULT_HEIGHT_METERS } from "./buildTile";
+import { DEFAULT_HEIGHT_METERS, EXTENT } from "./buildTile";
 import { RISE, SCATTER, SPREAD } from "./Spring";
 
 export const MAX_PLACES = 24;
@@ -109,7 +109,7 @@ flat in float v_look;
 flat in vec4 v_real;
 in float v_grown;
 flat in vec2 v_normal;
-uniform vec4 u_bounds;
+uniform int u_quarters; // which quarters of the square to draw, one bit each
 uniform vec2 u_screen_right; // which way on the ground is right on the screen
 uniform sampler2D u_noise;
 uniform vec3 u_white;
@@ -262,8 +262,10 @@ float house(float along, float up, float style, inout vec3 color) {
 }
 
 void main() {
-  if (v_position.x < u_bounds.x || v_position.y < u_bounds.y ||
-      v_position.x >= u_bounds.z || v_position.y >= u_bounds.w || v_grown < 0.02) discard;
+  const float HALF = ${(EXTENT / 2).toFixed(1)};
+  int quarter = int(v_position.x >= HALF) + 2 * int(v_position.y >= HALF);
+  if (min(v_position.x, v_position.y) < 0.0 || max(v_position.x, v_position.y) >= HALF * 2.0 ||
+      (u_quarters >> quarter & 1) == 0 || v_grown < 0.02) discard;
 
   bool roof = dot(v_normal, v_normal) < 0.01;
   bool tall = v_top > 45.0;
