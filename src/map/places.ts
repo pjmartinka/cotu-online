@@ -59,7 +59,7 @@ const spots: Place[] = [
   { name: "Ladd’s Circle", longitude: -122.64942, latitude: 45.50854, from: AREAS_UNTIL },
   { name: "Wallace Park", longitude: -122.70387, latitude: 45.53326, from: AREAS_UNTIL },
   { name: "Cathedral Park", longitude: -122.7605, latitude: 45.5875, from: 13 },
-  { name: "Sandy Jug", longitude: -122.58651, latitude: 45.54948, from: 13 },
+  { name: "Sandy Jug", longitude: -122.58651, latitude: 45.54925, from: 13 },
   { name: "Laurelhurst Park", longitude: -122.6259, latitude: 45.521, from: AREAS_UNTIL },
   { name: "Washington Park", longitude: -122.7075, latitude: 45.5185, from: 13 },
   { name: "Mount Tabor", longitude: -122.5945, latitude: 45.5122, from: AREAS_UNTIL },
@@ -68,6 +68,9 @@ const spots: Place[] = [
   { name: "ZGF", longitude: -122.68384, latitude: 45.52223, from: AREAS_UNTIL },
   { name: "Portland Building", longitude: -122.67869, latitude: 45.51567, from: 14.8 },
   { name: "Union Station", longitude: -122.67663, latitude: 45.5289, from: 14.8 },
+  { name: "Lone Fir Cemetery", longitude: -122.6424, latitude: 45.5181, from: 14.8 },
+  { name: "Duckworth Dock", longitude: -122.6662, latitude: 45.5246, from: 15 },
+  { name: "Pittock Mansion", longitude: -122.71617, latitude: 45.52495, from: AREAS_UNTIL },
 ];
 
 /** Particular spots, for guessing what someone tapped on. */

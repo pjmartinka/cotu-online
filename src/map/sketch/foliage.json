@@ -1,0 +1,18 @@
+[
+  { "name": "green", "light": "#8cc152", "dark": "#4f8f45" },
+  { "name": "lime", "light": "#bfd552", "dark": "#7ea33f" },
+  { "name": "deep green", "light": "#6aa85a", "dark": "#38734a" },
+  { "name": "olive", "light": "#b0b558", "dark": "#76803f" },
+  { "name": "gold", "light": "#f0cb4c", "dark": "#c2932f" },
+  { "name": "amber", "light": "#efab4b", "dark": "#bf7431" },
+  { "name": "rust", "light": "#d98650", "dark": "#a4573a" },
+  { "name": "red", "light": "#d86f5c", "dark": "#a0444a" },
+  { "name": "plum", "light": "#94617a", "dark": "#63405a" },
+  { "name": "sage", "light": "#b3c79b", "dark": "#7c9a78" },
+  { "name": "pear", "light": "#d5c24e", "dark": "#a68b36" },
+  { "name": "rose", "light": "#e0a08c", "dark": "#b06a66" },
+  { "name": "fir", "light": "#5f9a62", "dark": "#2f6650" },
+  { "name": "cedar", "light": "#85ab58", "dark": "#4b7444" },
+  { "name": "blue spruce", "light": "#8fb9b4", "dark": "#517f86" },
+  { "name": "larch", "light": "#d6a553", "dark": "#9c6b39" }
+]

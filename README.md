@@ -89,8 +89,10 @@ on the map, behind any buildings in the way.
   recorded, the building is drawn at 5 meters. Floors, windows and most wall
   colors are made up.
 - **Trees:** street and park trees are the real ones, about 295,000 of them, from
-  the City of Portland's tree inventories (December 2026). Firs and other
-  conifers are drawn tall and dark. Sizes are worked out from trunk width. Trees
+  the City of Portland's tree inventories (December 2026). Their colors go by
+  species, on a good day in October: gold ginkgos, red maples, plum-colored plums.
+  The colors are in `foliage.json`, and which species gets which is in
+  `scripts/update-trees.mjs`. Sizes are worked out from trunk width. Trees
   in yards and wild woods aren't on the city's list, so those are invented. To
   refresh the list, run `node scripts/update-trees.mjs`.
 - **Bridges:** the 12 over the Willamette are simple models. Spans and towers
@@ -106,7 +108,10 @@ on the map, behind any buildings in the way.
   Sellwood, the railroad bridge and the Columbia bridges are best guesses.
 - **Landmarks:** buildings use their real color where OpenStreetMap has one. Big
   Pink, the Portland Building, Wells Fargo Center, KOIN Center and Twelve West
-  have hand-made walls. The Sandy Jug is a model, and its colors are a guess.
+  have hand-made walls. The Sandy Jug and Pittock Mansion are models, both bigger
+  than life. So are the Duckworth dock, the rose gardens at Ladd's (the pattern of
+  beds is simplified) and the headstones at Lone Fir, which are made up. A few
+  street trees are left out where they would hide a model. The duck is not real.
 - **The Portland sign** is a cartoon of the real one, and about half again its real
   size. Each word gets its green outline in turn, then all the bulbs come on, as
   [described here](https://pnwphotoblog.com/goodbye-made-in-oregon-sign-2/). The

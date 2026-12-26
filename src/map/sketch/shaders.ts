@@ -10,7 +10,13 @@
 // Everything is tied to positions on the ground, not on the screen, so the
 // marks stay put when you move the map.
 
+import { rgb } from "../palette";
+import foliage from "./foliage.json";
+
 export const MAX_PLACES = 24;
+
+const colorList = (which: "light" | "dark") =>
+  `vec3[16](${foliage.map((kind) => `vec3(${rgb(kind[which]).map((part) => part.toFixed(3))})`)})`;
 
 // How finished the drawing is at a spot on the ground: 1 near a place, 0 away
 // from it, with a ragged edge like the end of brush strokes.
@@ -125,9 +131,18 @@ float windows(vec2 wall, vec2 size, vec2 open) {
 // Walls of particular landmarks. Changes the color and returns the pencil marks.
 float facade(float along, float up, inout vec3 color) {
   if (v_look < 1.5) {
-    // Big Pink: rosy stone and rosy glass, in long even rows.
-    color = mix(vec3(0.95, 0.71, 0.69), vec3(0.80, 0.50, 0.53), windows(vec2(along, up), vec2(3.4, 3.8), vec2(0.72, 0.5)));
-    return ruled(up, 15.2, 0.6) * 0.3;
+    // Big Pink: rosy stone and rosy glass, in long even rows, fewer than there really are.
+    color = mix(vec3(0.97, 0.75, 0.73), vec3(0.67, 0.41, 0.46), windows(vec2(along, up), vec2(4.8, 5.2), vec2(0.88, 0.48)));
+    // On the narrow side the top is all bronze glass, coming down in three big steps.
+    float depth = along < 12.0 ? 62.0 : along < 25.0 ? 44.0 : 18.0;
+    float below = up - (v_top - depth);
+    float edge = min(abs(below), along < 18.5 ? abs(along - 12.0) + max(0.0, v_top - 62.0 - up) + max(0.0, up - v_top + 44.0)
+                                              : abs(along - 25.0) + max(0.0, v_top - 44.0 - up) + max(0.0, up - v_top + 18.0));
+    float narrow = step(0.7, normalize(v_normal).x);
+    float glass = narrow * step(0.0, below);
+    color = mix(color, mix(vec3(0.72, 0.47, 0.44), vec3(0.52, 0.33, 0.34), windows(vec2(along, up), vec2(1.7, 3.8), vec2(0.8, 0.8))), glass);
+    color = mix(color, vec3(1.0, 0.90, 0.87), narrow * (1.0 - smoothstep(0.7, 1.3, edge)));
+    return 0.0;
   }
   if (v_look < 2.5) {
     // The Portland Building: teal base, cream walls with tiny square windows,
@@ -238,7 +253,7 @@ void main() {
 export const treeVertex = /* glsl */ `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 a_corner;
-layout(location = 1) in vec4 a_tree; // x, y, height, seed (256 or more for conifers)
+layout(location = 1) in vec4 a_tree; // x, y, height, seed plus 256 times color
 uniform mat4 u_matrix;
 uniform vec3 u_tile;
 uniform float u_rise;
@@ -247,13 +262,24 @@ uniform vec2 u_viewport;
 out vec2 v_corner;
 flat out float v_seed;
 flat out float v_conifer;
+flat out vec3 v_light;
+flat out vec3 v_dark;
 flat out float v_finished;
 flat out float v_face;
+const vec3 lights[16] = ${colorList("light")};
+const vec3 darks[16] = ${colorList("dark")};
 ${finished}
 void main() {
   v_corner = a_corner;
-  v_conifer = step(256.0, a_tree.w);
+  int color = int(a_tree.w) / 256;
+  v_conifer = step(12.0, float(color));
   v_seed = mod(a_tree.w, 256.0) / 255.0;
+  v_light = lights[color];
+  v_dark = darks[color];
+  // Trees of one kind don't all turn on the same day.
+  float late = fract(v_seed * 29.0) * 0.6 * (1.0 - v_conifer) * step(4.0, float(color)) * (color == 8 ? 0.2 : 1.0);
+  v_light = mix(v_light, lights[1], late * late * 2.0);
+  v_dark = mix(v_dark, darks[1], late * late * 2.0);
   v_finished = finishedAt(u_tile.xy + a_tree.xy * u_tile.z);
   v_face = 1.0 + mod(a_tree.x * 37.0 + a_tree.y * 101.0 + a_tree.w, 65534.0);
   // Trees thin out towards the unfinished parts.
@@ -271,13 +297,11 @@ precision highp float;
 in vec2 v_corner;
 flat in float v_seed;
 flat in float v_conifer;
+flat in vec3 v_light;
+flat in vec3 v_dark;
 flat in float v_finished;
 flat in float v_face;
 uniform sampler2D u_noise;
-uniform vec3 u_leaf;
-uniform vec3 u_leaf_dark;
-uniform vec3 u_fir;
-uniform vec3 u_fir_dark;
 uniform vec3 u_trunk;
 layout(location = 0) out vec4 out_color;
 layout(location = 1) out vec4 out_face;
@@ -296,7 +320,7 @@ vec4 fir(float bumps) {
   if (side > reach * (0.9 + bumps * 0.2)) discard;
   float shade = smoothstep(-0.5, 0.7, v_corner.x / max(reach, 0.1));
   float underside = smoothstep(0.7, 1.0, within) * step(skirt, 2.5);
-  return vec4(mix(u_fir, u_fir_dark, shade * 0.7 + underside * 0.3), underside * 0.45);
+  return vec4(mix(v_light, v_dark, shade * 0.7 + underside * 0.3), underside * 0.45);
 }
 
 vec4 leafy(float bumps) {
@@ -305,7 +329,7 @@ vec4 leafy(float bumps) {
   float shade = smoothstep(-0.1, 0.75, v_corner.x * 0.75 - v_corner.y * 0.55);
   // A curl of shadow on the far side.
   float curl = smoothstep(0.1, 0.0, abs(length(v_corner + vec2(0.22, -0.2)) - 0.62)) * step(0.0, v_corner.x - v_corner.y * 0.4);
-  return vec4(mix(u_leaf, u_leaf_dark, shade * 0.75), curl * 0.45);
+  return vec4(mix(v_light, v_dark, shade * 0.75), curl * 0.45);
 }
 
 void main() {

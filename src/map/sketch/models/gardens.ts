@@ -1,0 +1,133 @@
+// The rose gardens in Ladd's Addition, and Lone Fir Cemetery.
+import type { Flat } from "../../ground";
+import { rgb } from "../../palette";
+import type { Shapes } from "./Shapes";
+
+/** The middle of each diamond garden. All four are the same size. */
+const roseGardens: Flat[] = [
+  [1532, 1295.7], // West
+  [1698.6, 1095.3], // North
+  [1862.8, 1297], // East
+  [1697.7, 1498], // South
+];
+const HALF_WIDE = 24;
+const HALF_TALL = 28;
+const ROSES = ["#e4577b", "#f3a0b4", "#d8353f", "#f6cf5b", "#fff3ec", "#f08a5d"].map(rgb);
+
+// The camellia beds on the lawn in the middle of Ladd's Circle.
+const camellias: Flat[] = [
+  [1689, 1316], [1677, 1305], [1686, 1304], [1717, 1306], [1705, 1319], [1707, 1308],
+  [1677, 1287.5], [1691, 1274], [1687, 1286], [1704, 1273], [1717, 1286.5], [1706, 1285],
+];
+
+// Lone Fir's own lanes, east to west and north to south.
+const lanes: { from: Flat; to: Flat }[] = [
+  { from: [2040, 153], to: [2266, 155] },
+  { from: [2126, 229.5], to: [2488, 231] },
+  { from: [2037, 308], to: [2417, 308.5] },
+  { from: [2126, 118], to: [2126, 308] },
+  { from: [2266, 120], to: [2266, 230] },
+  { from: [2214, 230], to: [2214, 308] },
+  { from: [2419, 121], to: [2419, 304] },
+];
+
+export const gardenClearings: { from: Flat; to?: Flat; reach: number }[] = [
+  // Each garden, and the trees on the near side that would hide it.
+  ...roseGardens.map(([x, y]) => ({ from: [x, y] as Flat, to: [x + 9, y + 17] as Flat, reach: 25 })),
+  { from: [1697, 1296], reach: 34 },
+  ...lanes.map((lane) => ({ ...lane, reach: 7 })),
+  // The open lawn at the southwest corner, and room for the stones along the south side.
+  { from: [2060, 326], to: [2060, 250], reach: 26 },
+  { from: [2085, 335], to: [2480, 336], reach: 16 },
+  { from: [2150, 268], to: [2195, 268], reach: 17 },
+  { from: [2300, 268], to: [2390, 268], reach: 20 },
+];
+
+/** A round bush: a green dome, dotted with flowers if it has a color. */
+function addBush(shapes: Shapes, [x, y]: Flat, radius: number, color: number[]) {
+  shapes.color = color;
+  shapes.turned([x, y], [[radius * 0.8, 0], [radius, radius * 0.6], [radius * 0.6, radius * 1.2], [0.01, radius * 1.4]], 7);
+}
+
+function addRoseGarden(shapes: Shapes, [x, y]: Flat, which: number) {
+  // Squares are easier to divide than diamonds: u and v run along two sides, -1 to 1.
+  const at = (u: number, v: number): Flat => [x + ((u + v) / 2) * HALF_WIDE, y + ((v - u) / 2) * HALF_TALL];
+  // Three rings of beds, cut by paths into eight slices, like the real ones.
+  const rings: Flat[] = [[0.17, 0.36], [0.46, 0.64], [0.74, 0.93]];
+  for (const [ring, [inner, outer]] of rings.entries()) {
+    for (let side = 0; side < 4; side++) {
+      for (const half of [-1, 1]) {
+        // Turn a bed on the "v" side round to each of the four sides in turn.
+        const turned = (along: number, out: number): Flat => {
+          const [u, v] = [[along, -out], [out, along], [-along, out], [-out, -along]][side];
+          return at(u, v);
+        };
+        const [from, to] = half < 0 ? [-1, 0] : [0, 1];
+        const reach = (out: number, end: number) => end * (out - 0.05) + (end === 0 ? half * 0.05 : 0);
+        shapes.color = rgb("#7da851");
+        shapes.prism(
+          [turned(reach(outer, from), outer), turned(reach(outer, to), outer), turned(reach(inner, to), inner), turned(reach(inner, from), inner)].reverse(),
+          0,
+          0.7,
+        );
+        const middle = (inner + outer) / 2;
+        const color = ROSES[(ring * 2 + side + (half < 0 ? 0 : 2) * (ring % 2) + which) % ROSES.length];
+        const bushes = ring + 1;
+        for (let i = 0; i < bushes; i++) addBush(shapes, turned(half * middle * ((i + 0.72) / (bushes + 0.25)), middle), 1.5, color);
+      }
+    }
+  }
+  addBush(shapes, [x, y], 2.4, ROSES[which % ROSES.length]);
+}
+
+// Headstones face the lanes in rows, big enough to see and none of them quite
+// straight. The spots are the same on every visit.
+function addHeadstones(shapes: Shapes) {
+  const stones = ["#d9d8d2", "#c5c8c8", "#e8e4da", "#b4b6ba"].map(rgb);
+  const rows: { y: number; from: number; to: number }[] = [
+    { y: 262, from: 2045, to: 2075 },
+    { y: 278, from: 2045, to: 2075 },
+    { y: 262, from: 2138, to: 2204 },
+    { y: 275, from: 2138, to: 2204 },
+    { y: 260, from: 2290, to: 2400 },
+    { y: 275, from: 2290, to: 2400 },
+    { y: 325, from: 2085, to: 2475 },
+    { y: 339, from: 2085, to: 2475 },
+  ];
+  for (const [r, { y, from, to }] of rows.entries()) {
+    for (let x = from, i = 0; x < to; x += 7, i++) {
+      const chance = Math.abs(Math.sin(i * 12.9 + r * 78.2) * 43758.5) % 1;
+      if (chance < 0.22) continue;
+      const cx = x + chance * 2;
+      const cy = y + Math.sin(i * 1.7) * 1.6;
+      const wide = 1.1 + chance * 0.5;
+      const tall = 2.2 + chance * 2;
+      const lean = (chance - 0.6) * 1.1;
+      shapes.color = stones[(i + r) % stones.length];
+      if (chance > 0.93) {
+        // Here and there somebody important.
+        shapes.prism([[cx - 1.4, cy - 1.4], [cx + 1.4, cy - 1.4], [cx + 1.4, cy + 1.4], [cx - 1.4, cy + 1.4]], 0, 1.6);
+        shapes.prism([[cx - 0.9, cy - 0.9], [cx + 0.9, cy - 0.9], [cx + 0.9, cy + 0.9], [cx - 0.9, cy + 0.9]], 1.6, 9, 0.35);
+        continue;
+      }
+      // A slab with a rounded top.
+      const shape: Flat[] = [[-1, 0], [-1, 0.7], [-0.7, 0.93], [0, 1], [0.7, 0.93], [1, 0.7], [1, 0]];
+      const face = (back: number) =>
+        shape.map(([u, z]): [number, number, number] => [cx + u * wide + z * lean, cy + back, z * tall]);
+      const front = face(0.35);
+      const behind = face(-0.35);
+      shapes.newPart();
+      for (let k = 1; k < shape.length; k++) shapes.polygon([front[k - 1], behind[k - 1], behind[k], front[k]]);
+      shapes.polygon(front, true);
+    }
+  }
+}
+
+export function addGardens(shapes: Shapes) {
+  // Black outlines on this many small things would turn into a smudge.
+  shapes.ownInk = true;
+  for (const [i, garden] of roseGardens.entries()) addRoseGarden(shapes, garden, i);
+  for (const [i, spot] of camellias.entries()) addBush(shapes, spot, 3.6 + (i % 3) * 0.5, rgb(i % 3 === 0 ? "#6f9a4f" : "#86ad55"));
+  shapes.ownInk = false;
+  addHeadstones(shapes);
+}

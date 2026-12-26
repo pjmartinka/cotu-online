@@ -3,8 +3,8 @@
 import { VectorTile, type VectorTileFeature, classifyRings } from "@mapbox/vector-tile";
 import earcut from "earcut";
 import { PbfReader } from "pbf";
-import { type LngLat, toWorld } from "../ground";
-import { facades, replaced } from "./models/landmarks";
+import { type LngLat, fromMeters, toWorld } from "../ground";
+import { clearings, facades, replaced } from "./models/landmarks";
 
 export type TileAddress = { z: number; x: number; y: number };
 
@@ -12,7 +12,7 @@ export type TileShapes = {
   /** Interleaved building corners, VERTEX_BYTES each. See the layout below. */
   vertices: ArrayBuffer;
   indices: Uint32Array;
-  /** Four numbers per tree: x, y, height in decimeters, random seed. */
+  /** Four numbers per tree: x, y, height in decimeters, random seed plus 256 times its color. */
   trees: Int16Array;
 };
 
@@ -198,13 +198,21 @@ function addBuildings(tile: VectorTile, address: TileAddress, out: Vertices, ind
   }
 }
 
-// A seed of 256 or more marks a conifer.
-const CONIFER = 256;
+// Places in foliage.json. From FIR on they are conifers.
+const FIR = 12;
+// Colors for invented trees, listed more than once to come up more often.
+const LEAFY = [0, 0, 0, 0, 1, 1, 1, 1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 10, 10, 11];
+const CONIFERS = [FIR, FIR, FIR, FIR, FIR, 13, 13, 14];
 
-function addTree(trees: number[], x: number, y: number, random: number, conifer = false, meters = 0) {
+function addTree(trees: number[], x: number, y: number, random: number, color: number, meters: number) {
   if (x < 0 || y < 0 || x >= EXTENT || y >= EXTENT) return;
-  const height = meters || (conifer ? 18 + (random % 16) : 9 + (random % 6));
-  trees.push(Math.round(x), Math.round(y), height * 10 + (random % 10), ((random >>> 8) & 255) + (conifer ? CONIFER : 0));
+  trees.push(Math.round(x), Math.round(y), Math.round(meters * 10) + (random % 10), ((random >>> 8) & 255) + color * 256);
+}
+
+function inventTree(trees: number[], x: number, y: number, random: number, conifer: boolean) {
+  const colors = conifer ? CONIFERS : LEAFY;
+  const color = colors[hash(Math.round(x), Math.round(y)) % colors.length];
+  addTree(trees, x, y, random, color, conifer ? 18 + (random % 16) : 9 + (random % 6));
 }
 
 /** Remembers where the city's own list has trees, so invented ones keep clear. */
@@ -214,10 +222,12 @@ class RealTrees {
 
   constructor(packed: Uint32Array | undefined, trees: number[]) {
     for (const tree of packed ?? []) {
-      const x = tree >>> 19;
-      const y = (tree >>> 7) & 4095;
-      const meters = (tree >>> 1) & 63;
-      addTree(trees, x, y, hash(x, y), (tree & 1) === 1, meters);
+      const x = tree >>> 20;
+      const y = (tree >>> 8) & 4095;
+      const random = hash(x, y);
+      // Heights are kept in steps of 4 meters, so blur the steps again.
+      const meters = 3 + ((tree >>> 4) & 15) * 4 + (random % 33) / 10 - 1.2;
+      addTree(trees, x, y, random, tree & 15, meters);
       this.spots.add(this.cell(x, y));
     }
   }
@@ -275,7 +285,7 @@ function addGrove(
           // Conifers and leafy trees gather in loose stands of their own kind.
           const stand = (hash(Math.floor(x / 150), Math.floor(y / 150)) % 100) / 100 - 0.5;
           const conifer = (random >>> 12) % 100 < (conifers + stand * 0.6) * 100;
-          addTree(trees, x, y + (((random >>> 10) & 1023) / 1023 - 0.5) * 0.7 * step, random >>> 4, conifer);
+          inventTree(trees, x, y + (((random >>> 10) & 1023) / 1023 - 0.5) * 0.7 * step, random >>> 4, conifer);
         }
       }
     }
@@ -301,7 +311,7 @@ function addYardTrees(feature: VectorTileFeature, unit: number, trees: number[])
         const side = random & 1 ? 1 : -1;
         const aside = (side * (26 + ((random >>> 4) % 14))) / unit;
         if ((random >>> 9) % 100 < 45) {
-          addTree(trees, x - (dy / length) * aside, y + (dx / length) * aside, random >>> 3, (random >>> 16) % 100 < 42);
+          inventTree(trees, x - (dy / length) * aside, y + (dx / length) * aside, random >>> 3, (random >>> 16) % 100 < 42);
         }
       }
       carry -= length;
@@ -338,8 +348,24 @@ function keepDry(tile: VectorTile, trees: number[]): number[] {
   return trees.filter((_, i) => !wet[i >> 2]);
 }
 
-function addTrees(tile: VectorTile, address: TileAddress, trees: number[], listed?: Uint32Array) {
+// Takes out trees that would hide a landmark or grow through it.
+function clear(trees: number[], address: TileAddress, unit: number): number[] {
+  const spots = clearings.map(({ from, to = from, reach }) => {
+    const a = inTile(fromMeters(from), address);
+    const b = inTile(fromMeters(to), address);
+    return { a, dx: b.x - a.x, dy: b.y - a.y, reach: reach / unit };
+  });
+  const inWay = (x: number, y: number) =>
+    spots.some(({ a, dx, dy, reach }) => {
+      const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(x - a.x - dx * t, y - a.y - dy * t) < reach;
+    });
+  return trees.filter((_, i) => !inWay(trees[i - (i % 4)], trees[i - (i % 4) + 1]));
+}
+
+function addTrees(tile: VectorTile, address: TileAddress, listed?: Uint32Array): number[] {
   const unit = metersPerUnit(address.z);
+  const trees: number[] = [];
   const real = new RealTrees(listed, trees);
   const green = tile.layers.landcover;
   for (let i = 0; green && i < green.length; i++) {
@@ -350,6 +376,11 @@ function addTrees(tile: VectorTile, address: TileAddress, trees: number[], liste
     // Lawns only get invented trees where the city hasn't listed any nearby.
     else if (kind === "grass" && subclass === "park") addGrove(feature, 700, unit, trees, real, 4, 0.4);
   }
+  const land = tile.layers.landuse;
+  for (let i = 0; land && i < land.length; i++) {
+    const feature = land.feature(i);
+    if (feature.properties.class === "cemetery") addGrove(feature, 270, unit, trees, real, 0, 0.5);
+  }
   const streets = tile.layers.transportation;
   for (let i = 0; streets && i < streets.length; i++) {
     const feature = streets.feature(i);
@@ -357,15 +388,15 @@ function addTrees(tile: VectorTile, address: TileAddress, trees: number[], liste
       addYardTrees(feature, unit, trees);
     }
   }
+  return keepDry(tile, clear(trees, address, unit));
 }
 
 export function buildTile(data: ArrayBuffer, address: TileAddress, listedTrees?: Uint32Array): TileShapes {
   const tile = new VectorTile(new PbfReader(new Uint8Array(data)));
   const out = new Vertices();
   const indices: number[] = [];
-  const trees: number[] = [];
   addBuildings(tile, address, out, indices);
   // Seen from further out, trees would only be specks.
-  if (address.z >= 14) addTrees(tile, address, trees, listedTrees);
-  return { vertices: out.finish(), indices: new Uint32Array(indices), trees: new Int16Array(keepDry(tile, trees)) };
+  const trees = address.z >= 14 ? addTrees(tile, address, listedTrees) : [];
+  return { vertices: out.finish(), indices: new Uint32Array(indices), trees: new Int16Array(trees) };
 }

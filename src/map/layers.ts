@@ -55,6 +55,14 @@ const ground: LayerSpecification[] = [
     paint: { "fill-color": palette.grass },
   },
   {
+    id: "cemeteries",
+    type: "fill",
+    source: CITY,
+    "source-layer": "landuse",
+    filter: classIn("cemetery"),
+    paint: { "fill-color": palette.grass },
+  },
+  {
     id: "reserves",
     type: "fill",
     source: CITY,
