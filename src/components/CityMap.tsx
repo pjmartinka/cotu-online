@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EventMarkers, Placed } from "../events/EventMarkers";
 import type { GameSigns } from "../games/GameSigns";
@@ -10,11 +11,13 @@ import { isClear, namedPlace } from "../map/cityEdge";
 import type { World } from "../map/createMap";
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { CITY } from "../map/sources";
+import type { Here } from "../map/WhatsHere";
 import type { MapStatus } from "../map/types";
 import { type Person, crew } from "../people/crew";
 import type { Look } from "../people/look";
 import { HOME_RADIUS, MY_ID, blurHome } from "../people/me";
 import { useTown } from "../town/useTown";
+import type { Emanata } from "../vouches/Emanata";
 import { watchTraffic } from "../traffic/feed";
 import { EventsPanel } from "./EventsPanel";
 import { HomeScreenTip } from "./HomeScreenTip";
@@ -28,6 +31,9 @@ import { WeatherCorner, WeatherSky, useWeather } from "./WeatherSky";
 import { WhoAreYou } from "./WhoAreYou";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./CityMap.css";
+
+// It needs the map library, which only works inside a browser.
+const PlaceCard = dynamic(() => import("./PlaceCard").then((all) => all.PlaceCard), { ssr: false });
 
 /** Opening screen, "which one is you?", character maker, picking two spots, then the map itself. */
 type Stage = "welcome" | "who" | "maker" | "home" | "favorite" | "play";
@@ -66,10 +72,13 @@ export function CityMap() {
   const [outside, setOutside] = useState(false);
   const markers = useRef<EventMarkers | null>(null);
   const games = useRef<GameSigns | null>(null);
+  const emanata = useRef<Emanata | null>(null);
+  /** The building or place that was tapped, while its card is open. */
+  const [here, setHere] = useState<Here>();
   const gathered = useRef(false);
   const summonedFor = useRef<string>(undefined);
   const [arrived, setArrived] = useState(false);
-  const { loaded, me, save, claim, invite, friends, everyone, mute, events, go, waiting, trouble, retry, dismiss } = useTown();
+  const { loaded, me, save, claim, invite, friends, everyone, mute, events, go, vouched, vouch, vouchesWait, waiting, trouble, retry, dismiss } = useTown();
   const invited = invite !== undefined;
   const weather = useWeather();
   const [panel, setPanel] = useState(false);
@@ -84,25 +93,30 @@ export function CityMap() {
     let cancelled = false;
     async function start() {
       // Loaded here because the map library only works inside a browser.
-      const [{ createWorld }, { EventMarkers }, { GameSigns }] = await Promise.all([
+      const [{ createWorld }, { EventMarkers }, { GameSigns }, { Emanata }] = await Promise.all([
         import("../map/createMap"),
         import("../events/EventMarkers"),
         import("../games/GameSigns"),
+        import("../vouches/Emanata"),
       ]);
       if (cancelled || !container.current) return;
-      const made = await createWorld(container.current);
+      const made = await createWorld(container.current, setHere);
       if (cancelled) return made.remove();
       world.current = made;
       setArrived(true);
       markers.current = new EventMarkers(made.map, (id) => pickEvent.current(id));
       games.current = new GameSigns(made.map);
+      emanata.current = new Emanata(made.map, made.whatsHere, ({ name, at }) => made.lookAt(name, at));
       made.camera.onFollow = (walker) => {
         made.people.followed = walker;
         setFollowed(walker?.person);
         setWandering(made.camera.running);
         if (walker && !walker.isMe) setSaying(undefined);
       };
-      made.hands.onTap = (walker) => setSaying(walker.isMe ? "shown" : undefined);
+      made.hands.onTap = (walker) => {
+        setSaying(walker.isMe ? "shown" : undefined);
+        setHere(undefined);
+      };
       // Only reached when nobody was tapped.
       made.map.on("click", () => setSaying(undefined));
 
@@ -130,6 +144,8 @@ export function CityMap() {
       markers.current = null;
       games.current?.remove();
       games.current = null;
+      emanata.current?.remove();
+      emanata.current = null;
       world.current?.remove();
       world.current = null;
     };
@@ -148,6 +164,10 @@ export function CityMap() {
     if (arrived && loaded) world.current?.crowd.setPeople(everyone, MY_ID);
   }, [arrived, loaded, everyone]);
 
+  useEffect(() => {
+    if (arrived && loaded) emanata.current?.update(vouched);
+  }, [arrived, loaded, vouched]);
+
   // Real buses, trains and planes, for people with an invite.
   useEffect(() => {
     if (!arrived || !invite) return;
@@ -159,10 +179,10 @@ export function CityMap() {
   useEffect(() => {
     const camera = world.current?.camera;
     if (!ready || !camera) return;
-    camera.allow(stage === "welcome" || (stage === "play" && !panel && !requesting && !typing && !searching));
+    camera.allow(stage === "welcome" || (stage === "play" && !panel && !requesting && !typing && !searching && !here));
     if (stage === "welcome") camera.begin();
     else if (stage !== "play") camera.stop();
-  }, [ready, stage, panel, requesting, typing, searching]);
+  }, [ready, stage, panel, requesting, typing, searching, here]);
 
   const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
 
@@ -209,6 +229,7 @@ export function CityMap() {
 
   const showEvent = (id?: string) => {
     setPanel(true);
+    setHere(undefined);
     setPickedId(id);
     const event = events?.find((e) => e.id === id);
     if (!event?.at) return;
@@ -284,6 +305,7 @@ export function CityMap() {
   const goTo = (id: string) => {
     const walker = world.current?.crowd.walkers.find(({ person }) => person.id === id);
     if (!walker) return;
+    setHere(undefined);
     if (walker.isMe) setSaying("shown");
     world.current?.camera.follow(walker);
   };
@@ -295,6 +317,8 @@ export function CityMap() {
     // Close enough to see the bubble.
     findMe();
   };
+
+  const closeCard = useCallback(() => setHere(undefined), []);
 
   const favoriteName = draft.favorite && namedPlace(draft.favorite)?.name;
 
@@ -418,6 +442,23 @@ export function CityMap() {
             setStage(invited ? "who" : "maker");
           }}
           onClose={() => setPanel(false)}
+        />
+      )}
+
+      {stage === "play" && here && world.current && (
+        <PlaceCard
+          key={`${here.title} ${here.asked?.name} ${here.at}`}
+          map={world.current.map}
+          here={here}
+          vouched={vouched}
+          people={everyone}
+          note={!invited ? "Without an invite link, only you can see this." : vouchesWait ? "Friends will see it once the Sheet’s script is updated." : undefined}
+          onVouch={me ? vouch : undefined}
+          onNeedCharacter={() => {
+            setHere(undefined);
+            setStage(invited ? "who" : "maker");
+          }}
+          onClose={closeCard}
         />
       )}
 

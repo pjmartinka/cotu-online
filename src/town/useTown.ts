@@ -4,6 +4,7 @@ import { type TownEvent, comingUp } from "../events/events";
 import { loadPlans, savePlans } from "../events/plans";
 import { type Person, crew, withNeighbors } from "../people/crew";
 import { MY_ID, type Me, loadMe, saveMe } from "../people/me";
+import { type MyVouch, type Spot, crewVouches, gatherVouches, loadVouches, saveVouches, withVouch } from "../vouches/vouches";
 import { unpackOnHomeScreen } from "./homeScreen";
 import { type Invite, forgetInvite, reloadOnInvite, takeInvite } from "./invite";
 import { type Going, type Refusal, type Town, askTown, keepCopy, loadCopy } from "./town";
@@ -24,6 +25,14 @@ export function useTown() {
   // What I've said about going, by event. In the real town, only until the Sheet has it.
   const [plans, setPlans] = useState<Record<string, boolean>>({});
   const latest = useRef<Me | undefined>(undefined);
+  // Places I vouched for, or no longer do. In the real town, only until the Sheet has it.
+  const [myVouches, setMyVouches] = useState<MyVouch[]>([]);
+  const latestVouches = useRef<MyVouch[]>([]);
+  const rememberVouches = useCallback((next: MyVouch[]) => {
+    latestVouches.current = next;
+    setMyVouches(next);
+    saveVouches(next);
+  }, []);
 
   const remember = useCallback((next?: Me) => {
     latest.current = next;
@@ -31,7 +40,7 @@ export function useTown() {
     saveMe(next);
   }, []);
 
-  /** Asks for the latest, and sends my plans, and my character if the town hasn't got it yet. */
+  /** Asks for the latest, and sends my plans, and my character and vouches if the town hasn't got them yet. */
   const check = useCallback(
     async (from: Invite, plan?: Omit<Going, "person">) => {
       const mine = latest.current;
@@ -40,9 +49,15 @@ export function useTown() {
         saving = { ...mine, townId: mine.townId ?? crypto.randomUUID(), sent: false };
         remember(saving);
       }
+      const person = latest.current?.townId;
+      const vouching = latestVouches.current;
       let answer: Town | Refusal;
       try {
-        answer = await askTown(from, saving && { id: saving.townId!, name: saving.name, look: saving.look, home: saving.home, favorite: saving.favorite, says: saving.says }, plan && latest.current?.townId ? { ...plan, person: latest.current.townId } : undefined);
+        answer = await askTown(from, {
+          save: saving && { id: saving.townId!, name: saving.name, look: saving.look, home: saving.home, favorite: saving.favorite, says: saving.says },
+          going: plan && person ? { ...plan, person } : undefined,
+          vouch: person && vouching.length ? { person, places: vouching } : undefined,
+        });
       } catch (error) {
         console.error(error);
         return setTrouble("unreachable");
@@ -60,6 +75,8 @@ export function useTown() {
       setTrouble("ok");
       setTown(answer);
       keepCopy(answer);
+      // An older script says nothing about vouches, so they wait here until it can.
+      if (answer.vouches && person && vouching.length) rememberVouches(latestVouches.current.filter((vouch) => !vouching.includes(vouch)));
       // If the character changed again meanwhile, another request is on its way.
       const asked = saving ?? mine;
       if (!asked || latest.current !== asked) return;
@@ -69,13 +86,14 @@ export function useTown() {
       // again until it can.
       remember(row && { ...row, says: row.says ?? asked.says, id: MY_ID, townId: row.id, sent: row.says !== undefined || !asked.says });
     },
-    [remember],
+    [remember, rememberVouches],
   );
 
   useEffect(() => {
     unpackOnHomeScreen();
     latest.current = loadMe();
     setMe(latest.current);
+    rememberVouches(loadVouches());
     const from = takeInvite();
     setInvite(from);
     if (from) setTown(loadCopy());
@@ -123,6 +141,15 @@ export function useTown() {
     [plans, invite, check],
   );
 
+  /** Vouches for a place, or takes it back. */
+  const vouch = useCallback(
+    (spot: Spot, yes: boolean) => {
+      rememberVouches(withVouch(latestVouches.current, spot, yes));
+      if (invite) check(invite);
+    },
+    [invite, check, rememberVouches],
+  );
+
   const friends = useMemo(() => town?.people.filter(({ id }) => id !== me?.townId) ?? [], [town, me?.townId]);
   const everyone = useMemo(() => {
     const real = me ? [...friends, me] : friends;
@@ -131,6 +158,14 @@ export function useTown() {
   const known = me !== undefined;
   const mute = town?.people.some(({ id, says }) => id === me?.townId && says === undefined) ?? false;
   const myTownId = me?.townId;
+  const vouched = useMemo(() => {
+    const said = invite ? (town?.vouches ?? []) : crewVouches;
+    const here = new Set(everyone.map(({ id }) => id));
+    return gatherVouches(
+      said.map((one) => (one.who === myTownId ? { ...one, who: MY_ID } : one)).filter(({ who }) => here.has(who)),
+      known ? myVouches : [],
+    );
+  }, [invite, town, everyone, myVouches, myTownId, known]);
   const events: TownEvent[] | undefined = useMemo(() => {
     const all = !invite ? comingUp(now) : town?.events && fromCalendar(town.events, town.going, now);
     return all?.map((event) => {
@@ -156,6 +191,11 @@ export function useTown() {
     /** Missing when the calendar can't be read, or hasn't been yet. */
     events,
     go,
+    /** Every place someone vouches for. */
+    vouched,
+    vouch,
+    /** The Sheet's script is too old to keep vouches. */
+    vouchesWait: invite !== undefined && town !== undefined && !town.vouches,
     waiting: invite !== undefined && !town && trouble === "ok",
     trouble,
     retry: useCallback(() => invite && check(invite), [invite, check]),

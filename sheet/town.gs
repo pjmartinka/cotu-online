@@ -15,6 +15,11 @@ const REQUEST_LENGTH = 500;
 const GOING = "Going";
 const GOING_COLUMNS = ["Event", "When", "Who", "Since", "Event ID", "Person ID"];
 const MOST_GOING = 2000;
+const VOUCHES = "Vouches";
+const VOUCH_COLUMNS = ["Place", "Kind", "Where", "Who", "Since", "Person ID"];
+const MOST_VOUCHES = 5000;
+const VOUCHES_AT_ONCE = 50;
+const PLACE_LENGTH = 100;
 const COLUMNS = ["Name", "Near home", "Favorite place", "Look", "ID", "Last changed", "Says"];
 const MOST_PEOPLE = 150;
 const DAYS_AHEAD = 42;
@@ -51,13 +56,15 @@ function setUp() {
   }
   requestsTab(book);
   goingTab(book);
+  vouchesTab(book);
   const found = readCalendar(new Date()).length;
   console.log("All set. Found " + found + " upcoming events in " + CALENDAR + ".");
 }
 
-/** Feature requests, and who's going to what. */
+/** Feature requests, who's going to what, and who vouches for which place. */
 const requestsTab = (book) => listTab(book, REQUESTS, REQUEST_COLUMNS, [160, 120, 600]);
 const goingTab = (book) => listTab(book, GOING, GOING_COLUMNS, [260, 160, 120, 160, 260, 260]);
+const vouchesTab = (book) => listTab(book, VOUCHES, VOUCH_COLUMNS, [260, 100, 160, 120, 160, 260]);
 
 /** A tab that's only ever added to by the website. Made the first time it's needed. */
 function listTab(book, name, columns, widths) {
@@ -102,7 +109,8 @@ function reply(asked) {
   const people = readPeople(sheet);
   const events = upcomingEvents();
   if (asked.going) saveGoing(book, asked.going, people, events || []);
-  return { people, events, going: readGoing(book, events || []) };
+  if (asked.vouch) saveVouches(book, asked.vouch, people);
+  return { people, events, going: readGoing(book, events || []), vouches: readVouches(book) };
 }
 
 function readPeople(sheet) {
@@ -194,6 +202,50 @@ function readGoing(book, events) {
   const tab = book.getSheetByName(GOING);
   const ids = new Set(events.map(({ id }) => id));
   return tab ? goingRows(tab).filter(([eventId]) => ids.has(eventId)) : [];
+}
+
+/** Notes which places someone vouches for, or no longer does. */
+function saveVouches(book, asked, people) {
+  const person = people.find(({ id }) => id === asked.person);
+  if (!person || !Array.isArray(asked.places)) return;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const tab = vouchesTab(book);
+    for (const place of asked.places.slice(0, VOUCHES_AT_ONCE)) {
+      const name = plainText(place.name, PLACE_LENGTH);
+      const at = tidySpot(place.at);
+      if (!name || !at) continue;
+      const kind = /^[a-z]{1,20}$/.test(place.kind) ? place.kind : "";
+      const known = vouchRows(tab).findIndex((row) => row[0] === name && row[2] === writeSpot(at) && row[5] === person.id);
+      if (place.yes && known < 0) {
+        // Makes room by letting go of the oldest.
+        if (tab.getLastRow() > MOST_VOUCHES) tab.deleteRows(2, 200);
+        tab
+          .getRange(tab.getLastRow() + 1, 1, 1, VOUCH_COLUMNS.length)
+          .setNumberFormat("@")
+          .setValues([[name, kind, writeSpot(at), plainText(person.name, NAME_LENGTH), timeNow(), person.id]]);
+      } else if (!place.yes && known >= 0) tab.deleteRows(known + 2, 1);
+    }
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Every row of the Vouches tab, in the order of its columns. */
+function vouchRows(tab) {
+  const rows = tab.getLastRow() - 1;
+  return rows < 1 ? [] : tab.getRange(2, 1, rows, VOUCH_COLUMNS.length).getValues().map((row) => row.map(String));
+}
+
+/** Each one as name, kind, spot and person ID. Rows edited into something unreadable are skipped. */
+function readVouches(book) {
+  const tab = book.getSheetByName(VOUCHES);
+  if (!tab) return [];
+  return vouchRows(tab)
+    .map(([name, kind, where, , , id]) => [name, kind, readSpot(where), id])
+    .filter(([name, , at, id]) => name && at && id);
 }
 
 /** Adds someone, or updates them. Says what's wrong if it can't. */

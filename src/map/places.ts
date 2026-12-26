@@ -36,7 +36,7 @@ export const areas: Place[] = [
   { name: "Montavilla", longitude: -122.5855, latitude: 45.52, from: 12 },
 ];
 
-const spots: Place[] = [
+export const spots: Place[] = [
   { name: "Ladd’s Circle", longitude: -122.64942, latitude: 45.50854, from: AREAS_UNTIL },
   { name: "Wallace Park", longitude: -122.70387, latitude: 45.53326, from: AREAS_UNTIL },
   { name: "Cathedral Park", longitude: -122.7605, latitude: 45.5875, from: 13 },

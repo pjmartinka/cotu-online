@@ -34,7 +34,9 @@ Every change to the `main` branch is published automatically by
 | Landmarks with their own look | `src/map/sketch/models/landmarks.ts` |
 | How buildings and trees spring up | `src/map/sketch/Spring.ts` |
 | House roofs, and their steepness | `src/map/sketch/roofs.ts` |
-| Which buildings get a name when tapped | `src/map/BuildingNames.ts`, and our own names in `src/map/places.ts` |
+| What a tapped building or place shows | `src/map/WhatsHere.ts` and `src/components/PlaceCard.tsx`, and our own names in `src/map/places.ts` |
+| The little marks over places people vouch for | `src/vouches/Emanata.ts` |
+| Which places the made-up townspeople vouch for | `src/vouches/vouches.ts` |
 | What the search bar finds, and in what order | `src/search/search.ts` |
 | The title | `src/components/Logo.tsx` |
 | Colors | `src/map/palette.ts` |
@@ -208,8 +210,12 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 - **Tapping a bus or train** shows its line and route. The names are TriMet's own,
   in `src/traffic/lineNames.json`.
 - **Building names** stay off the map until someone zooms in close or taps the
-  building. Our own names in `places.ts` come first, then up to three from the map
-  data. Only neighborhoods get big names.
+  building. Only neighborhoods get big names.
+- **Buildings with several businesses** list all of them when tapped. The building
+  goes by its own name if we or the map data have one, and otherwise by its street
+  address, so an office tower isn't named after the coffee shop downstairs.
+  Addresses come from the city's building list, without houses, and are refreshed
+  with `node scripts/update-buildings.mjs`.
 - **Boats are always made up.** The free ship feeds are closing or need a contact
   address sent along.
 - **Size:** like people, vehicles are drawn larger than life.
@@ -237,6 +243,12 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   is going into place around its sign. If hardly anyone is, a neighbor or two
   stands in. Real plans are kept on the Sheet's Going tab, and plans for made-up
   events only in that browser.
+- **Vouching:** tap a building or place, then "Vouch" for anything in it. Up close,
+  vouched places give off a small mark that goes with what they are, like steam
+  for food or notes for music. Tap one and whoever vouches for it pops up. There
+  are no counts or rankings. Vouches are kept on the Sheet's Vouches tab, or only
+  in that browser for visitors without an invite. Made-up people only vouch in the
+  made-up town, so a friend's word is always a friend's.
 - **Events come from the calendar,** and can only be changed there. The real town
   shows the next six weeks of a shared Google Calendar. An event gets a sign if it
   has an address, or names a place listed in `src/events/calendar.ts`. The rest
@@ -277,8 +289,8 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 
 Everyone's characters live in a Google Sheet. A small script inside it,
 `sheet/town.gs`, passes them to the website and reads the shared calendar. The
-lightbulb button adds to its Feature requests tab, and "I'm going" to its Going
-tab, for anyone with an invite. It
+lightbulb button adds to its Feature requests tab, "I'm going" to its Going
+tab, and "Vouch" to its Vouches tab, for anyone with an invite. It
 runs as the Sheet's owner, and is only allowed to use that Sheet, to read (never
 change) calendars, and to fetch the live traffic.
 

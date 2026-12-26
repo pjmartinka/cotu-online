@@ -7,13 +7,12 @@ import { SkyLayer } from "../traffic/SkyLayer";
 import { TrafficLayer } from "../traffic/TrafficLayer";
 import { keepAddress, spotInAddress } from "./address";
 import { FIELD_OF_VIEW, MAX_ZOOM, MIN_ZOOM, PORTLAND_BOUNDS, START } from "./camera";
-import { BuildingNames } from "./BuildingNames";
 import { type LngLat, fromMeters, toMeters } from "./ground";
 import { IdleCamera } from "./IdleCamera";
 import { FIRST_LABEL, cityStyle } from "./layers";
-import { places } from "./places";
 import { SketchLayer } from "./sketch/SketchLayer";
 import { CITY, PICKING, ROUTE, WEATHER_CREDIT } from "./sources";
+import { type Here, WhatsHere } from "./WhatsHere";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -26,6 +25,9 @@ export type World = {
   camera: IdleCamera;
   hands: Hands;
   traffic: Traffic;
+  whatsHere: WhatsHere;
+  /** Shows what's at a place that's known by name. */
+  lookAt: (name: string, at: LngLat) => void;
   /** Shows a circle on the ground, while someone picks a spot. */
   showCircle: (center?: LngLat, radius?: number) => void;
   /** Flies somewhere and says what it's called. */
@@ -33,7 +35,7 @@ export type World = {
   remove: () => void;
 };
 
-export async function createWorld(container: HTMLElement): Promise<World> {
+export async function createWorld(container: HTMLElement, onHere: (here?: Here) => void): Promise<World> {
   setWorkerUrl(`${basePath}/maplibre/maplibre-gl-worker.mjs`);
   // Labels are drawn with the page's font, so it has to arrive first. If it
   // can't load, the map still works with a fallback font.
@@ -68,17 +70,23 @@ export async function createWorld(container: HTMLElement): Promise<World> {
   const camera = new IdleCamera(map, () => crowd.walkers);
   const vehicles = new TrafficLayer(traffic, () => sketch.depth);
   const hands = new Hands(map, crowd, people, (x, y) => Boolean(vehicles.vehicleAt(x, y)), () => camera.stop());
-  const names = new BuildingNames(map, (x, y) => crowd.groundAt(x, y));
-  // Tapping a bus or train shows its line, and tapping a building shows its
-  // name. Tapping anything else puts those away.
+  const whatsHere = new WhatsHere(map, (x, y) => crowd.groundAt(x, y));
+  // Finding out can take a moment. Only the latest tap counts.
+  let asked = 0;
+  const show = (finding?: Promise<Here | undefined>) => {
+    const mine = ++asked;
+    onHere(undefined);
+    finding?.then((here) => mine === asked && onHere(here)).catch((error) => console.error(error));
+  };
+  // Tapping a bus or train shows its line, and tapping a building shows what's
+  // in it. Tapping anything else puts those away.
   map.on("click", ({ point }) => {
     if (!hands.allowed) return;
     const nearby = vehicles.vehicleAt(point.x, point.y);
     // Not one that's out of sight behind a building.
-    const tapped = nearby && (nearby.up > 0 || !names.hides([nearby.x, nearby.y])) ? nearby : undefined;
+    const tapped = nearby && (nearby.up > 0 || !whatsHere.hides([nearby.x, nearby.y])) ? nearby : undefined;
     traffic.picked = tapped?.trip;
-    if (tapped) names.clear();
-    else names.show(point);
+    show(tapped ? undefined : whatsHere.under(point));
     const path = tapped && lineRoute(tapped);
     map.getSource<GeoJSONSource>(ROUTE)?.setData({
       type: "FeatureCollection",
@@ -108,19 +116,20 @@ export async function createWorld(container: HTMLElement): Promise<World> {
     camera,
     hands,
     traffic,
+    whatsHere,
+    lookAt: (name, at) => show(whatsHere.around(at, name)),
     showCircle(center, radius = 0) {
       map.getSource<GeoJSONSource>(PICKING)?.setData({ type: "FeatureCollection", features: center ? [circle(center, radius)] : [] });
     },
     visit(name, at, zoom) {
       camera.stop();
-      names.clear();
+      show();
       map.flyTo({ center: at, zoom });
-      // Neighborhoods and our own places have a name on the map already.
-      if (zoom < SPOT_ZOOM || places.some((place) => place.name === name)) return;
-      map.once("moveend", () => names.label(at, [name]));
+      // Neighborhoods have a name on the map already.
+      if (zoom >= SPOT_ZOOM) map.once("moveend", () => show(whatsHere.around(at, name)));
     },
     remove() {
-      names.clear();
+      asked++;
       camera.remove();
       hands.remove();
       crowd.stop();

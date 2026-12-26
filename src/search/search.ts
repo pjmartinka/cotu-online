@@ -3,6 +3,7 @@
 import { FOG_ZOOM, onTheMap } from "../events/faraway";
 import { isClear } from "../map/cityEdge";
 import type { LngLat } from "../map/ground";
+import { onDemand } from "../map/onDemand";
 import { areas, places } from "../map/places";
 import type { Person } from "../people/crew";
 import { type Street, findNumber, readAddress } from "./addresses";
@@ -43,23 +44,6 @@ const ours: Entry[] = [
   ...areas.map(({ name, longitude, latitude }) => entry(name, "neighborhood", [[longitude, latitude]], AREA_ZOOM, 0.1)),
   ...places.map(({ name, longitude, latitude }) => entry(name, undefined, [[longitude, latitude]], 17, 0)),
 ];
-
-/** Only fetched once someone searches, and only once. */
-function onDemand<Raw, Ready>(file: string, prepare: (raw: Raw) => Ready): () => Promise<Ready> {
-  let ready: Promise<Ready> | undefined;
-  return () =>
-    (ready ??= fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/${file}`)
-      .then((response) => {
-        if (!response.ok) throw new Error(`${file} answered ${response.status}`);
-        return response.json() as Promise<Raw>;
-      })
-      .then(prepare)
-      .catch((error) => {
-        // Tries again next time.
-        ready = undefined;
-        throw error;
-      }));
-}
 
 /** The names collected by scripts/update-search.mjs. */
 export const loadPlaces = onDemand("search.json", (kinds: Record<string, [string, ...number[]][]>) =>

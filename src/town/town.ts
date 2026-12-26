@@ -5,6 +5,7 @@ import type { LngLat } from "../map/ground";
 import type { Person } from "../people/crew";
 import { type Look, repairLook } from "../people/look";
 import { NAME_LENGTH, SAYS_LENGTH, isSpot } from "../people/me";
+import { type MyVouch, type Vouch, readSpot } from "../vouches/vouches";
 import type { Invite } from "./invite";
 
 export type Town = {
@@ -13,6 +14,8 @@ export type Town = {
   events?: RawEvent[];
   /** Pairs of an event's ID and the ID of someone going to it. */
   going: [string, string][];
+  /** Missing when the Sheet's script is from before people could vouch for places. */
+  vouches?: Vouch[];
 };
 
 /** "link" means the invite was replaced. "full" means there's no room for more people. */
@@ -35,13 +38,21 @@ function readPerson(value: unknown): Person | undefined {
   };
 }
 
+function readVouch(value: unknown): Vouch | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const [name, kind, at, who] = value;
+  const spot = readSpot(name, kind, at);
+  return spot && typeof who === "string" ? { ...spot, who } : undefined;
+}
+
 function readTown(value: unknown): Town | undefined {
-  const { people, events, going } = (value ?? {}) as Record<string, unknown>;
+  const { people, events, going, vouches } = (value ?? {}) as Record<string, unknown>;
   if (!Array.isArray(people)) return undefined;
   return {
     people: people.map(readPerson).filter((person) => person !== undefined),
     events: Array.isArray(events) ? events.filter(isRawEvent) : undefined,
     going: Array.isArray(going) ? going.filter((pair) => Array.isArray(pair) && pair.length === 2 && pair.every((id) => typeof id === "string")) : [],
+    vouches: Array.isArray(vouches) ? vouches.map(readVouch).filter((vouch) => vouch !== undefined) : undefined,
   };
 }
 
@@ -62,9 +73,11 @@ export async function askScript({ script, word }: Invite, question: object): Pro
 
 export type Going = { event: string; person: string; yes: boolean };
 
-/** Fetches the town, first saving someone or their plans if asked. Throws if it can't be reached. */
-export async function askTown(invite: Invite, save?: Saving, going?: Going): Promise<Town | Refusal> {
-  const answer = await askScript(invite, { save, going });
+export type Vouching = { person: string; places: MyVouch[] };
+
+/** Fetches the town, first saving someone, their plans or their vouches if asked. Throws if it can't be reached. */
+export async function askTown(invite: Invite, { save, going, vouch }: { save?: Saving; going?: Going; vouch?: Vouching }): Promise<Town | Refusal> {
+  const answer = await askScript(invite, { save, going, vouch });
   const { error } = answer as { error?: string };
   if (error === "link" || error === "full") return error;
   const town = readTown(answer);
@@ -94,7 +107,8 @@ export function loadCopy(): Town | undefined {
 
 export function keepCopy(town?: Town) {
   try {
-    if (town) localStorage.setItem(COPY, JSON.stringify(town));
+    // The same shape as the script's answers.
+    if (town) localStorage.setItem(COPY, JSON.stringify({ ...town, vouches: town.vouches?.map(({ name, kind, at, who }) => [name, kind, at, who]) }));
     else localStorage.removeItem(COPY);
   } catch {
     // Private windows may refuse. The next visit just starts slower.

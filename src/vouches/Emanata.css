@@ -1,0 +1,77 @@
+.city .emanata {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.city .emanata:active {
+  background: none;
+}
+
+.city:not([data-stage="play"]) .emanata,
+[data-emanata="false"] .emanata {
+  display: none;
+}
+
+.emanata svg {
+  display: block;
+  width: 40px;
+  margin: auto;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: scale 0.15s;
+}
+
+/* Faint behind a building, the way your own character is. */
+.emanata[data-hidden="true"] svg {
+  opacity: 0.4;
+}
+
+.emanata:hover svg {
+  scale: 1.25;
+}
+
+/* Paper around the lines, so they show up against a wall of any color. */
+.emanata .edge {
+  stroke: var(--paper);
+  stroke-width: 8;
+}
+
+.emanata svg > g {
+  opacity: 0;
+  animation: emanate 1.2s step-end infinite;
+  animation-delay: var(--late);
+}
+
+.emanata svg > g:nth-child(2) {
+  animation-delay: calc(var(--late) - 0.8s);
+}
+
+.emanata svg > g:nth-child(3) {
+  animation-delay: calc(var(--late) - 0.4s);
+}
+
+@keyframes emanate {
+  0% {
+    opacity: 1;
+  }
+
+  33.33% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emanata svg > g {
+    animation: none;
+  }
+
+  .emanata svg > g:first-child {
+    opacity: 1;
+  }
+}
