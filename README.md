@@ -1,7 +1,7 @@
 # COTU Online
 
-COTU stands for Center of the Universe. It's an explorable, hand-drawn-looking
-Portland you can pan and zoom in a browser.
+The Center of the Universe (Online).
+A browser-based Portland, Oregon and a mapped social calendar.
 
 Live site: https://pjmartinka.github.io/cotu-online/
 
