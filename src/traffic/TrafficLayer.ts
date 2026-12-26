@@ -117,7 +117,8 @@ export class TrafficLayer implements CustomLayerInterface {
       y + bob + across * sin + down * cos,
     ]);
     quads.add(view, picture, corners, show);
-    if (!sign || picked || view.zoom < TAGS_FROM) return;
+    // Only the front car of a train has a sign.
+    if (!sign || id !== trip || picked || view.zoom < TAGS_FROM) return;
     const size = 0.36;
     const under = y + 26 * scale;
     quads.addBox(view, sheet.get("tag", sign, (pen) => drawTag(pen, sign)), x + tag.left * size, under, x - tag.left * size, under + tag.height * size, { ...show, solid: clamp((view.zoom - TAGS_FROM) * 3) });

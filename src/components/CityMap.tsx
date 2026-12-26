@@ -150,7 +150,9 @@ export function CityMap() {
 
   // Real buses, trains and planes, for people with an invite.
   useEffect(() => {
-    if (arrived && invite) return watchTraffic(invite, (reports) => world.current?.traffic.report(reports));
+    if (!arrived || !invite) return;
+    world.current?.traffic.expect();
+    return watchTraffic(invite, (reports) => world.current?.traffic.report(reports));
   }, [arrived, invite]);
 
   // The camera only wanders on the opening screen and the plain map.

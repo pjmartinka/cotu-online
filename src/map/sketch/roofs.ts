@@ -153,6 +153,8 @@ export function fitRoof(polygon: Point[][], kind: number, top: number, unit: num
 
 export function addRoof({ boxes, cos, sin, pitch, hip, walls: top, tallestRise }: Roof, unit: number, id: number, partStart: number, out: Vertices, indices: number[]) {
   const eave = EAVE_METERS / unit;
+  // The ends match the walls below them.
+  const wall = out.look;
   let part = partStart;
 
   for (const box of boxes) {
@@ -195,7 +197,7 @@ export function addRoof({ boxes, cos, sin, pitch, hip, walls: top, tallestRise }
         face([[end, s0 - eave, low], [end, s1 + eave, low], [peak, middle, ridge]], [way, 0], PITCHED);
       } else {
         const end = way < 0 ? a0 : a1;
-        face([[end, s0, top], [end, s1, top], [end, middle, ridge]], [way, 0], HOUSE);
+        face([[end, s0, top], [end, s1, top], [end, middle, ridge]], [way, 0], wall);
       }
     }
   }
