@@ -50,6 +50,7 @@ Every change to the `main` branch is published automatically by
 | Soccer balls, and heading and kicking them | `src/people/Ball.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
 | The made-up events | `src/events/events.ts` |
+| The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
 | The script inside the Google Sheet | `sheet/town.gs` |
