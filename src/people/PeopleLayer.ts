@@ -258,7 +258,7 @@ export class PeopleLayer implements CustomLayerInterface {
     const flown = flight ? crowd.time - flight.start : 0;
     const balloon = flight && !play ? clamp(Math.min(flown, flight.length - flown) / 0.5) : 0;
     // Facing left is the same picture turned over, unless that would put words backward.
-    const redrawn = left && hasWords(look);
+    const redrawn = left && (hasWords(look) || (act !== undefined && ACTS[act.name].words === true));
     const facing = (draw: (pen: Pen) => void) => (pen: Pen) => {
       if (redrawn) pen.scale(-1, 1);
       draw(pen);
@@ -324,9 +324,9 @@ export class PeopleLayer implements CustomLayerInterface {
     }
   }
 
-  private actPicture(picture: Draw, { person }: Walker, { name, start }: NonNullable<Walker["act"]>) {
+  private actPicture(picture: Draw, { person }: Walker, { name, start, which }: NonNullable<Walker["act"]>) {
     const beat = Math.floor(((this.crowd.time - start) / ACTS[name].loop) * BEATS) % BEATS;
-    return picture(`${name} ${beat}`, (pen) => drawAct(pen, name, person.look, beat));
+    return picture(`${name} ${beat} ${ACTS[name].words ? which : ""}`, (pen) => drawAct(pen, name, person.look, beat, which));
   }
 
   /** Walking, standing, or being thrown about. */

@@ -46,6 +46,7 @@ Every change to the `main` branch is published automatically by
 | Tapping, throwing, bouncing and swimming | `src/people/play.ts` and `src/people/Hands.ts` |
 | The made-up townspeople | `src/people/crew.ts` |
 | What people get up to, like kayaking and picnics | `src/people/draw/acts.ts` |
+| What the signs people hold up can say | `src/people/draw/placard.ts` |
 | How people walk, what they choose to do, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
 | Soccer balls, and heading and kicking them | `src/people/Ball.ts` |

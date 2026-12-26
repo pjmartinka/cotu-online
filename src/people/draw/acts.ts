@@ -4,6 +4,7 @@
 import { COLORS, type Look } from "../look";
 import { type Arm, type Pose, drawPerson } from "../drawPerson";
 import { FACE_SCALE, drawGuitar, frameOf } from "./body";
+import { placard } from "./placard";
 import { INK, type Pen, type Spot, darker, dot, heart, lettering, line, outline, shape, star } from "./pen";
 
 /** Pictures in each act's loop. */
@@ -35,7 +36,10 @@ type Act = {
   loop: number;
   /** At least and at most this many seconds. */
   lasts: [number, number];
-  draw: (pen: Pen, look: Look, beat: Beat) => void;
+  /** Has words on it, so it can't just be turned over to face left. */
+  words?: boolean;
+  /** `which` is a different number each time someone starts. */
+  draw: (pen: Pen, look: Look, beat: Beat, which: number) => void;
 };
 
 const WOOD = "#b9834d";
@@ -518,16 +522,16 @@ const LIST = {
     },
   },
   picket: {
-    place: "anywhere", loop: 1.6, lasts: [25, 60],
-    draw: (pen, look, beat) => {
-      const up = beat.at(0, -12);
-      person(pen, look, { x: -8, mood: "calm", tilt: beat.then(-0.03, 0.03), hands: [undefined, [34, -76 + up]] });
-      pen.translate(34, up);
-      pen.rotate(beat.then(-0.05, 0.05));
+    place: "anywhere", loop: 1.6, lasts: [25, 60], words: true,
+    draw: (pen, look, beat, which) => {
+      const up = beat.at(0, -10);
+      person(pen, look, { x: -18, mood: "calm", tilt: beat.then(-0.03, 0.03), hands: [undefined, [40, -76 + up]] });
+      pen.translate(44, up);
+      pen.rotate(beat.then(-0.04, 0.04));
       line(pen, INK, 8, [0, -40], [0, -130]);
       line(pen, WOOD, 4, [0, -40], [0, -130]);
-      shape(pen, "#d9b98a", () => pen.rect(-44, -196, 88, 66), 4);
-      lettering(pen, ["HONK IF", "YOU READ", "THE BOOK"], 0, -163, 78, 56);
+      pen.translate(0, -160);
+      placard(pen, which);
     },
   },
   derby: {
@@ -563,10 +567,10 @@ const ACT_NAMES = Object.keys(LIST) as ActName[];
 export const actsAt = (...places: Act["place"][]) => ACT_NAMES.filter((name) => name !== "love" && places.includes(ACTS[name].place));
 
 /** Draws one of an act's pictures. */
-export function drawAct(pen: Pen, name: ActName, look: Look, picture: number) {
+export function drawAct(pen: Pen, name: ActName, look: Look, picture: number, which: number) {
   pen.save();
   pen.lineCap = "round";
   pen.lineJoin = "round";
-  ACTS[name].draw(pen, look, beatOf(picture));
+  ACTS[name].draw(pen, look, beatOf(picture), which);
   pen.restore();
 }

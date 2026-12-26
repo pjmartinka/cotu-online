@@ -3,6 +3,7 @@ import { inPortland } from "../map/cityEdge";
 import type { Flat } from "../map/ground";
 import { fromMeters, toMeters, toWorld } from "../map/ground";
 import { ACTS, type ActName, actsAt } from "./draw/acts";
+import { SIGN_COUNT } from "./draw/placard";
 import { GRASS, GROUND_CELLS, WATER } from "./buildGround";
 import { STREET_ZOOM, type Streets } from "./buildStreets";
 import type { Person } from "./crew";
@@ -21,7 +22,7 @@ const MIDDLE = toMeters(-122.6655, 45.5205);
 const ROAM = 2300;
 
 /** Something they're busy with, such as a picnic. */
-export type Busy = { name: ActName; start: number; until: number; /** Which way they float, for anything on the water. */ heading: number };
+export type Busy = { name: ActName; start: number; until: number; /** Picks the words on a sign. */ which: number; /** Which way they float, for anything on the water. */ heading: number };
 
 export type Walker = {
   person: Person;
@@ -83,6 +84,7 @@ export class Crowd {
   /** How many meters one screen pixel covers. */
   size = 1;
   sight: Sight = { tall: 1, right: [1, 0], steep: 1 };
+  private signs = Math.floor(Math.random() * SIGN_COUNT);
   private worker: Worker;
   private squares = new Map<string, Square | "loading" | "missing">();
 
@@ -233,7 +235,9 @@ export class Crowd {
 
   /** Starts something, wherever they are. */
   begin(w: Walker, name: ActName) {
-    w.act = { name, start: this.time, until: this.time + between(...ACTS[name].lasts), heading: Math.random() * Math.PI * 2 };
+    // Around the list from a random start, in big steps, so none comes up twice in a row.
+    if (name === "picket") this.signs = (this.signs + 7) % SIGN_COUNT;
+    w.act = { name, which: this.signs, start: this.time, until: this.time + between(...ACTS[name].lasts), heading: Math.random() * Math.PI * 2 };
     w.errand = undefined;
     w.moving = false;
     if (ACTS[name].place !== "street") w.streets = undefined;
