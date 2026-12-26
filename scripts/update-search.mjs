@@ -1,4 +1,4 @@
-// Collects the names of places in Portland from the map data, for the search
+// Collects the names of places in Portland, and in the bit of Vancouver that's on the map, from the map data, for the search
 // bar, into public/search.json. Run it by hand to refresh them:
 //   node scripts/update-search.mjs
 import { VectorTile } from "@mapbox/vector-tile";
@@ -9,7 +9,9 @@ const ZOOM = 14;
 const APART = 900; // Meters between two spots on the same street, or two shops with one name.
 
 const SQUARES = JSON.parse(await readFile("src/map/sketch/treeSquares.json", "utf8")).map((square) => square.split("-").map(Number));
-const [limits] = JSON.parse(await readFile("src/map/cityLimits.json", "utf8")).coordinates;
+const readRing = async (file) => JSON.parse(await readFile(file, "utf8")).coordinates[0];
+const city = await readRing("scripts/cityLimits.json");
+const clear = await readRing("src/map/clearArea.json");
 
 const DULL = /^(office|bus|parking|bicycle_parking|motorcycle_parking|bicycle_rental|car|atm|telephone|toilets|recycling|gate|bollard|entrance|information|waste_basket|drinking_water|fuel|bank|dentist|hairdresser|prison|police|dormitory|brownfield|lift_gate|laundry)$/;
 const DULL_TOO = /^(artwork|clinic|doctors|nursing_home|shelter|beauty|copyshop|mobile_phone|massage|kindergarten|dormitory|parcel_locker|post_box|dry_cleaning|hearing_aids|wholesale|multi|erotic|weapons|yes)$/;
@@ -29,7 +31,7 @@ const longitudeAt = (x) => (x / 2 ** ZOOM) * 360 - 180;
 const latitudeAt = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** ZOOM))) * 180) / Math.PI;
 const meters = ([ax, ay], [bx, by]) => Math.hypot((ax - bx) * 78000, (ay - by) * 111000);
 
-function inPortland([x, y]) {
+function isWithin([x, y], limits) {
   let inside = false;
   for (let i = 1; i < limits.length; i++) {
     const [ax, ay] = limits[i - 1];
@@ -59,6 +61,15 @@ function kindOf(layer, { class: main, subclass }) {
   return WORDS[subclass] ?? WORDS[main] ?? (main === "shop" && !/shop$/.test(subclass) ? `${subclass ?? ""} shop`.trim() : subclass ?? main).split(";")[0].replaceAll("_", " ");
 }
 
+// The city's trees don't reach across the Columbia.
+const columnAt = (longitude) => Math.floor(((longitude + 180) / 360) * 2 ** ZOOM);
+const rowAt = (latitude) => Math.floor(((1 - Math.asinh(Math.tan((latitude * Math.PI) / 180)) / Math.PI) / 2) * 2 ** ZOOM);
+const columns = clear.map(([longitude]) => columnAt(longitude));
+const rows = clear.map(([, latitude]) => rowAt(latitude));
+for (let x = Math.min(...columns); x <= Math.max(...columns); x++) {
+  for (let y = Math.min(...rows); y <= Math.max(...rows); y++) if (!SQUARES.some(([sx, sy]) => sx === x && sy === y)) SQUARES.push([x, y]);
+}
+
 /** From kind to name to spots. */
 const found = new Map();
 const [template] = (await (await download("https://tiles.openfreemap.org/planet")).json()).tiles;
@@ -78,7 +89,7 @@ const work = async () => {
         const line = feature.loadGeometry()[0];
         const { x: px, y: py } = line[Math.floor(line.length / 2)];
         const spot = [+longitudeAt(x + px / extent).toFixed(5), +latitudeAt(y + py / extent).toFixed(5)];
-        if (!inPortland(spot)) continue;
+        if (!isWithin(spot, city) && !isWithin(spot, clear)) continue;
         if (!found.has(kind)) found.set(kind, new Map());
         const names = found.get(kind);
         const spots = names.get(name) ?? names.set(name, []).get(name);

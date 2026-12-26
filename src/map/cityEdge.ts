@@ -1,18 +1,26 @@
-import cityLimits from "./cityLimits.json";
-import type { LngLat } from "./ground";
+import clearArea from "./clearArea.json";
+import { type Flat, type LngLat, toMeters } from "./ground";
 import { places } from "./places";
 
-/** Is this spot inside Portland, and not under the clouds? */
-export function inPortland([x, y]: LngLat): boolean {
+const edge = clearArea.coordinates[0].map(([longitude, latitude]) => toMeters(longitude, latitude));
+
+/** How many meters inside the clouds' edge this is. Below zero is under the clouds. */
+export function insideBy([x, y]: Flat): number {
   let inside = false;
-  const ring = cityLimits.coordinates[0];
-  for (let i = 1; i < ring.length; i++) {
-    const [ax, ay] = ring[i - 1];
-    const [bx, by] = ring[i];
-    if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) inside = !inside;
+  let gap = Infinity;
+  for (let i = 1; i < edge.length; i++) {
+    const [ax, ay] = edge[i - 1];
+    const [bx, by] = edge[i];
+    const [dx, dy] = [bx - ax, by - ay];
+    if (ay > y !== by > y && x < ax + ((y - ay) / dy) * dx) inside = !inside;
+    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    gap = Math.min(gap, Math.hypot(ax + dx * t - x, ay + dy * t - y));
   }
-  return inside;
+  return inside ? gap : -gap;
 }
+
+/** Is this spot in the part of town that's drawn, and not under the clouds? */
+export const isClear = (spot: LngLat) => insideBy(toMeters(...spot)) > 0;
 
 /** The named spot closest to here, if there's one within about 200 meters. */
 export function namedPlace([longitude, latitude]: LngLat) {

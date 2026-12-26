@@ -11,7 +11,7 @@ import { readFile, writeFile } from "node:fs/promises";
 const SERVICE = "https://www.portlandmaps.com/arcgis/rest/services/Public/Street_Centerlines/MapServer/0";
 const PAGE = 2000;
 const CLOSE_ENOUGH = 20; // Meters. Spots that would be off by less than this are left out.
-const [limits] = JSON.parse(await readFile("src/map/cityLimits.json", "utf8")).coordinates;
+const [limits] = JSON.parse(await readFile("scripts/cityLimits.json", "utf8")).coordinates;
 
 const meters = ([, ax, ay], [, bx, by]) => Math.hypot((ax - bx) * 0.78, (ay - by) * 1.11);
 

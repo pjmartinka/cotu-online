@@ -15,27 +15,24 @@ import foliage from "./foliage.json";
 import { DEFAULT_HEIGHT_METERS, EXTENT } from "./buildTile";
 import { RISE, SCATTER, SPREAD } from "./Spring";
 
-export const MAX_PLACES = 24;
-
 const colorList = (which: "light" | "dark") =>
   `vec3[16](${foliage.map((kind) => `vec3(${rgb(kind[which]).map((part) => part.toFixed(3))})`)})`;
 
-// How finished the drawing is at a spot on the ground: 1 near a place, 0 away
-// from it, with a ragged edge like the end of brush strokes.
+// How clear of clouds a spot on the ground is, from 0 to 1, and how finished the
+// drawing is there. Its color ends just before the clouds, in ragged brush strokes.
 const finished = /* glsl */ `
-uniform vec3 u_places[${MAX_PLACES}]; // position and radius
-uniform int u_place_count;
 uniform sampler2D u_noise;
+uniform sampler2D u_clear;      // white where it's clear, black under the clouds, soft edge
+uniform vec4 u_clear_bounds;    // left, top, width, height on the ground
+
+float clearAt(vec2 ground) {
+  return textureLod(u_clear, (ground - u_clear_bounds.xy) / u_clear_bounds.zw, 0.0).r;
+}
 
 float finishedAt(vec2 ground) {
   vec2 q = ground * 180.0;
   float ragged = textureLod(u_noise, q, 0.0).r * 0.6 + textureLod(u_noise, q * 4.7, 0.0).g * 0.4;
-  float result = 0.0;
-  for (int i = 0; i < u_place_count; i++) {
-    float d = distance(ground, u_places[i].xy) / u_places[i].z;
-    result = max(result, 1.0 - smoothstep(0.72, 1.08, d + (ragged - 0.5) * 0.9));
-  }
-  return result;
+  return smoothstep(0.4, 0.62, clearAt(ground) + (ragged - 0.5) * 0.4);
 }
 `;
 
@@ -541,8 +538,6 @@ uniform vec3 u_paper;
 uniform vec3 u_ink;
 uniform vec3 u_pencil;
 uniform vec3 u_wash;
-uniform sampler2D u_city;    // white inside the city limits, black outside, soft edge
-uniform vec4 u_city_bounds;  // left, top, width, height on the ground
 uniform vec3 u_cloud;
 uniform vec3 u_cloud_shade;
 uniform float u_meter;
@@ -598,9 +593,9 @@ float billow(vec2 p) {
   return mist(p) * 0.55 + mist(p * 2.1 + 17.3) * 0.28 + mist(p * 4.3 + 5.1) * 0.12 + mist(p * 8.9 + 31.7) * 0.05;
 }
 
-// Clouds cover everything past the city limits: thin wisps first, then solid.
+// Clouds cover everything past the edge of town: thin wisps first, then solid.
 vec3 cover(vec3 drawing, vec2 ground) {
-  float outside = 1.0 - texture(u_city, (ground - u_city_bounds.xy) / u_city_bounds.zw).r;
+  float outside = 1.0 - clearAt(ground);
   if (outside < 0.03) return drawing;
   // Turned to face the viewer and stretched against the tilt, so the billows
   // look round on screen.

@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EventMarkers, Placed } from "../events/EventMarkers";
 import type { GameSigns } from "../games/GameSigns";
 import { isOn } from "../events/events";
+import { FOG_ZOOM } from "../events/faraway";
 import { START } from "../map/camera";
-import { inPortland, namedPlace } from "../map/cityEdge";
+import { isClear, namedPlace } from "../map/cityEdge";
 import type { World } from "../map/createMap";
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { CITY } from "../map/sources";
@@ -36,7 +37,6 @@ const WHOLE_CITY = { center: [-122.665, 45.53] as LngLat, zoom: 11.9 };
 const LEAST_GUESTS = 2;
 const FAVORITE_RADIUS = 130;
 const EVENT_ZOOM = 16.7;
-const FOG_ZOOM = 13.6; // For one outside Portland, so the edge of town shows too.
 
 // Down the screen, in the map's own directions.
 const TOWARD_US = Math.PI / 2 + (START.bearing * Math.PI) / 180;
@@ -230,8 +230,8 @@ export function CityMap() {
     const tap = ({ lngLat }: { lngLat: { lng: number; lat: number } }) => {
       if (stage !== "home" && stage !== "favorite") return;
       const spot: LngLat = [lngLat.lng, lngLat.lat];
-      setOutside(!inPortland(spot));
-      if (!inPortland(spot)) return;
+      setOutside(!isClear(spot));
+      if (!isClear(spot)) return;
       setDraft((now) => ({ ...now, [stage]: stage === "home" ? blurHome(spot) : spot }));
     };
     map.on("click", tap);
@@ -344,7 +344,7 @@ export function CityMap() {
           <h2>{stage === "home" ? "Drop yourself near where you live" : "Now tap your favorite place"}</h2>
           <p>
             {outside
-              ? "That’s under the clouds. Tap somewhere inside Portland."
+              ? "That’s under the clouds. Tap somewhere in the clear."
               : stage === "home"
                 ? "Anywhere close is fine. Only a rough circle is kept, never the spot you tapped."
                 : (favoriteName ? `${favoriteName}, good pick.` : "Your character will wander here too, and take a balloon between the two.")}

@@ -1,26 +1,5 @@
 import type { FeatureCollection } from "geojson";
 
-// The drawing is finished, in full color, in these zones. Everywhere else stays
-// a faint pencil outline. Later, real events can add zones of their own.
-
-export type Zone = {
-  longitude: number;
-  latitude: number;
-  /** How far the finished part of the drawing reaches, in meters. */
-  radius: number;
-};
-
-export const zones: Zone[] = [
-  { longitude: -122.6605, latitude: 45.523, radius: 4300 }, // The middle of town
-  { longitude: -122.6275, latitude: 45.514, radius: 3000 }, // Hawthorne to Mount Tabor
-  { longitude: -122.6455, latitude: 45.553, radius: 2100 }, // Alberta
-  { longitude: -122.716, latitude: 45.516, radius: 2000 }, // Washington Park
-  { longitude: -122.594, latitude: 45.513, radius: 1500 }, // Mount Tabor
-  { longitude: -122.5865, latitude: 45.5495, radius: 850 }, // Sandy Jug
-  { longitude: -122.757, latitude: 45.588, radius: 1500 }, // St. Johns
-  { longitude: -122.6545, latitude: 45.4675, radius: 1300 }, // Sellwood
-];
-
 export type Place = {
   name: string;
   longitude: number;
@@ -44,7 +23,9 @@ export const areas: Place[] = [
   { name: "Hawthorne", longitude: -122.629, latitude: 45.512, from: 11 },
   { name: "Mount Tabor", longitude: -122.5945, latitude: 45.5122, from: 11 },
   { name: "Sellwood", longitude: -122.652, latitude: 45.468, from: 11 },
-  { name: "Forest Park", longitude: -122.765, latitude: 45.562, from: 11 },
+  { name: "Forest Park", longitude: -122.754, latitude: 45.57, from: 11 },
+  { name: "The Airport", longitude: -122.597, latitude: 45.588, from: 11 },
+  { name: "Vancouver", longitude: -122.67, latitude: 45.6285, from: 11 },
   { name: "Laurelhurst", longitude: -122.6235, latitude: 45.5265, from: 12 },
   { name: "Division", longitude: -122.628, latitude: 45.5045, from: 12.4 },
   { name: "The Pearl", longitude: -122.682, latitude: 45.529, from: 12.6 },
@@ -52,10 +33,7 @@ export const areas: Place[] = [
   { name: "SOWA", longitude: -122.6704, latitude: 45.4957, from: 12.4, until: 17.5 },
   { name: "Kenton", longitude: -122.6865, latitude: 45.583, from: 11.6 },
   { name: "Hollywood", longitude: -122.6205, latitude: 45.5355, from: 12 },
-  { name: "Montavilla", longitude: -122.581, latitude: 45.52, from: 12 },
-  { name: "Woodstock", longitude: -122.612, latitude: 45.479, from: 11.4 },
-  { name: "Lents", longitude: -122.567, latitude: 45.48, from: 11.4 },
-  { name: "Multnomah Village", longitude: -122.711, latitude: 45.468, from: 11.4 },
+  { name: "Montavilla", longitude: -122.5855, latitude: 45.52, from: 12 },
 ];
 
 const spots: Place[] = [

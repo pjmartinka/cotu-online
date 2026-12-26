@@ -1,7 +1,7 @@
 import { Ball } from "./Ball";
 import { Cat } from "./Cat";
-import { inPortland } from "../map/cityEdge";
-import type { Flat } from "../map/ground";
+import { insideBy, isClear } from "../map/cityEdge";
+import type { Flat, LngLat } from "../map/ground";
 import { fromMeters, toMeters, toWorld } from "../map/ground";
 import { ACTS, type ActName, actsAt } from "./draw/acts";
 import { SIGN_COUNT } from "./draw/placard";
@@ -108,7 +108,7 @@ export class Crowd {
       if (known && stayed) return Object.assign(known, { person });
       // Someone new starts at home. The rest are already out and about.
       const isMe = person.id === myId;
-      const [x, y] = isMe ? toMeters(...person.home) : Math.random() < 0.3 ? toMeters(...person.favorite) : aroundTown();
+      const [x, y] = isMe ? inTown(person.home) : Math.random() < 0.3 ? inTown(person.favorite) : aroundTown();
       return {
         person,
         isMe,
@@ -141,7 +141,7 @@ export class Crowd {
       const spot = spots.get(walker.person.id);
       if (!spot) walker.pop = undefined;
       // There's nothing to do out in the fog, so they head back to town.
-      if (walker.gathering && !spot && !walker.play && !inPortland(fromMeters([walker.x, walker.y]))) this.takeOff(walker);
+      if (walker.gathering && !spot && !walker.play && insideBy([walker.x, walker.y]) < 0) this.takeOff(walker);
       walker.gathering = spot;
       walker.guest = false;
       if (spot && now) {
@@ -455,7 +455,7 @@ export class Crowd {
   private takeOff(w: Walker) {
     w.leaveAt = this.time + between(180, 480);
     const whim = Math.random();
-    const to = whim < 0.12 ? toMeters(...w.person.home) : whim < 0.35 ? toMeters(...w.person.favorite) : aroundTown();
+    const to = whim < 0.12 ? inTown(w.person.home) : whim < 0.35 ? inTown(w.person.favorite) : aroundTown();
     if (Math.hypot(to[0] - w.x, to[1] - w.y) >= 150) this.launch(w, this.streetNear(to) ?? to);
   }
 
@@ -522,6 +522,9 @@ export class Crowd {
     this.turnCorner(w, streets);
   }
 }
+
+/** Someone who lives out under the clouds hangs around the middle of town instead. */
+const inTown = (spot: LngLat) => (isClear(spot) ? toMeters(...spot) : aroundTown());
 
 /** A random spot, likelier near the middle of town. */
 function aroundTown(): Flat {

@@ -1,5 +1,7 @@
 // Finds places, people and addresses. Everything happens on the visitor's device,
 // so nobody else learns what they were looking for.
+import { FOG_ZOOM, onTheMap } from "../events/faraway";
+import { isClear } from "../map/cityEdge";
 import type { LngLat } from "../map/ground";
 import { areas, places } from "../map/places";
 import type { Person } from "../people/crew";
@@ -104,6 +106,12 @@ function fit(asked: string, plain: string, words: string[]): number | undefined 
   return plain.startsWith(short) || plain.replace(WAY, "").startsWith(short) ? 1 : 2;
 }
 
+/** Something under the clouds is only pointed at, like an event out there. */
+function orInTheFog(found: Found): Found {
+  if ("person" in found || isClear(found.at)) return found;
+  return { ...found, kind: "out in the fog", at: onTheMap(found.at).at, zoom: FOG_ZOOM };
+}
+
 /** The best few matches. The closer one wins when two are as good. */
 export function search(text: string, people: Person[], placesListed: Entry[], streets: Numbered[], around: LngLat): Found[] {
   const asked = plainly(text);
@@ -125,5 +133,5 @@ export function search(text: string, people: Person[], placesListed: Entry[], st
   const named = found
     .filter(({ at, found: { name } }, i) => !at || !found.slice(0, i).some((other) => other.at && other.found.name === name && meters(other.at, at) < 700))
     .map((match) => match.found);
-  return [...searchAddresses(text, streets, around), ...named].slice(0, MOST);
+  return [...searchAddresses(text, streets, around), ...named].slice(0, MOST).map(orInTheFog);
 }

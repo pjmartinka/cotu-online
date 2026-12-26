@@ -1,6 +1,6 @@
 import type { Polygon } from "geojson";
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
-import cityLimits from "./cityLimits.json";
+import clearArea from "./clearArea.json";
 import { bridgeColors } from "./bridgeColors";
 import { palette } from "./palette";
 import { OUR_NAMES, places } from "./places";
@@ -30,7 +30,7 @@ const bridgeColor = [
 const notTunnel: ExpressionSpecification = ["!=", ["get", "brunnel"], "tunnel"];
 const mainRoad = classIn("motorway", "trunk", "primary", "secondary", "tertiary");
 const sideRoad = classIn("minor", "service");
-const inPortland: ExpressionSpecification = ["within", cityLimits as Polygon];
+const isClear: ExpressionSpecification = ["within", clearArea as Polygon];
 
 // Locals say "SE Division", not "Southeast Division".
 const name: ExpressionSpecification = ["coalesce", ["get", "name:en"], ["get", "name"], ""];
@@ -190,7 +190,7 @@ const labels: LayerSpecification[] = [
     "source-layer": "transportation_name",
     minzoom: 16,
     // The tram counts as a street here, and its name would run across the towers.
-    filter: ["all", ["!=", ["get", "name"], "Portland Aerial Tram"], inPortland],
+    filter: ["all", ["!=", ["get", "name"], "Portland Aerial Tram"], isClear],
     layout: {
       "symbol-placement": "line",
       "symbol-spacing": 420,
@@ -205,8 +205,8 @@ const labels: LayerSpecification[] = [
     type: "symbol",
     source: CITY,
     "source-layer": "waterway",
-    // Lettering is never covered by the clouds, so stay inside the city limits.
-    filter: ["all", ["==", ["get", "name"], "Willamette River"], inPortland],
+    // Lettering is never covered by the clouds, so stay out from under them.
+    filter: ["all", ["==", ["get", "name"], "Willamette River"], isClear],
     layout: {
       "symbol-placement": "line",
       "symbol-spacing": 600,
@@ -241,7 +241,7 @@ const labels: LayerSpecification[] = [
     source: CITY,
     "source-layer": "poi",
     minzoom: 17.4,
-    filter: ["all", ["has", "name"], WORTH_NAMING, ["!=", ["get", "subclass"], "artwork"], ["!", ["in", ["get", "name"], ["literal", [...Object.keys(OUR_NAMES), ...places.map((place) => place.name)]]]], inPortland],
+    filter: ["all", ["has", "name"], WORTH_NAMING, ["!=", ["get", "subclass"], "artwork"], ["!", ["in", ["get", "name"], ["literal", [...Object.keys(OUR_NAMES), ...places.map((place) => place.name)]]]], isClear],
     layout: {
       "text-field": name,
       "text-font": FONT,

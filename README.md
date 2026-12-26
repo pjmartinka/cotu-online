@@ -27,7 +27,8 @@ Every change to the `main` branch is published automatically by
 
 | To change | Open |
 | --- | --- |
-| Named places, and which spots are drawn in full color | `src/map/places.ts` |
+| Named places | `src/map/places.ts` |
+| Where the map is clear, and where the clouds start | `src/map/clearArea.json` |
 | Bridge colors | `src/map/bridgeColors.ts` |
 | Bridge models | `src/map/sketch/models/bridges.ts` |
 | Landmarks with their own look | `src/map/sketch/models/landmarks.ts` |
@@ -120,11 +121,13 @@ Worth reading:
 
 - **One view:** there's no switch between drawn and photo. Aerial photos would
   mean loading a new batch of images with each move, so parks have drawn trees.
-- **Where it's in color:** the drawing is finished across the middle of town and
-  a few other spots, listed in `places.ts`. The rest stays a pencil outline until
-  events give it a reason to be colored in.
+- **Where it's clear:** one loose, hand-drawn line around the middle of Portland
+  and the Vancouver waterfront, in `src/map/clearArea.json`. Everything inside is
+  drawn in full color.
 - **Names:** loose neighborhood names from far away, particular spots up close.
-- **Clouds** cover everything outside the city limits in `cityLimits.json`.
+- **Clouds** cover everything past that line. Searching for something out there
+  goes to the edge of town in its direction, and people who live out there hang
+  around the middle of town.
 - **Camera:** the map library can't draw a true parallel (axonometric) view, but
   narrowing its field of view to 10 degrees comes very close.
 - **Building heights:** many come from OpenStreetMap. Where a height isn't
@@ -237,7 +240,7 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   shows the next six weeks of a shared Google Calendar. An event gets a sign if it
   has an address, or names a place listed in `src/events/calendar.ts`. The rest
   are only in the What's on list.
-- **Events outside Portland** get a sign in the fog, just past the edge of town in
+- **Events under the clouds** get a sign in the fog, just past the edge of town in
   their direction. See `src/events/faraway.ts`.
 - **Made-up events:** they always have dates coming up, and one is always on now.
 - **Looks** are saved as a short list of numbers, each one a position in a list.

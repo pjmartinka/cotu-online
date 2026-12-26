@@ -1,6 +1,7 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl";
 import { type Cell, PictureSheet } from "../map/PictureSheet";
 import { Quads } from "../map/Quads";
+import { insideBy } from "../map/cityEdge";
 import { View, byZoom } from "../map/View";
 import { INK, type Pen, inside, shape } from "../people/draw/pen";
 import { LENGTHS, MOVING, drawVehicle, onWheels } from "./drawVehicle";
@@ -98,7 +99,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const picked = trip === this.traffic.picked;
     // How far its near end sticks out toward us, or a bridge would hide its own buses. Boats go under bridges.
     const reach = onWheels(model) ? long * LENGTHS[model] * view.size * (0.5 * Math.abs(Math.sin(turn)) + 0.1) : 0;
-    const show = { depth: view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
+    const show = { depth: view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3) * (at.up > NEAR_GROUND ? 1 : clamp(insideBy([at.x, at.y]) / 500 + 0.8)), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
     const { vehicle, tag } = CELLS;
     if (model === "plane") {
       // Its shadow, down on the ground.

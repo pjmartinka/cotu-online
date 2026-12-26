@@ -5,8 +5,7 @@ import {
   MercatorCoordinate,
   type VectorTileSource,
 } from "maplibre-gl";
-import cityLimits from "../cityLimits.json";
-import { zones } from "../places";
+import clearArea from "../clearArea.json";
 import { ink } from "../palette";
 import { CITY } from "../sources";
 import { METER, ORIGIN } from "../ground";
@@ -16,7 +15,6 @@ import { addLandmarks } from "./models/landmarks";
 import { Spring } from "./Spring";
 import { EXTENT, type TileAddress, VERTEX_BYTES } from "./buildTile";
 import {
-  MAX_PLACES,
   beamVertex,
   buildingFragment,
   buildingVertex,
@@ -64,8 +62,8 @@ const roofSquares = new Set(roofSquareList);
 
 const keyOf = ({ z, x, y }: TileAddress) => `${z}/${x}/${y}`;
 
-// The square of ground covered by the picture of the city limits.
-const CITY_BOX = (() => {
+// The square of ground covered by the picture of where it's clear.
+const CLEAR_BOX = (() => {
   const northwest = MercatorCoordinate.fromLngLat([-122.93, 45.71]);
   const east = MercatorCoordinate.fromLngLat([-122.38, 45.71]);
   return { left: northwest.x, top: northwest.y, size: east.x - northwest.x };
@@ -94,7 +92,7 @@ export class SketchLayer implements CustomLayerInterface {
   private beamCount = 0;
   private modelBuffers: WebGLBuffer[] = [];
   private noise!: WebGLTexture;
-  private city!: WebGLTexture;
+  private clear!: WebGLTexture;
   private corners!: WebGLBuffer;
   private emptyVao!: WebGLVertexArrayObject;
   private framebuffer!: WebGLFramebuffer;
@@ -166,7 +164,7 @@ export class SketchLayer implements CustomLayerInterface {
     this.mesh = compile(gl2, meshVertex, modelFragment);
     this.beam = compile(gl2, beamVertex, modelFragment);
     this.noise = this.makeNoise();
-    this.city = this.makeCityShape();
+    this.clear = this.makeClearShape();
     this.setUpPictures();
 
     this.corners = gl2.createBuffer()!;
@@ -186,7 +184,7 @@ export class SketchLayer implements CustomLayerInterface {
     for (const tile of this.tiles.values()) this.forget(tile);
     this.tiles.clear();
     for (const { program } of [this.building, this.tree, this.paper, this.mesh, this.beam]) gl.deleteProgram(program);
-    for (const texture of [this.noise, this.city, this.mapPicture, this.colorPicture, this.facePicture, this.depth, this.finished]) {
+    for (const texture of [this.noise, this.clear, this.mapPicture, this.colorPicture, this.facePicture, this.depth, this.finished]) {
       gl.deleteTexture(texture);
     }
     gl.deleteFramebuffer(this.framebuffer);
@@ -353,7 +351,7 @@ export class SketchLayer implements CustomLayerInterface {
     };
 
     gl.useProgram(this.building.program);
-    this.setPlaces(this.building);
+    this.setEdge(this.building);
     gl.uniform2f(this.building.at("u_screen_right"), Math.cos(bearing), Math.sin(bearing));
     gl.uniform3fv(this.building.at("u_white"), ink.white);
     gl.uniform3fv(this.building.at("u_shade"), ink.shade);
@@ -369,7 +367,7 @@ export class SketchLayer implements CustomLayerInterface {
 
     if (this.treeSpring.visible) {
       gl.useProgram(this.tree.program);
-      this.setPlaces(this.tree);
+      this.setEdge(this.tree);
       gl.uniform1f(this.tree.at("u_pixels_per_decimeter"), pixelsPerMeter / 10);
       gl.uniform2f(this.tree.at("u_viewport"), this.width, this.height);
       gl.uniform3fv(this.tree.at("u_trunk"), ink.trunk);
@@ -449,12 +447,11 @@ export class SketchLayer implements CustomLayerInterface {
     const whole = Math.floor(zoom);
     const ratio = this.width / this.map.getContainer().clientWidth;
     gl.useProgram(paper.program);
-    this.setPlaces(paper);
+    this.setEdge(paper);
     for (const [unit, name, texture] of [
       [1, "u_map", this.mapPicture],
       [2, "u_color", this.colorPicture],
       [3, "u_face", this.facePicture],
-      [4, "u_city", this.city],
     ] as const) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -473,21 +470,18 @@ export class SketchLayer implements CustomLayerInterface {
     gl.uniform3fv(paper.at("u_cloud"), ink.cloud);
     gl.uniform3fv(paper.at("u_cloud_shade"), ink.cloudShade);
     gl.uniform1f(paper.at("u_meter"), METER);
-    gl.uniform4f(paper.at("u_city_bounds"), CITY_BOX.left - ORIGIN.x, CITY_BOX.top - ORIGIN.y, CITY_BOX.size, CITY_BOX.size);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  private setPlaces(program: Program) {
+  /** What finishedAt() in shaders.ts needs. */
+  private setEdge(program: Program) {
     const { gl } = this;
-    const shown = zones.slice(0, MAX_PLACES);
-    const data = new Float32Array(MAX_PLACES * 3);
-    shown.forEach((p, i) => {
-      const at = MercatorCoordinate.fromLngLat([p.longitude, p.latitude]);
-      data.set([at.x - ORIGIN.x, at.y - ORIGIN.y, p.radius * METER], i * 3);
-    });
-    gl.uniform3fv(program.at("u_places"), data);
-    gl.uniform1i(program.at("u_place_count"), shown.length);
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, this.clear);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(program.at("u_clear"), 4);
+    gl.uniform4f(program.at("u_clear_bounds"), CLEAR_BOX.left - ORIGIN.x, CLEAR_BOX.top - ORIGIN.y, CLEAR_BOX.size, CLEAR_BOX.size);
     gl.uniform1i(program.at("u_noise"), 0);
   }
 
@@ -727,8 +721,8 @@ export class SketchLayer implements CustomLayerInterface {
     return texture;
   }
 
-  // A small blurred picture of Portland's shape, used to place the clouds.
-  private makeCityShape() {
+  // A small blurred picture of the part of town that's clear, used to place the clouds.
+  private makeClearShape() {
     const { gl } = this;
     const size = 256;
     const canvas = document.createElement("canvas");
@@ -736,15 +730,15 @@ export class SketchLayer implements CustomLayerInterface {
     const pen = canvas.getContext("2d", { willReadFrequently: true })!;
     pen.fillStyle = "#fff";
     pen.beginPath();
-    for (const [longitude, latitude] of cityLimits.coordinates[0]) {
+    for (const [longitude, latitude] of clearArea.coordinates[0]) {
       const at = MercatorCoordinate.fromLngLat([longitude, latitude]);
-      pen.lineTo(((at.x - CITY_BOX.left) / CITY_BOX.size) * size, ((at.y - CITY_BOX.top) / CITY_BOX.size) * size);
+      pen.lineTo(((at.x - CLEAR_BOX.left) / CLEAR_BOX.size) * size, ((at.y - CLEAR_BOX.top) / CLEAR_BOX.size) * size);
     }
     pen.fill();
     const pixels = pen.getImageData(0, 0, size, size).data;
     let shape = Float32Array.from({ length: size * size }, (_, i) => pixels[i * 4 + 3]);
     // Averaging each spot with its neighbors, a few times over, softens the edge.
-    const reach = 3;
+    const reach = 4;
     for (const step of [1, size, 1, size, 1, size]) {
       shape = shape.map((_, i) => {
         let sum = 0;
