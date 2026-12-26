@@ -100,7 +100,7 @@ export class WhatsHere {
   /** This part of town may still be on its way. */
   private async arrival(spot: Flat) {
     const missing = () => this.heightAt(...spot) === undefined || !this.map.isSourceLoaded(CITY);
-    for (let tries = 8; tries && missing(); tries--) await new Promise((resolve) => setTimeout(resolve, 200));
+    for (let tries = 20; tries && missing(); tries--) await new Promise((resolve) => setTimeout(resolve, 200));
   }
 
   /** Whether a building stands between the viewer and this spot, which can be up in the air. */
