@@ -12,6 +12,8 @@
 
 import { rgb } from "../palette";
 import foliage from "./foliage.json";
+import { DEFAULT_HEIGHT_METERS } from "./buildTile";
+import { RISE, SCATTER, SPREAD } from "./Spring";
 
 export const MAX_PLACES = 24;
 
@@ -37,6 +39,22 @@ float finishedAt(vec2 ground) {
 }
 `;
 
+// How much of its height something has while it springs up. See Spring.ts.
+const springing = /* glsl */ `
+// Each spring is where it spreads from, how far to the edge of the screen, and its clock.
+uniform float u_rise; // 0 to 1, for a square of the map that has only just arrived
+
+float springy(float progress) {
+  float left = clamp(progress, 0.0, 1.0) - 1.0;
+  return 1.0 + 2.4 * left * left * left + 1.4 * left * left;
+}
+
+float springAt(vec4 spring, vec2 ground, float later) {
+  float wait = min(1.0, distance(ground, spring.xy) / spring.z) * ${SPREAD.toFixed(2)} + later * ${SCATTER.toFixed(2)};
+  return springy((spring.w - wait) / ${RISE.toFixed(2)});
+}
+`;
+
 export const buildingVertex = /* glsl */ `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 a_position;
@@ -46,7 +64,8 @@ layout(location = 3) in vec2 a_seed;     // random seed, look
 layout(location = 4) in vec4 a_real;     // real color, if known
 uniform mat4 u_matrix;
 uniform vec3 u_tile; // ground position of the tile corner, and size of one unit
-uniform float u_rise;
+uniform vec4 u_spring;
+uniform vec4 u_tall; // the same, for whatever is taller than LOW
 out vec2 v_position;
 out vec2 v_wall; // along, up, in meters
 out float v_finished;
@@ -55,10 +74,16 @@ flat out float v_top;
 flat out float v_seed;
 flat out float v_look;
 flat out vec4 v_real;
+out float v_grown;
 flat out vec2 v_normal;
 ${finished}
+${springing}
 void main() {
-  gl_Position = u_matrix * vec4(a_position, a_measures.x * u_rise, 1.0);
+  vec2 ground = u_tile.xy + a_position * u_tile.z;
+  v_grown = springAt(u_spring, ground, 0.0);
+  const float LOW = ${(DEFAULT_HEIGHT_METERS * 10).toFixed(1)};
+  float height = min(a_measures.x, LOW) * v_grown + max(a_measures.x - LOW, 0.0) * springAt(u_tall, ground, 0.0) * springy(u_rise);
+  gl_Position = u_matrix * vec4(a_position, height, 1.0);
   v_position = a_position;
   v_wall = vec2(a_measures.y, a_measures.x) * 0.1;
   v_top = a_measures.z * 0.1;
@@ -67,7 +92,7 @@ void main() {
   v_look = a_seed.y;
   v_real = a_real;
   v_normal = a_facing.xy;
-  v_finished = finishedAt(u_tile.xy + a_position * u_tile.z);
+  v_finished = finishedAt(ground);
 }
 `;
 
@@ -81,6 +106,7 @@ flat in float v_top;
 flat in float v_seed;
 flat in float v_look;
 flat in vec4 v_real;
+in float v_grown;
 flat in vec2 v_normal;
 uniform vec4 u_bounds;
 uniform vec2 u_screen_right; // which way on the ground is right on the screen
@@ -236,7 +262,7 @@ float house(float along, float up, float style, inout vec3 color) {
 
 void main() {
   if (v_position.x < u_bounds.x || v_position.y < u_bounds.y ||
-      v_position.x >= u_bounds.z || v_position.y >= u_bounds.w) discard;
+      v_position.x >= u_bounds.z || v_position.y >= u_bounds.w || v_grown < 0.02) discard;
 
   bool roof = dot(v_normal, v_normal) < 0.01;
   bool tall = v_top > 45.0;
@@ -323,7 +349,7 @@ layout(location = 0) in vec2 a_corner;
 layout(location = 1) in vec4 a_tree; // x, y, height, seed plus 256 times color
 uniform mat4 u_matrix;
 uniform vec3 u_tile;
-uniform float u_rise;
+uniform vec4 u_spring;
 uniform float u_pixels_per_decimeter;
 uniform vec2 u_viewport;
 out vec2 v_corner;
@@ -336,6 +362,7 @@ flat out float v_face;
 const vec3 lights[16] = ${colorList("light")};
 const vec3 darks[16] = ${colorList("dark")};
 ${finished}
+${springing}
 void main() {
   v_corner = a_corner;
   int color = int(a_tree.w) / 256;
@@ -347,10 +374,11 @@ void main() {
   float late = fract(v_seed * 29.0) * 0.6 * (1.0 - v_conifer) * step(4.0, float(color)) * (color == 8 ? 0.2 : 1.0);
   v_light = mix(v_light, lights[1], late * late * 2.0);
   v_dark = mix(v_dark, darks[1], late * late * 2.0);
-  v_finished = finishedAt(u_tile.xy + a_tree.xy * u_tile.z);
+  vec2 ground = u_tile.xy + a_tree.xy * u_tile.z;
+  v_finished = finishedAt(ground);
   v_face = 1.0 + mod(a_tree.x * 37.0 + a_tree.y * 101.0 + a_tree.w, 65534.0);
   // Trees thin out towards the unfinished parts.
-  float there = step(v_seed * 0.85 + 0.1, v_finished) * u_rise;
+  float there = step(v_seed * 0.85 + 0.1, v_finished) * springAt(u_spring, ground, fract(v_seed * 13.0)) * springy(u_rise);
   float size = a_tree.z * there;
   // Leafy trees are round and conifers tall and narrow.
   gl_Position = u_matrix * vec4(a_tree.xy, size * mix(0.5, 0.48, v_conifer), 1.0);

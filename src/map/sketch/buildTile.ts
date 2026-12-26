@@ -30,7 +30,8 @@ export type TileShapes = {
 export const VERTEX_BYTES = 20;
 export const EXTENT = 4096;
 
-const DEFAULT_HEIGHT_METERS = 5;
+/** For buildings of unknown height, which is all of them in the squares for zoom 13. */
+export const DEFAULT_HEIGHT_METERS = 5;
 /** Up to this tall and this large, a building is drawn like a house. */
 const SMALL_METERS = 12;
 const SMALL_SQUARE_METERS = 260;

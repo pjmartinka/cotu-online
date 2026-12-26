@@ -13,6 +13,7 @@ import { METER, ORIGIN } from "../ground";
 import { BEAM_FLOATS, MESH_FLOATS, Shapes } from "./models/Shapes";
 import { addBridges } from "./models/bridges";
 import { addLandmarks } from "./models/landmarks";
+import { Spring } from "./Spring";
 import { EXTENT, type TileAddress, VERTEX_BYTES } from "./buildTile";
 import {
   MAX_PLACES,
@@ -35,17 +36,23 @@ import type { TileReply, TileRequest } from "./worker";
 const FIRST_ZOOM = 13;
 const LAST_ZOOM = 14;
 const FIRST_TREE_ZOOM = 14.2;
-const TILES_TO_REMEMBER = 28;
-const RISE_MILLISECONDS = 700;
+// Close to where the map switches between the two sets of squares, the other set
+// is fetched early, so it's ready in time.
+const FETCH_CLOSER_FROM = 13.55;
+const FETCH_WIDER_UNTIL = 14.45;
+const RISE_MILLISECONDS = 500;
 
 type Bounds = [number, number, number, number];
 const WHOLE_TILE: Bounds = [0, 0, EXTENT, EXTENT];
+
+type Piece = { tile: Tile; bounds: Bounds };
 
 type Tile = {
   address: TileAddress;
   state: "loading" | "ready" | "failed";
   lastUsed: number;
-  readyAt: number;
+  /** When it was first drawn. */
+  shownAt?: number;
   indexCount: number;
   treeCount: number;
   buildings: WebGLVertexArrayObject | null;
@@ -107,6 +114,16 @@ export class SketchLayer implements CustomLayerInterface {
   private lastMatrix = new Float64Array(16);
   private lastChange = 0;
   private rising = false;
+  private lastFrame = 0;
+  private readonly buildingSpring = new Spring(FIRST_ZOOM);
+  // Only the closer set of squares knows how tall buildings are.
+  private readonly tallSpring = new Spring(LAST_ZOOM);
+  private readonly treeSpring = new Spring(FIRST_TREE_ZOOM);
+  /** What was drawn last, which is also what folds away. */
+  private pieces: Piece[] = [];
+  private treePieces: Piece[] = [];
+  /** Finished squares waiting to go to the graphics card, one for each frame. */
+  private arrived: TileReply[] = [];
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
@@ -132,7 +149,10 @@ export class SketchLayer implements CustomLayerInterface {
     map.on("data", this.noteChange);
 
     this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
-    this.worker.onmessage = (event: MessageEvent<TileReply>) => this.receive(event.data);
+    this.worker.onmessage = ({ data }: MessageEvent<TileReply>) => {
+      this.arrived.push(data);
+      map.triggerRepaint();
+    };
   }
 
   onRemove() {
@@ -163,6 +183,8 @@ export class SketchLayer implements CustomLayerInterface {
     const matrix = args.defaultProjectionData.mainMatrix as ArrayLike<number>;
     const zoom = this.map.getZoom();
     this.fitPictures(gl.drawingBufferWidth, gl.drawingBufferHeight);
+    const next = this.arrived.shift();
+    if (next) this.receive(next);
 
     // Characters keep the map redrawing. As long as the view and the city stay
     // the same, only they need drawing again.
@@ -199,7 +221,8 @@ export class SketchLayer implements CustomLayerInterface {
     gl.clearColor(0, 0, 0, 0);
     gl.clearDepth(1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    if (zoom >= FIRST_ZOOM) {
+    this.moveSprings(zoom);
+    if (this.buildingSpring.visible) {
       this.drawTiles(matrix, zoom);
       this.drawModels(matrix, zoom);
     }
@@ -218,25 +241,58 @@ export class SketchLayer implements CustomLayerInterface {
     }
   }
 
+  /** Raises and folds away whatever this zoom level calls for. */
+  private moveSprings(zoom: number) {
+    const now = performance.now();
+    const seconds = this.calm ? Infinity : Math.min(0.05, (now - this.lastFrame) / 1000);
+    this.lastFrame = now;
+    const { buildingSpring, tallSpring, treeSpring } = this;
+    tallSpring.wanted(zoom);
+    if (buildingSpring.wanted(zoom)) {
+      const pieces = this.choosePieces(now, zoom);
+      if (pieces.length) this.pieces = pieces;
+    }
+    if (treeSpring.wanted(zoom)) this.treePieces = this.pieces.filter(({ tile }) => tile.treeCount > 0);
+    // Whatever is folding away has to stay until it's gone.
+    for (const { tile } of [...this.pieces, ...this.treePieces]) tile.lastUsed = now;
+    this.tidy(now);
+
+    const { lng, lat } = this.map.getCenter();
+    const center = MercatorCoordinate.fromLngLat([lng, lat]);
+    const middle: [number, number] = [center.x - ORIGIN.x, center.y - ORIGIN.y];
+    const { clientWidth, clientHeight } = this.map.getContainer();
+    const reach = Math.hypot(clientWidth, clientHeight / Math.cos((this.map.getPitch() * Math.PI) / 180)) / 2 / (512 * 2 ** zoom);
+    buildingSpring.update(zoom, seconds, this.pieces.length > 0, middle, reach);
+    tallSpring.update(zoom, seconds, this.pieces.some(({ tile }) => tile.address.z === LAST_ZOOM), middle, reach);
+    treeSpring.update(zoom, seconds, this.treePieces.length > 0, middle, reach);
+    if (!buildingSpring.visible) this.pieces = [];
+    if (!treeSpring.visible) this.treePieces = [];
+
+    const age = ({ tile }: Piece) => now - (tile.shownAt ?? now);
+    this.rising = !this.calm && [...this.pieces, ...this.treePieces].some((piece) => age(piece) < RISE_MILLISECONDS);
+    if (this.rising || buildingSpring.moving || tallSpring.moving || treeSpring.moving || this.arrived.length) {
+      this.rising = true;
+      this.map.triggerRepaint();
+    }
+  }
+
   private drawTiles(matrix: ArrayLike<number>, zoom: number) {
     const { gl } = this;
     const now = performance.now();
-    const pieces = this.choosePieces(now);
     const ratio = this.width / this.map.getContainer().clientWidth;
     const pixelsPerMeter = METER * 512 * 2 ** zoom * ratio;
     const bearing = (this.map.getBearing() * Math.PI) / 180;
-    let rising = false;
 
-    const place = (program: Program, tile: Tile) => {
+    const place = (program: Program, tile: Tile, springs: Record<string, Spring>) => {
       const { z, x, y } = tile.address;
       const size = 1 / 2 ** z / EXTENT;
       const left = x / 2 ** z;
       const top = y / 2 ** z;
-      const age = this.calm ? 1 : Math.min(1, (now - tile.readyAt) / RISE_MILLISECONDS);
-      if (age < 1) rising = true;
+      const age = this.calm ? 1 : Math.min(1, (now - (tile.shownAt ?? now)) / RISE_MILLISECONDS);
       gl.uniformMatrix4fv(program.at("u_matrix"), false, moveAndScale(matrix, left, top, size, METER / 10));
       gl.uniform3f(program.at("u_tile"), left - ORIGIN.x, top - ORIGIN.y, size);
-      gl.uniform1f(program.at("u_rise"), 1 - (1 - age) ** 3);
+      gl.uniform1f(program.at("u_rise"), age);
+      for (const [name, { middle, reach, clock }] of Object.entries(springs)) gl.uniform4f(program.at(name), ...middle, reach, clock);
     };
 
     gl.useProgram(this.building.program);
@@ -247,33 +303,30 @@ export class SketchLayer implements CustomLayerInterface {
     gl.uniform3fv(this.building.at("u_glass"), ink.glass);
     gl.uniform3fv(this.building.at("u_ochre"), ink.ochre);
     gl.uniform3fv(this.building.at("u_blush"), ink.blush);
-    for (const { tile, bounds } of pieces) {
-      place(this.building, tile);
+    for (const { tile, bounds } of this.pieces) {
+      place(this.building, tile, { u_spring: this.buildingSpring, u_tall: this.tallSpring });
       gl.uniform4fv(this.building.at("u_bounds"), bounds);
       gl.bindVertexArray(tile.buildings);
       gl.drawElements(gl.TRIANGLES, tile.indexCount, gl.UNSIGNED_INT, 0);
     }
 
-    if (zoom >= FIRST_TREE_ZOOM) {
+    if (this.treeSpring.visible) {
       gl.useProgram(this.tree.program);
       this.setPlaces(this.tree);
       gl.uniform1f(this.tree.at("u_pixels_per_decimeter"), pixelsPerMeter / 10);
       gl.uniform2f(this.tree.at("u_viewport"), this.width, this.height);
       gl.uniform3fv(this.tree.at("u_trunk"), ink.trunk);
-      for (const { tile } of pieces) {
-        if (tile.treeCount === 0) continue;
-        place(this.tree, tile);
+      for (const { tile } of this.treePieces) {
+        place(this.tree, tile, { u_spring: this.treeSpring });
         gl.bindVertexArray(tile.trees);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tile.treeCount);
       }
     }
-    this.rising = rising;
-    if (rising) this.map.triggerRepaint();
   }
 
   private drawModels(matrix: ArrayLike<number>, zoom: number) {
     const { gl } = this;
-    const placed = moveAndScale(matrix, ORIGIN.x, ORIGIN.y, METER, METER);
+    const placed = moveAndScale(matrix, ORIGIN.x, ORIGIN.y, METER, METER * this.buildingSpring.height);
     const ratio = this.width / this.map.getContainer().clientWidth;
     const bearing = (this.map.getBearing() * Math.PI) / 180;
 
@@ -383,16 +436,35 @@ export class SketchLayer implements CustomLayerInterface {
 
   // Which tiles to draw. While one is still loading, a coarser or finer one
   // that's already here stands in for it.
-  private choosePieces(now: number): { tile: Tile; bounds: Bounds }[] {
-    const wanted = this.map.coveringTiles({ tileSize: 512, minzoom: FIRST_ZOOM, maxzoom: LAST_ZOOM, roundZoom: false });
-    const pieces: { tile: Tile; bounds: Bounds }[] = [];
+  private choosePieces(now: number, zoom: number): Piece[] {
+    const closer = this.tallSpring.up;
+    const wanted = this.map.coveringTiles({
+      // Half the size asks for squares one level closer.
+      tileSize: closer && zoom < LAST_ZOOM ? 256 : 512,
+      minzoom: FIRST_ZOOM,
+      maxzoom: closer ? LAST_ZOOM : FIRST_ZOOM,
+      roundZoom: false,
+    });
+    const pieces: Piece[] = [];
+    // On the way out, tall buildings stay until they have folded away.
+    const folding = !closer && this.tallSpring.visible ? new Set(this.pieces.filter(({ tile }) => tile.address.z === LAST_ZOOM).map(({ tile }) => tile)) : undefined;
     const use = (tile: Tile, bounds: Bounds) => {
-      tile.lastUsed = now;
+      tile.shownAt ??= now;
       pieces.push({ tile, bounds });
     };
     for (const { canonical } of wanted) {
       const address = { z: canonical.z, x: canonical.x, y: canonical.y };
       const tile = this.request(address, now);
+      if (folding?.size && address.z === FIRST_ZOOM) {
+        for (let i = 0; i < 4; i++) {
+          const [right, down] = [i & 1, i >> 1];
+          const child = this.tiles.get(keyOf({ z: LAST_ZOOM, x: address.x * 2 + right, y: address.y * 2 + down }));
+          const half = EXTENT / 2;
+          if (child && folding.has(child)) use(child, WHOLE_TILE);
+          else if (tile?.state === "ready") use(tile, [right * half, down * half, (right + 1) * half, (down + 1) * half]);
+        }
+        continue;
+      }
       if (tile?.state === "ready") {
         use(tile, WHOLE_TILE);
         continue;
@@ -410,8 +482,19 @@ export class SketchLayer implements CustomLayerInterface {
         if (child?.state === "ready") use(child, WHOLE_TILE);
       }
     }
-    this.tidy();
+    this.fetchEarly(now, zoom);
     return pieces;
+  }
+
+  private fetchEarly(now: number, zoom: number) {
+    if (zoom >= FETCH_CLOSER_FROM && zoom < LAST_ZOOM) {
+      const closer = this.map.coveringTiles({ tileSize: 256, minzoom: LAST_ZOOM, maxzoom: LAST_ZOOM, roundZoom: false });
+      // Nearest first, and only about as many as will be on the screen by then.
+      for (const { canonical: { z, x, y } } of closer.slice(0, Math.ceil(closer.length * 4 ** (zoom - LAST_ZOOM)) + 2)) this.request({ z, x, y }, now);
+    } else if (zoom >= LAST_ZOOM && zoom < FETCH_WIDER_UNTIL) {
+      const wider = this.map.coveringTiles({ tileSize: 1024, minzoom: FIRST_ZOOM, maxzoom: FIRST_ZOOM, roundZoom: false });
+      for (const { canonical: { z, x, y } } of wider) this.request({ z, x, y }, now);
+    }
   }
 
   private request(address: TileAddress, now: number): Tile | undefined {
@@ -428,7 +511,6 @@ export class SketchLayer implements CustomLayerInterface {
       address,
       state: "loading",
       lastUsed: now,
-      readyAt: 0,
       indexCount: 0,
       treeCount: 0,
       buildings: null,
@@ -491,15 +573,18 @@ export class SketchLayer implements CustomLayerInterface {
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     tile.state = "ready";
-    tile.readyAt = performance.now();
     this.noteChange();
     this.map.triggerRepaint();
   }
 
-  private tidy() {
-    if (this.tiles.size <= TILES_TO_REMEMBER) return;
-    const oldest = [...this.tiles].sort((a, b) => a[1].lastUsed - b[1].lastUsed);
-    for (const [key, tile] of oldest.slice(0, this.tiles.size - TILES_TO_REMEMBER)) {
+  private tidy(now: number) {
+    // Room for both sets of squares, so zooming out and back in doesn't build
+    // them all again. Phones show fewer, and get to keep fewer.
+    const { clientWidth, clientHeight } = this.map.getContainer();
+    const room = Math.min(80, 28 + Math.round((clientWidth * clientHeight) / 70000));
+    if (this.tiles.size <= room) return;
+    const oldest = [...this.tiles].filter(([, tile]) => tile.lastUsed < now).sort((a, b) => a[1].lastUsed - b[1].lastUsed);
+    for (const [key, tile] of oldest.slice(0, this.tiles.size - room)) {
       this.forget(tile);
       this.tiles.delete(key);
     }

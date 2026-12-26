@@ -31,6 +31,7 @@ Every change to the `main` branch is published automatically by
 | Bridge colors | `src/map/bridgeColors.ts` |
 | Bridge models | `src/map/sketch/models/bridges.ts` |
 | Landmarks with their own look | `src/map/sketch/models/landmarks.ts` |
+| How buildings and trees spring up | `src/map/sketch/Spring.ts` |
 | House roofs, and their steepness | `src/map/sketch/roofs.ts` |
 | Which buildings get a name when tapped | `src/map/BuildingNames.ts`, and our own names in `src/map/places.ts` |
 | What the search bar finds, and in what order | `src/search/search.ts` |
@@ -72,6 +73,11 @@ layer, in `src/map/sketch/`, does the rest on the visitor's graphics card:
 3. The "paper" step in `shaders.ts` draws a wobbly pencil line wherever that
    number or the ground color changes, then adds crayon strokes, paper grain and
    the clouds.
+
+Low outlines of buildings appear when you zoom in past level 13. They spring up to
+their real height at 14, trees follow just after, and it all folds away on the way out. `Spring.ts` has the timing. Map squares come in two sets,
+simple and detailed, that swap at level 14. `SketchLayer.ts` fetches the other set a
+little early and keeps the old one standing until its replacement is ready.
 
 People, vehicles and the Portland sign are flat pictures placed on top. They share
 three files in `src/map/`: `View.ts` finds where a spot in town is on the screen,
