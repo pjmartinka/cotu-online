@@ -3,6 +3,7 @@ import { type Box, type Cell, PictureSheet } from "../map/PictureSheet";
 import { type Corners, Quads } from "../map/Quads";
 import { View, byZoom, metersPerPixel } from "../map/View";
 import type { Crowd, Walker } from "./Crowd";
+import { drawCat } from "./Cat";
 import type { Puff } from "./play";
 import { REACH, isOnTop, isShaky } from "./piles";
 import { SpeechBubbles } from "./SpeechBubbles";
@@ -14,7 +15,7 @@ import { HAND, drawBalloon, drawPerson, drawPuff, headHeight } from "./drawPerso
 
 /** Hands back the picture with this name, drawing it if it's new. */
 type Draw = (name: string, draw: (pen: Pen) => void) => Box;
-type Picture = "person" | "act" | "name" | "puff" | "ball";
+type Picture = "person" | "act" | "name" | "puff" | "ball" | "cat";
 
 // How much of the drawing each picture covers, in the units of drawPerson.ts.
 // What people are up to can take twice the width.
@@ -22,6 +23,7 @@ const CELL = { left: -60, top: -214, width: 120, height: 222, detail: 1.25 };
 const ACT = { ...CELL, left: -120, width: 240 };
 const NAME = { left: 0, top: -30, width: 340, height: 60, detail: 1 };
 const BALL = { left: -34, top: -34, width: 68, height: 68, detail: 1.5 };
+const CAT = { left: -44, top: -64, width: 88, height: 74, detail: 1.5 };
 const PUFF = { left: -56, top: -30, width: 112, height: 60, detail: 1 };
 
 const WALK_FRAMES = 6;
@@ -68,6 +70,7 @@ export class PeopleLayer implements CustomLayerInterface {
   private calm = false;
   private placed: Placed[] = [];
   private ballSpot?: { x: number; y: number };
+  private catSpot?: { x: number; y: number };
   private ballTurn = 0;
 
   constructor(
@@ -79,7 +82,10 @@ export class PeopleLayer implements CustomLayerInterface {
     this.map = map;
     this.gl = gl as WebGL2RenderingContext;
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.sheet = undefined;
+    this.sheetFor = "";
     this.quads = new Quads(this.gl, this.depth);
+    this.bubbles?.remove();
     this.bubbles = new SpeechBubbles(map.getContainer(), () => map.triggerRepaint());
   }
 
@@ -121,6 +127,12 @@ export class PeopleLayer implements CustomLayerInterface {
       })
       .filter(({ walker, off, drop }) => Math.abs(off) < REACH && drop < 1.1 && drop > -0.6 && (walker.isMe || !this.behindBuilding(walker, tall)) && !crowd.piles.some(({ members }) => members.slice(0, -1).some((member) => member.walker === walker)))
       .sort((a, b) => Math.hypot(a.off, a.drop) - Math.hypot(b.off, b.drop))[0];
+  }
+
+  /** Whether Raf the tuxedo cat is drawn at this spot on the screen. */
+  catAt(x: number, y: number, margin: number): boolean {
+    if (!this.catSpot) return false;
+    return Math.hypot(x - this.catSpot.x, y - this.catSpot.y) < heightAt(this.map.getZoom()) * 0.24 + margin;
   }
 
   /** How far right and down of the ball's middle this is, in pixels, if it's close enough to kick. */
@@ -166,12 +178,24 @@ export class PeopleLayer implements CustomLayerInterface {
     }
 
     placed.sort((a, b) => b.depth - a.depth);
-    const { ball } = crowd;
+    const { ball, cat } = crowd;
     const ballDepth = view.depthAt(ball.x, ball.y, ball.up);
-    const behindBall = placed.filter((spot) => spot.depth >= ballDepth).length;
-    placed.slice(0, behindBall).forEach((spot) => this.addPerson(sheet, view, spot, now / 1000));
-    this.addBall(sheet, view, ballDepth, seconds);
-    placed.slice(behindBall).forEach((spot) => this.addPerson(sheet, view, spot, now / 1000));
+    const catDepth = view.depthAt(cat.x, cat.y, cat.up);
+    let drewBall = false;
+    let drewCat = false;
+    for (const spot of placed) {
+      if (!drewBall && spot.depth < ballDepth) {
+        this.addBall(sheet, view, ballDepth, seconds);
+        drewBall = true;
+      }
+      if (!drewCat && spot.depth < catDepth) {
+        this.addCat(sheet, view, catDepth, now / 1000);
+        drewCat = true;
+      }
+      this.addPerson(sheet, view, spot, now / 1000);
+    }
+    if (!drewBall) this.addBall(sheet, view, ballDepth, seconds);
+    if (!drewCat) this.addCat(sheet, view, catDepth, now / 1000);
     for (const puff of crowd.puffs) this.addPuff(sheet, view, puff);
     this.placed = placed;
     this.quads.draw(sheet);
@@ -195,9 +219,10 @@ export class PeopleLayer implements CustomLayerInterface {
       // Room for a walk, a balloon, and a few things from just before.
       person: { ...CELL, count: walkers.length * 11 },
       act: { ...ACT, count: walkers.length * (BEATS + 1) },
-      name: { ...NAME, count: walkers.length },
+      name: { ...NAME, count: walkers.length + 1 },
       puff: { ...PUFF, count: Object.keys(PUFF_WIDTH).length + 2 },
       ball: { ...BALL, count: 1 },
+      cat: { ...CAT, count: 10 },
     };
     return (this.sheet = new PictureSheet(this.gl, cells));
   }
@@ -220,6 +245,38 @@ export class PeopleLayer implements CustomLayerInterface {
     const [cos, sin] = [Math.cos(this.ballTurn), Math.sin(this.ballTurn)].map((v) => (v * r * -BALL.left) / 30);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * cos - b * sin, middle + a * sin + b * cos]) as Corners;
     this.quads.add(view, sheet.get("ball", "ball", drawBall), corners, { depth, solid });
+  }
+
+  private addCat(sheet: PictureSheet<Picture>, view: View, depth: number, time: number) {
+    this.catSpot = undefined;
+    const { cat } = this.crowd;
+    const { x, y } = view.place(cat.x, cat.y, cat.up);
+    if (x < -80 || y < -80 || x > view.width + 80 || y > view.height + 120) return;
+    // Tiny tuxedo cat: ~34% of a person's height.
+    const scale = (heightAt(view.zoom) * 0.34) / 56;
+    const left = cat.dx * Math.cos(view.bearing) + cat.dy * Math.sin(view.bearing) < -0.1;
+    const frame = cat.mode === "walk" ? Math.floor(cat.steps * 4) % 4 : Math.floor(time * 1.4) % 4;
+    this.catSpot = { x, y: y - 20 * scale };
+
+    // Soft ground shadow beneath Raf.
+    const ground = cat.up ? view.place(cat.x, cat.y, 0) : { x, y };
+    this.quads.addBox(view, sheet.get("puff", "shadow", drawShadow), ground.x - 20 * scale, ground.y - 7 * scale, ground.x + 20 * scale, ground.y + 8 * scale, { depth });
+
+    const box = sheet.get("cat", `${cat.mode} ${frame}`, (pen) => drawCat(pen, cat.mode, frame));
+    const l = x + CAT.left * scale;
+    const r = l + CAT.width * scale;
+    const t = y + CAT.top * scale;
+    const b = t + CAT.height * scale;
+    const corners: Corners = left ? [[r, t], [l, t], [l, b], [r, b]] : [[l, t], [r, t], [r, b], [l, b]];
+    this.quads.add(view, box, corners, { depth });
+
+    if (view.zoom >= 14.8) {
+      const solid = clamp((view.zoom - 14.8) * 2.5);
+      const labelScale = Math.min(1, heightAt(view.zoom) / 46) * 0.28;
+      const w = NAME.width * labelScale;
+      const h = NAME.height * labelScale;
+      this.quads.addBox(view, sheet.get("name", "cat Raf", (pen) => drawName(pen, cat.name, false)), x - w / 2, y + 2, x + w / 2, y + 2 + h, { depth, solid, hides: 0 });
+    }
   }
 
   private addPuff(sheet: PictureSheet<Picture>, view: View, { kind, x, y, up, start, length, drift }: Puff) {

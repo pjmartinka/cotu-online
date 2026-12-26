@@ -81,11 +81,19 @@ export async function createWorld(container: HTMLElement): Promise<World> {
     });
   });
   keepAddress(map, () => !camera.running);
-  map.once("style.load", () => {
-    map.addLayer(sketch, FIRST_LABEL);
-    map.addLayer(vehicles);
-    map.addLayer(people);
-    map.addLayer(new SkyLayer(() => sketch.depth));
+  const addCustomLayers = () => {
+    if (!map.getLayer(sketch.id)) map.addLayer(sketch, FIRST_LABEL);
+    if (!map.getLayer(vehicles.id)) map.addLayer(vehicles);
+    if (!map.getLayer(people.id)) map.addLayer(people);
+    if (!map.getLayer("sky")) map.addLayer(new SkyLayer(() => sketch.depth));
+  };
+  map.on("style.load", addCustomLayers);
+  map.getCanvas().addEventListener("webglcontextrestored", () => {
+    // Give MapLibre a tick to re-initialize its style, then ensure custom layers are back.
+    setTimeout(() => {
+      if (map.isStyleLoaded()) addCustomLayers();
+      map.triggerRepaint();
+    }, 50);
   });
 
   return {
