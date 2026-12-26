@@ -43,7 +43,7 @@ export const begin = (crowd: Crowd, w: Walker, kind: Play["kind"], size: number)
   return (w.play = { kind, size, start: crowd.time, angle: 0, spin: 0, speed: [0, 0, 0], bounces: 0, until: 0, dizzy: false, twirl: false });
 };
 
-function puff(crowd: Crowd, w: Walker, kind: Puff["kind"], count: number, speed: number, up: number, length = 0.6) {
+export function puff(crowd: Crowd, w: Pick<Walker, "x" | "y" | "up" | "play">, kind: Puff["kind"], count: number, speed: number, up: number, length = 0.6) {
   const size = w.play?.size ?? crowd.size;
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * Math.PI * 2 + Math.random();

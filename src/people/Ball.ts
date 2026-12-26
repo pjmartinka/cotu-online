@@ -1,13 +1,15 @@
-// The ball on the grass at Wallace Park. Fingers and people can both kick it.
+// The ball on the grass at Wallace Park. People kick it when they walk into it,
+// and fingers can tap it, or pick it up and throw it.
 // Like the people, it's far larger than life, so speeds are in screen pixels
 // and scale with the zoom when it's kicked.
 import type { Flat } from "../map/ground";
 import { WATER } from "./buildGround";
 import type { Crowd } from "./Crowd";
+import { puff } from "./play";
 
 const HOME: Flat = [-2537, -1421];
-const FAR = 260; // Meters from home. Past that, somebody throws it back.
-const FORGOTTEN = 45; // Seconds somewhere else before it's back too.
+const FORGOTTEN = 120; // Seconds left alone somewhere before it's back home.
+const AFLOAT = 7; // The same, in water.
 const GRAVITY = 1100;
 const GRIP = 1.5; // How quickly it stops rolling.
 
@@ -17,8 +19,9 @@ export class Ball {
   up = 0;
   /** Meters a second: east, south, up. */
   speed: [number, number, number] = [0, 0, 0];
+  held = false;
   private size = 1;
-  private kicked = -Infinity;
+  private touched = -Infinity;
 
   constructor(private readonly crowd: Crowd) {}
 
@@ -28,22 +31,34 @@ export class Ball {
 
   /** `way` is which way on the ground. The rest is in pixels a second. */
   kick([wayX, wayY]: Flat, hard: number, lift: number) {
-    const { crowd } = this;
+    const { size } = this.crowd;
     const length = Math.hypot(wayX, wayY) || 1;
-    this.size = crowd.size;
-    this.kicked = crowd.time;
-    this.speed = [(wayX / length) * hard * this.size, (wayY / length) * hard * this.size, lift * this.size];
+    this.letGo([(wayX / length) * hard * size, (wayY / length) * hard * size, lift * size]);
+  }
+
+  carry([x, y]: Flat, up: number) {
+    this.held = true;
+    this.speed = [0, 0, 0];
+    [this.x, this.y, this.up] = [x, y, up];
+  }
+
+  /** It keeps the speed of the hand that held it. */
+  letGo([east, south, up]: [number, number, number]) {
+    this.held = false;
+    this.size = this.crowd.size;
+    this.touched = this.crowd.time;
+    // Never quite still, or it would hang in the air.
+    this.speed = [east, south, up || -1];
   }
 
   update(seconds: number) {
-    if (!seconds) return;
+    if (!seconds || this.held) return;
     this.meetPeople();
     // In small steps, so it can't slip through a wall.
     const steps = Math.ceil(seconds / 0.02);
     for (let i = 0; i < steps && this.moving; i++) this.move(seconds / steps);
-    const away = Math.hypot(this.x - HOME[0], this.y - HOME[1]);
-    const lost = this.crowd.groundAt(this.x, this.y) === WATER || away > FAR;
-    if (away > 1 && !(this.moving && !lost) && (lost || this.crowd.time - this.kicked > FORGOTTEN)) this.goHome();
+    const patience = this.crowd.groundAt(this.x, this.y) === WATER ? AFLOAT : FORGOTTEN;
+    if (Math.hypot(this.x - HOME[0], this.y - HOME[1]) > 1 && !this.moving && this.crowd.time - this.touched > patience) this.goHome();
   }
 
   private goHome() {
@@ -55,7 +70,7 @@ export class Ball {
 
   private meetPeople() {
     const { crowd } = this;
-    if (crowd.time - this.kicked < 0.35) return;
+    if (crowd.time - this.touched < 0.35) return;
     const reach = 17 * crowd.size;
     for (const { x, y, up, dx, dy, play, moving, flight } of crowd.walkers) {
       if (flight || Math.abs(up - this.up) > 45 * crowd.size || Math.hypot(this.x - x, this.y - y) > reach) continue;
@@ -84,6 +99,11 @@ export class Ball {
     [this.x, this.y] = [x, y];
     this.up = Math.max(floor, up);
     if (up > floor) return;
+    if (under === WATER && speed[2] < -90 * size) {
+      puff(crowd, this, "ring", 1, 0, 0, 0.9);
+      puff(crowd, this, "drop", 6, 70, 260);
+      speed[2] *= 0.5;
+    }
     speed[2] = speed[2] < -90 * size ? speed[2] * -0.55 : 0;
     const slow = Math.exp(-GRIP * seconds);
     speed[0] *= slow;

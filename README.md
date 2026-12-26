@@ -77,6 +77,36 @@ three files in `src/map/`: `View.ts` finds where a spot in town is on the screen
 `PictureSheet.ts` draws each picture once and keeps it, and `Quads.ts` puts them
 on the map, behind any buildings in the way.
 
+## How it should feel
+
+Like the best corners of the 2000s web: Club Penguin, Neopets, a buddy list full
+of friends, Addicting Games, Twitter and Facebook before the pictures. You wander
+around, and what you find feels personal, as if you were the first to notice it.
+
+- **Nothing is forced.** No tours, scores, streaks or nudges to come back. Looking
+  around for a minute and leaving is a fine way to use it.
+- **Let people find things.** Leave small surprises unlabeled and unannounced. If
+  poking at it is enough to work it out, it doesn't need a hint.
+- **Everything answers a touch,** and always the same way. A tap pokes. A drag picks
+  up, and letting go on the move throws. Anything that looks loose should be loose.
+- **Things have weight.** They swing, bounce, splash and roll to a stop, and they
+  stay where they land instead of snapping back.
+- **There's no wrong move.** Playing around can't break or lose anything, or bother
+  anyone else.
+- **Somebody made this.** Specific, local and a bit odd beats polished and general.
+- **One town, not many rooms,** so friends keep running into each other.
+
+Worth reading:
+
+- [My website is a shifting house next to a river of knowledge](https://thecreativeindependent.com/essays/laurel-schwulst-my-website-is-a-shifting-house-next-to-a-river-of-knowledge-what-could-yours-be/)
+  by Laurel Schwulst, on websites as rooms, gardens and puddles.
+- [An interview about Windosill](https://www.gamedeveloper.com/game-platforms/interview-windosill-s-smith-on-devising-indie-abstraction)
+  with its maker, Patrick Smith: "Discovery is probably the point of the game."
+- [We made these sites for kids](https://thehistoryoftheweb.com/we-made-these-sites-for-kids/)
+  by Jay Hoffmann, on how players of Neopets and Club Penguin made up games of their own.
+- [Twenty questions for Lance Priebe](https://theislandersapp.pages.dev/interview/rocketsnail-on-games-and-worlds),
+  a creator of Club Penguin, including why more rooms mean fewer encounters.
+
 ## Decisions so far
 
 - **One view:** there's no switch between drawn and photo. Aerial photos would
@@ -207,7 +237,8 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 - **Playing:** tap someone and they hop, tap a lot and they fall over dizzy. Drag
   to pick them up, and let go while moving to throw them. In water they splash,
   then swim to shore or find a boat. They stay around wherever they land. Only the
-  person doing it sees it.
+  person doing it sees it. The ball at Wallace Park works the same way, and goes
+  home after two minutes alone.
 - **Piles:** let go of someone gently over another person's head and they stand on
   it. Piles sway more with every person, and landing off center tips them. Left
   alone, they come down after about a minute. See `src/people/piles.ts`.

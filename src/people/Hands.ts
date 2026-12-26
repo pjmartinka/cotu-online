@@ -16,13 +16,13 @@ const MEMORY = 90; // Milliseconds of movement that decide the throw.
 
 type Touch = { walker: Walker; startX: number; startY: number; began: number; holding: boolean; path: { x: number; y: number; at: number }[]; turns: number; way: number };
 
-/** Lets the visitor poke people, pick them up and throw them. */
+/** Lets the visitor poke people, or pick them up and throw them. The ball too. */
 export class Hands {
   allowed = false;
   onTap: (walker: Walker) => void = () => undefined;
   private touches = new Map<number, Touch>();
-  /** Fingers on the ball: where they started, and how far from its middle that was. */
-  private kicks = new Map<number, Pick<Touch, "path" | "startX" | "startY" | "began"> & { off: [number, number] }>();
+  /** The finger on the ball, and how far from its middle it came down. */
+  private onBall?: Pick<Touch, "path" | "startX" | "startY" | "holding"> & { finger: number; off: [number, number] };
   private area: HTMLElement;
   private away = new AbortController();
 
@@ -56,14 +56,15 @@ export class Hands {
   private lastPicked = 0;
 
   private keepFromMap = (event: Event) => {
-    if (!this.touches.size && !this.kicks.size && !(/click/.test(event.type) && performance.now() - this.lastPicked < 400)) return;
+    if (!this.touches.size && !this.onBall && !(/click/.test(event.type) && performance.now() - this.lastPicked < 400)) return;
     event.stopPropagation();
     if (event.cancelable) event.preventDefault();
   };
 
   private at(event: PointerEvent) {
     const { left, top } = this.area.getBoundingClientRect();
-    return { x: event.clientX - left, y: event.clientY - top, at: performance.now() };
+    // When it happened, not when a busy phone got around to it.
+    return { x: event.clientX - left, y: event.clientY - top, at: event.timeStamp };
   }
 
   private find(event: PointerEvent) {
@@ -87,11 +88,11 @@ export class Hands {
   private down = (event: PointerEvent) => {
     if (event.button !== 0) return;
     // Someone right next to the ball shouldn't make it impossible to kick.
-    const off = this.findBall(event);
+    const off = this.onBall ? undefined : this.findBall(event);
     if (off) {
       this.onTouch();
       const here = this.at(event);
-      this.kicks.set(event.pointerId, { path: [here], startX: here.x, startY: here.y, began: here.at, off });
+      this.onBall = { finger: event.pointerId, path: [here], startX: here.x, startY: here.y, holding: false, off };
       return;
     }
     const walker = this.find(event);
@@ -102,15 +103,21 @@ export class Hands {
   };
 
   private move = (event: PointerEvent) => {
-    const kick = this.kicks.get(event.pointerId);
-    if (kick) {
-      kick.path = this.recent(kick, event);
+    const { onBall } = this;
+    if (onBall?.finger === event.pointerId) {
+      const { x, y } = this.at(event);
+      onBall.path = this.recent(onBall, event);
+      onBall.holding ||= Math.hypot(x - onBall.startX, y - onBall.startY) >= TAP_DISTANCE;
+      if (!onBall.holding) return;
+      this.map.getCanvas().style.cursor = "grabbing";
+      this.crowd.ball.carry(...this.hangingFrom(x, y + this.people.ballRadius));
+      this.map.triggerRepaint();
       return;
     }
     const touch = this.touches.get(event.pointerId);
     if (!touch) {
       if (event.pointerType !== "mouse" || event.buttons) return;
-      this.map.getCanvas().style.cursor = this.findBall(event) ? "pointer" : this.find(event) ? "grab" : this.overOther(event) ? "pointer" : "";
+      this.map.getCanvas().style.cursor = this.findBall(event) || this.find(event) ? "grab" : this.overOther(event) ? "pointer" : "";
       return;
     }
     const here = this.at(event);
@@ -129,14 +136,17 @@ export class Hands {
     this.carry(touch, here.x, here.y);
   };
 
+  /** Where something is that's held up a little, with its bottom at this spot on the screen. */
+  private hangingFrom(x: number, y: number): [Flat, number] {
+    const { lng, lat } = this.map.unproject([x, y + LIFT]);
+    return [toMeters(lng, lat), (LIFT * this.size) / Math.sin((this.map.getPitch() * Math.PI) / 180)];
+  }
+
   /** Hangs them from the pointer by the scruff of the neck. */
   private carry({ walker, path }: Touch, x: number, y: number) {
     const { play } = walker;
     if (play?.kind !== "held") return;
-    const tall = heightAt(this.map.getZoom());
-    const { lng, lat } = this.map.unproject([x, y + tall * HANG + LIFT]);
-    [walker.x, walker.y] = toMeters(lng, lat);
-    walker.up = (LIFT * play.size) / Math.sin((this.map.getPitch() * Math.PI) / 180);
+    [[walker.x, walker.y], walker.up] = this.hangingFrom(x, y + heightAt(this.map.getZoom()) * HANG);
     const swing = Math.max(-0.9, Math.min(0.9, this.speed({ path })[0] * 0.0009));
     play.angle += (swing - play.angle) * 0.3;
     this.map.triggerRepaint();
@@ -148,22 +158,23 @@ export class Hands {
     return [...path.filter(({ at }) => here.at - at < MEMORY), here];
   }
 
-  /** A swipe sends the ball that way. A tap sends it away from the finger. */
-  private kick({ path, startX, startY, began, off }: NonNullable<ReturnType<typeof this.kicks.get>>) {
-    const end = path[path.length - 1];
-    const [right, down] = [end.x - startX, end.y - startY];
-    const far = Math.hypot(right, down);
-    const swiped = far >= TAP_DISTANCE;
-    // The whole swipe counts too, since a busy phone can miss the last bit of it.
-    const swipe = Math.max(Math.hypot(...this.speed({ path })), (far * 1000) / Math.max(40, end.at - began));
-    const [across, below] = swiped ? [right, down] : Math.hypot(...off) < 2 ? [Math.random() - 0.5, -1] : [-off[0], -off[1]];
+  /** A tap sends the ball away from the finger. */
+  private kick([right, down]: [number, number]) {
+    const [across, below] = Math.hypot(right, down) < 2 ? [Math.random() - 0.5, -1] : [-right, -down];
     const bearing = (this.map.getBearing() * Math.PI) / 180;
     // The ground is tilted away, so going up the screen covers more of it.
     const south = below / Math.sin((90 - this.map.getPitch()) * (Math.PI / 180));
-    const way: Flat = [across * Math.cos(bearing) - south * Math.sin(bearing), across * Math.sin(bearing) + south * Math.cos(bearing)];
-    this.crowd.size = this.size;
-    this.crowd.ball.kick(way, swiped ? Math.min(800, Math.max(220, swipe * 0.7)) : 240, swiped ? Math.min(380, swipe * 0.3) : 230);
-    this.map.triggerRepaint();
+    this.crowd.ball.kick([across * Math.cos(bearing) - south * Math.sin(bearing), across * Math.sin(bearing) + south * Math.cos(bearing)], 240, 230);
+  }
+
+  /** The speed of a finger, turned into meters a second: east, south, up. */
+  private thrown(touch: Pick<Touch, "path">): [number, number, number] {
+    const { size } = this;
+    const [right, down] = this.speed(touch);
+    const bearing = (this.map.getBearing() * Math.PI) / 180;
+    // Part of an upward flick is height, and the rest is distance.
+    const away = -down * 0.9;
+    return [(right * Math.cos(bearing) + away * Math.sin(bearing)) * size, (right * Math.sin(bearing) - away * Math.cos(bearing)) * size, (Math.max(0, -down) * 0.45 + Math.abs(right) * 0.25) * size];
   }
 
   /** Pixels a second, right and down. */
@@ -177,11 +188,15 @@ export class Hands {
   }
 
   private up = (event: PointerEvent) => {
-    const kick = this.kicks.get(event.pointerId);
-    if (kick) {
-      this.kicks.delete(event.pointerId);
+    const { onBall } = this;
+    if (onBall?.finger === event.pointerId) {
+      this.onBall = undefined;
       this.lastPicked = performance.now();
-      if (event.type === "pointerup") this.kick({ ...kick, path: this.recent(kick, event) });
+      this.map.getCanvas().style.cursor = "";
+      this.crowd.size = this.size;
+      if (onBall.holding) this.crowd.ball.letGo(this.thrown({ path: this.recent(onBall, event) }));
+      else if (event.type === "pointerup") this.kick(onBall.off);
+      this.map.triggerRepaint();
       return;
     }
     const touch = this.touches.get(event.pointerId);
@@ -192,13 +207,12 @@ export class Hands {
     const { walker, holding, began, turns } = touch;
     if (!holding) {
       this.crowd.size = this.size;
-      if (performance.now() - began < TAP_TIME) {
+      if (event.timeStamp - began < TAP_TIME) {
         this.crowd.poke(walker);
         this.onTap(walker);
       }
     } else {
       // Holding still for a moment first means dropping, not throwing.
-      const { size } = this;
       const here = this.at(event);
       touch.path = this.recent(touch, event);
       const [right, down] = this.speed(touch);
@@ -208,15 +222,7 @@ export class Hands {
         this.map.triggerRepaint();
         return;
       }
-      const bearing = (this.map.getBearing() * Math.PI) / 180;
-      // Part of an upward flick is height, and the rest is distance.
-      const away = -down * 0.9;
-      letGo(
-        this.crowd,
-        walker,
-        [(right * Math.cos(bearing) + away * Math.sin(bearing)) * size, (right * Math.sin(bearing) - away * Math.cos(bearing)) * size, (Math.max(0, -down) * 0.45 + Math.abs(right) * 0.25) * size],
-        turns > 5,
-      );
+      letGo(this.crowd, walker, this.thrown(touch), turns > 5);
     }
     this.map.triggerRepaint();
   };

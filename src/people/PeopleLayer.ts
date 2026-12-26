@@ -123,11 +123,16 @@ export class PeopleLayer implements CustomLayerInterface {
       .sort((a, b) => Math.hypot(a.off, a.drop) - Math.hypot(b.off, b.drop))[0];
   }
 
-  /** How far right and down of the ball's middle this is, in pixels, if it's close enough to kick. */
+  /** How far right and down of the ball's middle this is, in pixels, if it's close enough to touch. */
   ballAt(x: number, y: number, margin: number): [number, number] | undefined {
     if (!this.ballSpot) return undefined;
     const [right, down] = [x - this.ballSpot.x, y - this.ballSpot.y];
-    return Math.hypot(right, down) < (heightAt(this.map.getZoom()) * BALL_SIZE) / 2 + margin ? [right, down] : undefined;
+    return Math.hypot(right, down) < this.ballRadius + margin ? [right, down] : undefined;
+  }
+
+  /** From the ball's middle to its edge, in pixels. */
+  get ballRadius() {
+    return (heightAt(this.map.getZoom()) * BALL_SIZE) / 2;
   }
 
   private canCarry(w: Walker) {
@@ -206,7 +211,7 @@ export class PeopleLayer implements CustomLayerInterface {
     this.ballSpot = undefined;
     if (view.zoom < BALL_FROM) return;
     const { ball } = this.crowd;
-    const r = (heightAt(view.zoom) * BALL_SIZE) / 2;
+    const r = this.ballRadius;
     const { x, y } = view.place(ball.x, ball.y, ball.up);
     if (x < -r || y < -r || x > view.width + r || y > view.height + 200) return;
     const middle = y - r;
