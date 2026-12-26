@@ -48,9 +48,10 @@ Every change to the `main` branch is published automatically by
 | What people get up to, like kayaking and picnics | `src/people/draw/acts.ts` |
 | How people walk, what they choose to do, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
-| The ball at Wallace Park | `src/people/Ball.ts` |
+| Soccer balls, and heading and kicking them | `src/people/Ball.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
 | The made-up events | `src/events/events.ts` |
+| The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
 | The script inside the Google Sheet | `sheet/town.gs` |
@@ -196,8 +197,10 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   [adsb.lol](https://www.adsb.lol/), and everyone's map shares its answer. Live
   buses and trains have an amber sign saying where they're going.
 - **Everyone else sees made-up ones** following real routes in
-  `src/traffic/routes.json`. Those also take over if a feed stops answering. To
-  refresh the routes, run `node scripts/update-routes.mjs`.
+  `src/traffic/routes.json`. A map that has had real buses and trains never mixes
+  in made-up ones. Planes are the exception: adsb.lol only answers so many times a
+  day, so made-up ones often fill in. To refresh the routes, run
+  `node scripts/update-routes.mjs`.
 - **Tapping a bus or train** shows its line and route. The names are TriMet's own,
   in `src/traffic/lineNames.json`.
 - **Building names** stay off the map until someone zooms in close or taps the
@@ -244,8 +247,11 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 - **Playing:** tap someone and they hop, tap a lot and they fall over dizzy. Drag
   to pick them up, and let go while moving to throw them. In water they splash,
   then swim to shore or find a boat. They stay around wherever they land. Only the
-  person doing it sees it. The ball at Wallace Park works the same way, and goes
-  home after two minutes alone.
+  person doing it sees it.
+- **Soccer balls:** there's one at Wallace Park and one on the field at Providence
+  Park. Tap, carry and throw them the same way. Someone with a ball flying at them
+  tries to head or kick it, to whoever is close by or back where it came from. One
+  time in five it goes wrong. A ball goes home after two minutes alone.
 - **Piles:** let go of someone gently over another person's head and they stand on
   it. Piles sway more with every person, and landing off center tips them. Left
   alone, they come down after about a minute. See `src/people/piles.ts`.

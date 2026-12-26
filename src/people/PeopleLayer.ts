@@ -2,6 +2,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap 
 import { type Box, type Cell, PictureSheet } from "../map/PictureSheet";
 import { type Corners, Quads } from "../map/Quads";
 import { View, byZoom, metersPerPixel } from "../map/View";
+import type { Ball } from "./Ball";
 import type { Crowd, Walker } from "./Crowd";
 import type { Puff } from "./play";
 import { REACH, isOnTop, isShaky } from "./piles";
@@ -9,7 +10,7 @@ import { SpeechBubbles } from "./SpeechBubbles";
 import { WATER } from "./buildGround";
 import { hasWords } from "./draw/body";
 import { ACTS, BEATS, drawAct } from "./draw/acts";
-import { type Pen, dot, inside, shape } from "./draw/pen";
+import { type Pen, type Spot, dot, inside, shape } from "./draw/pen";
 import { HAND, drawBalloon, drawPerson, drawPuff, headHeight } from "./drawPerson";
 
 /** Hands back the picture with this name, drawing it if it's new. */
@@ -67,8 +68,7 @@ export class PeopleLayer implements CustomLayerInterface {
   private timer = 0;
   private calm = false;
   private placed: Placed[] = [];
-  private ballSpot?: { x: number; y: number };
-  private ballTurn = 0;
+  private ballSpots: { ball: Ball; x: number; y: number }[] = [];
 
   constructor(
     private readonly crowd: Crowd,
@@ -123,11 +123,11 @@ export class PeopleLayer implements CustomLayerInterface {
       .sort((a, b) => Math.hypot(a.off, a.drop) - Math.hypot(b.off, b.drop))[0];
   }
 
-  /** How far right and down of the ball's middle this is, in pixels, if it's close enough to touch. */
-  ballAt(x: number, y: number, margin: number): [number, number] | undefined {
-    if (!this.ballSpot) return undefined;
-    const [right, down] = [x - this.ballSpot.x, y - this.ballSpot.y];
-    return Math.hypot(right, down) < this.ballRadius + margin ? [right, down] : undefined;
+  /** The ball drawn here, if any, and how far right and down of its middle this is, in pixels. */
+  ballAt(x: number, y: number, margin: number): { ball: Ball; off: [number, number] } | undefined {
+    return this.ballSpots
+      .map((spot) => ({ ball: spot.ball, off: [x - spot.x, y - spot.y] as [number, number] }))
+      .find(({ off }) => Math.hypot(...off) < this.ballRadius + margin);
   }
 
   /** From the ball's middle to its edge, in pixels. */
@@ -171,12 +171,14 @@ export class PeopleLayer implements CustomLayerInterface {
     }
 
     placed.sort((a, b) => b.depth - a.depth);
-    const { ball } = crowd;
-    const ballDepth = view.depthAt(ball.x, ball.y, ball.up);
-    const behindBall = placed.filter((spot) => spot.depth >= ballDepth).length;
-    placed.slice(0, behindBall).forEach((spot) => this.addPerson(sheet, view, spot, now / 1000));
-    this.addBall(sheet, view, ballDepth, seconds);
-    placed.slice(behindBall).forEach((spot) => this.addPerson(sheet, view, spot, now / 1000));
+    this.ballSpots = [];
+    const balls = crowd.balls.map((ball) => ({ ball, depth: view.depthAt(ball.x, ball.y, ball.up) })).sort((a, b) => b.depth - a.depth);
+    // Far to near, with each ball between whoever is behind it and in front of it.
+    for (const spot of placed) {
+      while (balls[0]?.depth > spot.depth) this.addBall(sheet, view, balls.shift()!, seconds);
+      this.addPerson(sheet, view, spot, now / 1000);
+    }
+    for (const ball of balls) this.addBall(sheet, view, ball, seconds);
     for (const puff of crowd.puffs) this.addPuff(sheet, view, puff);
     this.placed = placed;
     this.quads.draw(sheet);
@@ -207,22 +209,20 @@ export class PeopleLayer implements CustomLayerInterface {
     return (this.sheet = new PictureSheet(this.gl, cells));
   }
 
-  private addBall(sheet: PictureSheet<Picture>, view: View, depth: number, seconds: number) {
-    this.ballSpot = undefined;
+  private addBall(sheet: PictureSheet<Picture>, view: View, { ball, depth }: { ball: Ball; depth: number }, seconds: number) {
     if (view.zoom < BALL_FROM) return;
-    const { ball } = this.crowd;
     const r = this.ballRadius;
     const { x, y } = view.place(ball.x, ball.y, ball.up);
     if (x < -r || y < -r || x > view.width + r || y > view.height + 200) return;
     const middle = y - r;
-    this.ballSpot = { x, y: middle };
+    this.ballSpots.push({ ball, x, y: middle });
     const solid = clamp((view.zoom - BALL_FROM) * 3);
     const ground = view.place(ball.x, ball.y, 0);
     this.quads.addBox(view, sheet.get("puff", "shadow", drawShadow), ground.x - r * 1.5, ground.y - r * 0.8, ground.x + r * 1.5, ground.y + r * 0.8, { depth, solid });
     // It rolls by as much as it moves across the screen.
     const right = ball.speed[0] * Math.cos(view.bearing) + ball.speed[1] * Math.sin(view.bearing);
-    this.ballTurn += ((right / view.size) * seconds) / r;
-    const [cos, sin] = [Math.cos(this.ballTurn), Math.sin(this.ballTurn)].map((v) => (v * r * -BALL.left) / 30);
+    ball.turn += ((right / view.size) * seconds) / r;
+    const [cos, sin] = [Math.cos(ball.turn), Math.sin(ball.turn)].map((v) => (v * r * -BALL.left) / 30);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * cos - b * sin, middle + a * sin + b * cos]) as Corners;
     this.quads.add(view, sheet.get("ball", "ball", drawBall), corners, { depth, solid });
   }
@@ -345,6 +345,22 @@ export class PeopleLayer implements CustomLayerInterface {
       const frame = nth(5);
       const tip = Math.sin((frame / FRAMES) * Math.PI * 2) * 7;
       return picture(`balance ${frame}`, (pen) => drawPerson(pen, look, { arms: [[[-34, -2 + tip * 0.5], [-54, -8 + tip]], [[34, -2 - tip * 0.5], [54, -8 - tip]]] }));
+    }
+    if (play?.kind === "strike") {
+      const { high = false, start } = play;
+      const past = this.crowd.time - start;
+      // Winding up, hitting it, and following through.
+      const frame = past < -0.05 ? 0 : past < 0.12 ? 1 : 2;
+      return picture(`${high ? "header" : "kick"} ${frame}`, (pen) => {
+        if (high) {
+          pen.rotate([-0.16, 0.2, 0.1][frame]);
+          const reach = [-30, 8, 0][frame];
+          drawPerson(pen, look, { mood: frame === 1 ? "blink" : "happy", arms: [[[-34, 0], [-50, reach]], [[34, 0], [50, reach]]], feet: [[[-4, 0], [-10, -8], [-4, -2]][frame] as Spot, [[4, 0], [-4, -14], [2, 0]][frame] as Spot] });
+        } else {
+          pen.rotate([0.08, -0.12, -0.2][frame]);
+          drawPerson(pen, look, { mood: "happy", arms: [[[-32, 4], [-50, [14, -14, -18][frame]]], [[32, 4], [48, [-12, 12, 16][frame]]]], feet: [[-2, 0], [[-20, -14], [18, -12], [30, -30]][frame] as Spot] });
+        }
+      });
     }
     if (play && play.kind !== "down" && !(play.kind === "hop" && play.twirl)) {
       const frame = nth(play.kind === "swim" ? 8 : 16);

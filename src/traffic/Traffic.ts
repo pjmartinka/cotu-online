@@ -52,6 +52,7 @@ const STOP_FOR = 6; // Seconds.
 // the time between reports, so it rarely has to wait.
 const GLIDE = 24;
 const FORGET_AFTER = 90;
+const PATIENCE = 20; // Seconds to wait for the first real ones before making some up.
 const TOO_FAR = 1800; // It jumps instead of gliding.
 // Planes fly much lower here than in life, or they'd be off the screen.
 const lower = (meters: number) => 90 + Math.min(4500, meters) * 0.07;
@@ -191,14 +192,14 @@ function boats(seconds: number): Vehicle[] {
 
 const AIRPORT: Flat = toMeters(-122.5975, 45.5887);
 
-/** Now and then, one comes in to land or takes off, over the Columbia. */
+/** Now and then, one comes in to land from the east, or takes off to the west. */
 function planes(seconds: number): Vehicle[] {
   return [0, 1, 2].map((i) => {
     const t = ((seconds + i * 67) % 200) / 200;
     const landing = i !== 1;
     const far = (landing ? 1 - t : t) * 14000;
     // The runways point a little north of west.
-    const way = Math.PI + 0.2;
+    const way = landing ? 0.2 : Math.PI + 0.2;
     return {
       id: `plane ${i}`,
       trip: `plane ${i}`,
@@ -229,14 +230,22 @@ export class Traffic {
   /** The trip someone tapped. */
   picked?: string;
   private seen = new Map<string, Seen>();
-  /** When each kind of real one was last heard from. */
-  private heard: Partial<Record<Report["kind"], number>> = {};
+  /** When a real plane was last heard from. */
+  private lastPlane = 0;
+  /** Until when to hold off on made-up buses and trains. It's forever once real ones have been here. */
+  private realUntil = 0;
   private reach = 10;
+
+  /** Real ones are on their way. */
+  expect() {
+    this.realUntil = Math.max(this.realUntil, Date.now() / 1000 + PATIENCE);
+  }
 
   /** Takes in the latest from the live feed. */
   report(reports: Report[], now = Date.now() / 1000) {
     for (const report of reports) {
-      this.heard[report.kind] = now;
+      if (report.kind === "plane") this.lastPlane = now;
+      else this.realUntil = Infinity;
       const known = this.seen.get(report.id);
       const to = toMeters(...report.at);
       const here = known && this.spot(known, now);
@@ -272,15 +281,13 @@ export class Traffic {
 
   /** Works out where everything is right now. Trains have two cars, drawn this many meters long. */
   update(carLength: number, now = Date.now() / 1000) {
-    const live = (kind: Report["kind"]) => now - (this.heard[kind] ?? 0) < FORGET_AFTER;
     // The timetable starts over every day. Smaller numbers are more exact.
     const seconds = now % 86400;
     this.reach = Math.min(16, Math.max(8, carLength / 4));
     const { reach } = this;
     const all: Vehicle[] = [
-      ...(live("bus") ? [] : pretend("bus", seconds, 0, reach)),
-      ...(live("rail") ? [] : [...pretend("max", seconds, carLength, reach), ...pretend("streetcar", seconds, 0, reach)]),
-      ...(live("plane") ? [] : planes(seconds)),
+      ...(now < this.realUntil ? [] : [...pretend("bus", seconds, 0, reach), ...pretend("max", seconds, carLength, reach), ...pretend("streetcar", seconds, 0, reach)]),
+      ...(now - this.lastPlane < FORGET_AFTER ? [] : planes(seconds)),
       ...boats(seconds),
     ];
     for (const [id, seen] of this.seen) {
@@ -294,7 +301,7 @@ export class Traffic {
       const color = model === "max" ? (LINE_COLORS[name] ?? BUS) : model === "streetcar" ? STREETCAR : BUS;
       const one = { id, trip: id, line: name, model, color, sign, ...spot, up: kind === "plane" ? lower(high) : 0 } as const;
       all.push(one);
-      if (model === "max") all.push({ ...one, ...this.spot(seen, now, carLength), id: `${id} 1`, sign: undefined });
+      if (model === "max") all.push({ ...one, ...this.spot(seen, now, carLength), id: `${id} 1` });
     }
     for (const vehicle of all) if (onWheels(vehicle.model)) vehicle.up = roadHeight([vehicle.x, vehicle.y]);
     this.vehicles = all;

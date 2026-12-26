@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { type Flat, toMeters } from "../map/ground";
 import { metersPerPixel } from "../map/View";
+import type { Ball } from "./Ball";
 import type { Crowd, Walker } from "./Crowd";
 import { type PeopleLayer, heightAt } from "./PeopleLayer";
 import { standOn } from "./piles";
@@ -22,7 +23,7 @@ export class Hands {
   onTap: (walker: Walker) => void = () => undefined;
   private touches = new Map<number, Touch>();
   /** The finger on the ball, and how far from its middle it came down. */
-  private onBall?: Pick<Touch, "path" | "startX" | "startY" | "holding"> & { finger: number; off: [number, number] };
+  private onBall?: Pick<Touch, "path" | "startX" | "startY" | "holding"> & { finger: number; ball: Ball; off: [number, number] };
   private area: HTMLElement;
   private away = new AbortController();
 
@@ -88,11 +89,11 @@ export class Hands {
   private down = (event: PointerEvent) => {
     if (event.button !== 0) return;
     // Someone right next to the ball shouldn't make it impossible to kick.
-    const off = this.onBall ? undefined : this.findBall(event);
-    if (off) {
+    const found = this.onBall ? undefined : this.findBall(event);
+    if (found) {
       this.onTouch();
       const here = this.at(event);
-      this.onBall = { finger: event.pointerId, path: [here], startX: here.x, startY: here.y, holding: false, off };
+      this.onBall = { finger: event.pointerId, path: [here], startX: here.x, startY: here.y, holding: false, ...found };
       return;
     }
     const walker = this.find(event);
@@ -110,7 +111,7 @@ export class Hands {
       onBall.holding ||= Math.hypot(x - onBall.startX, y - onBall.startY) >= TAP_DISTANCE;
       if (!onBall.holding) return;
       this.map.getCanvas().style.cursor = "grabbing";
-      this.crowd.ball.carry(...this.hangingFrom(x, y + this.people.ballRadius));
+      onBall.ball.carry(...this.hangingFrom(x, y + this.people.ballRadius));
       this.map.triggerRepaint();
       return;
     }
@@ -159,12 +160,12 @@ export class Hands {
   }
 
   /** A tap sends the ball away from the finger. */
-  private kick([right, down]: [number, number]) {
+  private kick({ ball, off: [right, down] }: { ball: Ball; off: [number, number] }) {
     const [across, below] = Math.hypot(right, down) < 2 ? [Math.random() - 0.5, -1] : [-right, -down];
     const bearing = (this.map.getBearing() * Math.PI) / 180;
     // The ground is tilted away, so going up the screen covers more of it.
     const south = below / Math.sin((90 - this.map.getPitch()) * (Math.PI / 180));
-    this.crowd.ball.kick([across * Math.cos(bearing) - south * Math.sin(bearing), across * Math.sin(bearing) + south * Math.cos(bearing)], 240, 230);
+    ball.kick([across * Math.cos(bearing) - south * Math.sin(bearing), across * Math.sin(bearing) + south * Math.cos(bearing)], 240, 230);
   }
 
   /** The speed of a finger, turned into meters a second: east, south, up. */
@@ -194,8 +195,8 @@ export class Hands {
       this.lastPicked = performance.now();
       this.map.getCanvas().style.cursor = "";
       this.crowd.size = this.size;
-      if (onBall.holding) this.crowd.ball.letGo(this.thrown({ path: this.recent(onBall, event) }));
-      else if (event.type === "pointerup") this.kick(onBall.off);
+      if (onBall.holding) onBall.ball.letGo(this.thrown({ path: this.recent(onBall, event) }));
+      else if (event.type === "pointerup") this.kick(onBall);
       this.map.triggerRepaint();
       return;
     }

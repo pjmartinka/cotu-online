@@ -6,7 +6,7 @@ import { WATER } from "./buildGround";
 import type { Crowd, Walker } from "./Crowd";
 
 export type Play = {
-  kind: "hop" | "held" | "air" | "down" | "swim" | "piled";
+  kind: "hop" | "held" | "air" | "down" | "swim" | "piled" | "strike";
   size: number;
   start: number;
   /** How far they've tipped over, in turns of the page: 0 is upright. */
@@ -21,6 +21,10 @@ export type Play = {
   twirl: boolean;
   /** A boat is about to turn up. */
   lucky?: boolean;
+  /** For a ball: with the head instead of the foot. */
+  high?: boolean;
+  /** What they jumped from: the ground, or a roof. */
+  floor?: number;
   /** Where a swimmer is headed. */
   to?: Flat;
 };
@@ -84,6 +88,20 @@ export function knockOver(crowd: Crowd, w: Walker, [x, y]: Flat, size: number) {
   play.spin = Math.sign(x || 1) * between(3, 7);
 }
 
+const FOLLOW_THROUGH = 0.4;
+
+/** Goes for a ball that gets there `soon`. The rest is up to Ball.ts. */
+export function strike(crowd: Crowd, w: Walker, high: boolean, [x, y]: Flat, soon: number) {
+  const { up } = w;
+  const play = begin(crowd, w, "strike", crowd.size);
+  play.high = high;
+  play.start = crowd.time + soon;
+  play.until = play.start + FOLLOW_THROUGH;
+  play.floor = up;
+  const far = Math.hypot(x, y) || 1;
+  [w.dx, w.dy] = [x / far, y / far];
+}
+
 export function pickUp(crowd: Crowd, w: Walker, size: number) {
   begin(crowd, w, "held", size);
 }
@@ -106,6 +124,14 @@ export function moveAlong(crowd: Crowd, w: Walker, play: Play, seconds: number) 
     if (t < 1) return;
     w.up = 0;
     crowd.recover(w, 0.3);
+  } else if (play.kind === "strike") {
+    // Highest just as the ball arrives. `start` is that moment.
+    const t = (play.until - crowd.time) / FOLLOW_THROUGH;
+    const floor = play.floor ?? 0;
+    w.up = floor + (play.high ? Math.max(0, 1 - (1 - t) ** 2) * 20 * play.size : 0);
+    if (t > 0) return;
+    w.up = floor;
+    crowd.recover(w, 0.15);
   } else if (play.kind === "air") {
     // In small steps, so nobody slips through a wall.
     const steps = Math.ceil(seconds / 0.02);

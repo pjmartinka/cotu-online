@@ -98,6 +98,7 @@ void main() {
 
 export const buildingFragment = /* glsl */ `#version 300 es
 precision highp float;
+precision highp int; // Phones may otherwise cut whole numbers short, and random() needs all of them.
 in vec2 v_position;
 in vec2 v_wall;
 in float v_finished;
@@ -277,6 +278,12 @@ void main() {
   else if (pick < 0.07) wash = u_ochre;
   else if (pick < 0.13) wash = u_blush;
   else if (pick < 0.16) wash = u_glass;
+  // Houses come in all the colors of a paint store. Churches stay as they are.
+  if (v_look > 89.5 && v_look < 90.5) {
+    const vec3 paints[10] = vec3[](vec3(0.99, 0.98, 0.95), vec3(0.66, 0.77, 0.86), vec3(0.71, 0.80, 0.66), vec3(0.93, 0.63, 0.54), vec3(0.98, 0.84, 0.51),
+                                   vec3(0.80, 0.72, 0.86), vec3(0.55, 0.75, 0.74), vec3(0.95, 0.75, 0.77), vec3(0.80, 0.81, 0.83), vec3(0.87, 0.76, 0.62));
+    wash = paints[int(random(6.0) * 9.99)];
+  }
   // Where the real color is on record, use it, a little faded like old ink.
   if (v_real.a > 0.5) wash = mix(vec3(1.0), v_real.rgb, 0.8) * 0.97 + 0.03;
 
