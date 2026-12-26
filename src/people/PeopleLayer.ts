@@ -245,7 +245,7 @@ export class PeopleLayer implements CustomLayerInterface {
     ball.turn += ((right / view.size) * seconds) / r;
     const [cos, sin] = [Math.cos(ball.turn), Math.sin(ball.turn)].map((v) => (v * r * -BALL.left) / 30);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * cos - b * sin, middle + a * sin + b * cos]) as Corners;
-    this.quads.add(view, sheet.get("ball", "ball", drawBall), corners, { depth, solid });
+    this.quads.add(view, sheet.get("ball", "ball", drawBall), corners, { depth: view.standingAt(ball.x, ball.y, ball.up), solid });
   }
 
   private addCat(sheet: PictureSheet<Picture>, view: View, depth: number, time: number) {
@@ -269,7 +269,7 @@ export class PeopleLayer implements CustomLayerInterface {
     const t = y + CAT.top * scale;
     const b = t + CAT.height * scale;
     const corners: Corners = left ? [[r, t], [l, t], [l, b], [r, b]] : [[l, t], [r, t], [r, b], [l, b]];
-    this.quads.add(view, box, corners, { depth });
+    this.quads.add(view, box, corners, { depth: view.standingAt(cat.x, cat.y, cat.up) });
 
     if (view.zoom >= 14.8) {
       const solid = clamp((view.zoom - 14.8) * 2.5);
@@ -300,6 +300,7 @@ export class PeopleLayer implements CustomLayerInterface {
     const scale = heightAt(view.zoom) / 150;
     const left = walker.dx * Math.cos(view.bearing) + walker.dy * Math.sin(view.bearing) < -0.1;
     const phase = i * 1.7;
+    const standing = view.standingAt(walker.x, walker.y, walker.up);
     const swimming = play?.kind === "swim";
     // In a hand, they're in front of everything. You, and whoever the camera
     // follows, show faintly through buildings so they don't get lost.
@@ -332,12 +333,12 @@ export class PeopleLayer implements CustomLayerInterface {
       const knotX = handX + Math.sin(time * 1.3 + phase) * 4;
       const knotY = handY - 20 * balloon - Math.abs(Math.sin(time * 1.9 + phase)) * 7;
       const thin = 0.7;
-      quads.add(view, sheet.get("puff", "string", drawString), [[knotX - thin, knotY], [knotX + thin, knotY], [handX + thin, handY], [handX - thin, handY]], { depth, solid: balloon });
+      quads.add(view, sheet.get("puff", "string", drawString), [[knotX - thin, knotY], [knotX + thin, knotY], [handX + thin, handY], [handX - thin, handY]], { depth: standing, solid: balloon });
       // The knot sits at (0, 0) in the balloon's picture.
       quads.addBox(
         view, picture("balloon", (pen) => drawBalloon(pen, look)),
         knotX + CELL.left * size, knotY + CELL.top * size, knotX + (CELL.left + CELL.width) * size, knotY + (CELL.top + CELL.height) * size,
-        { depth },
+        { depth: standing },
       );
     }
 
@@ -365,7 +366,7 @@ export class PeopleLayer implements CustomLayerInterface {
       const [ax, ay] = [cx * scale * narrow, (cy + pivot) * scale];
       return [x + ax * cos - ay * sin, y + drop - pivot * scale + lowered + ax * sin + ay * cos];
     }) as Corners;
-    quads.add(view, box, corners, { depth, hides, flip: left && !redrawn });
+    quads.add(view, box, corners, { depth: standing, hides, flip: left && !redrawn });
 
     // Between two people, a name would cover the face below.
     const named = onTop ? 0 : isMe ? 1 : Math.max(clamp((view.zoom - NAMES_FROM) * 3), play ? 1 : 0);

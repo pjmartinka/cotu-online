@@ -40,8 +40,24 @@ export class View {
    * that's most of a block. Something `long` reaches that many meters closer still.
    */
   depthAt(x: number, y: number, up: number, long = 0) {
+    return this.placeCloser(x, y, up, long).depth;
+  }
+
+  /**
+   * How deep each part of someone standing here is, by how far down the screen
+   * it is. The camera looks down at them, so their head is closer than their
+   * feet. Without that, the wall behind them would cut their head off.
+   */
+  standingAt(x: number, y: number, up: number): (screenY: number) => number {
+    const low = this.placeCloser(x, y, up);
+    const high = this.placeCloser(x, y, up + 100);
+    const slope = (high.depth - low.depth) / (high.y - low.y);
+    return (screenY) => low.depth + (screenY - low.y) * slope;
+  }
+
+  private placeCloser(x: number, y: number, up: number, long = 0) {
     const closer = Math.max(long, Math.min(60, 6 * this.size));
-    return this.place(x - Math.sin(this.bearing) * closer, y + Math.cos(this.bearing) * closer, up).depth;
+    return this.place(x - Math.sin(this.bearing) * closer, y + Math.cos(this.bearing) * closer, up);
   }
 }
 

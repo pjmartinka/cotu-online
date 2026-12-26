@@ -34,7 +34,8 @@ void main() {
 
 export type Corners = [x: number, y: number][];
 export type Show = {
-  depth: number;
+  /** The same all over, or by how far down the screen each part is. */
+  depth: number | ((screenY: number) => number);
   /** 0 can't be seen, 1 is solid. */
   solid?: number;
   /** How much a building in front hides it. */
@@ -73,7 +74,7 @@ export class Quads {
     const pictures = [[left, v0], [right, v0], [right, v1], [left, v1]];
     for (const k of [0, 1, 2, 0, 2, 3]) {
       const [x, y] = corners[k];
-      this.data.push((x / view.width) * 2 - 1, 1 - (y / view.height) * 2, depth, ...pictures[k], solid, hides);
+      this.data.push((x / view.width) * 2 - 1, 1 - (y / view.height) * 2, typeof depth === "number" ? depth : depth(y), ...pictures[k], solid, hides);
     }
   }
 
