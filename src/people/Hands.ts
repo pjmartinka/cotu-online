@@ -1,5 +1,5 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { toMeters } from "../map/ground";
+import { type Flat, toMeters } from "../map/ground";
 import { metersPerPixel } from "../map/View";
 import type { Crowd, Walker } from "./Crowd";
 import { type PeopleLayer, heightAt } from "./PeopleLayer";
@@ -21,6 +21,8 @@ export class Hands {
   allowed = false;
   onTap: (walker: Walker) => void = () => undefined;
   private touches = new Map<number, Touch>();
+  /** Fingers on the ball: where they started, and how far from its middle that was. */
+  private kicks = new Map<number, Pick<Touch, "path" | "startX" | "startY" | "began"> & { off: [number, number] }>();
   private area: HTMLElement;
   private away = new AbortController();
 
@@ -54,7 +56,7 @@ export class Hands {
   private lastPicked = 0;
 
   private keepFromMap = (event: Event) => {
-    if (!this.touches.size && !(/click/.test(event.type) && performance.now() - this.lastPicked < 400)) return;
+    if (!this.touches.size && !this.kicks.size && !(/click/.test(event.type) && performance.now() - this.lastPicked < 400)) return;
     event.stopPropagation();
     if (event.cancelable) event.preventDefault();
   };
@@ -71,6 +73,12 @@ export class Hands {
     return this.people.personAt(x, y, event.pointerType === "mouse" ? 14 : 24);
   }
 
+  private findBall(event: PointerEvent) {
+    if (!this.allowed || !(event.target instanceof HTMLCanvasElement)) return undefined;
+    const { x, y } = this.at(event);
+    return this.people.ballAt(x, y, event.pointerType === "mouse" ? 8 : 20);
+  }
+
   private overOther(event: PointerEvent) {
     const { x, y } = this.at(event);
     return this.allowed && event.target instanceof HTMLCanvasElement && this.tappable(x, y);
@@ -78,6 +86,14 @@ export class Hands {
 
   private down = (event: PointerEvent) => {
     if (event.button !== 0) return;
+    // Someone right next to the ball shouldn't make it impossible to kick.
+    const off = this.findBall(event);
+    if (off) {
+      this.onTouch();
+      const here = this.at(event);
+      this.kicks.set(event.pointerId, { path: [here], startX: here.x, startY: here.y, began: here.at, off });
+      return;
+    }
     const walker = this.find(event);
     if (!walker || [...this.touches.values()].some((touch) => touch.walker === walker)) return;
     this.onTouch();
@@ -86,10 +102,15 @@ export class Hands {
   };
 
   private move = (event: PointerEvent) => {
+    const kick = this.kicks.get(event.pointerId);
+    if (kick) {
+      kick.path = this.recent(kick, event);
+      return;
+    }
     const touch = this.touches.get(event.pointerId);
     if (!touch) {
       if (event.pointerType !== "mouse" || event.buttons) return;
-      this.map.getCanvas().style.cursor = this.find(event) ? "grab" : this.overOther(event) ? "pointer" : "";
+      this.map.getCanvas().style.cursor = this.findBall(event) ? "pointer" : this.find(event) ? "grab" : this.overOther(event) ? "pointer" : "";
       return;
     }
     const here = this.at(event);
@@ -100,7 +121,7 @@ export class Hands {
       this.map.getCanvas().style.cursor = "grabbing";
     }
     const before = touch.path[touch.path.length - 1];
-    touch.path = [...touch.path.filter(({ at }) => here.at - at < MEMORY), here];
+    touch.path = this.recent(touch, event);
     // Quick back and forth is shaking, which makes anyone dizzy.
     const way = Math.sign(here.x - before.x);
     if (way && way !== touch.way && Math.abs(this.speed(touch)[0]) > 500) touch.turns++;
@@ -121,6 +142,30 @@ export class Hands {
     this.map.triggerRepaint();
   }
 
+  /** The last moment of a finger's path, up to now. */
+  private recent({ path }: Pick<Touch, "path">, event: PointerEvent) {
+    const here = this.at(event);
+    return [...path.filter(({ at }) => here.at - at < MEMORY), here];
+  }
+
+  /** A swipe sends the ball that way. A tap sends it away from the finger. */
+  private kick({ path, startX, startY, began, off }: NonNullable<ReturnType<typeof this.kicks.get>>) {
+    const end = path[path.length - 1];
+    const [right, down] = [end.x - startX, end.y - startY];
+    const far = Math.hypot(right, down);
+    const swiped = far >= TAP_DISTANCE;
+    // The whole swipe counts too, since a busy phone can miss the last bit of it.
+    const swipe = Math.max(Math.hypot(...this.speed({ path })), (far * 1000) / Math.max(40, end.at - began));
+    const [across, below] = swiped ? [right, down] : Math.hypot(...off) < 2 ? [Math.random() - 0.5, -1] : [-off[0], -off[1]];
+    const bearing = (this.map.getBearing() * Math.PI) / 180;
+    // The ground is tilted away, so going up the screen covers more of it.
+    const south = below / Math.sin((90 - this.map.getPitch()) * (Math.PI / 180));
+    const way: Flat = [across * Math.cos(bearing) - south * Math.sin(bearing), across * Math.sin(bearing) + south * Math.cos(bearing)];
+    this.crowd.size = this.size;
+    this.crowd.ball.kick(way, swiped ? Math.min(800, Math.max(220, swipe * 0.7)) : 240, swiped ? Math.min(380, swipe * 0.3) : 230);
+    this.map.triggerRepaint();
+  }
+
   /** Pixels a second, right and down. */
   private speed({ path }: Pick<Touch, "path">): [number, number] {
     const first = path[0];
@@ -132,6 +177,13 @@ export class Hands {
   }
 
   private up = (event: PointerEvent) => {
+    const kick = this.kicks.get(event.pointerId);
+    if (kick) {
+      this.kicks.delete(event.pointerId);
+      this.lastPicked = performance.now();
+      if (event.type === "pointerup") this.kick({ ...kick, path: this.recent(kick, event) });
+      return;
+    }
     const touch = this.touches.get(event.pointerId);
     if (!touch) return;
     this.touches.delete(event.pointerId);
@@ -148,7 +200,7 @@ export class Hands {
       // Holding still for a moment first means dropping, not throwing.
       const { size } = this;
       const here = this.at(event);
-      touch.path = [...touch.path.filter(({ at }) => here.at - at < MEMORY), here];
+      touch.path = this.recent(touch, event);
       const [right, down] = this.speed(touch);
       const head = Math.hypot(right, down) < GENTLE && this.people.headUnder(here.x, here.y + heightAt(this.map.getZoom()) * HANG, walker);
       if (head) {

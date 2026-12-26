@@ -74,6 +74,7 @@ const spots: Place[] = [
   { name: "Providence Park", longitude: -122.6921, latitude: 45.52085, from: AREAS_UNTIL },
   { name: "Rose Garden", longitude: -122.7051, latitude: 45.5181, from: 14.8 },
   { name: "Chapman School", longitude: -122.7054, latitude: 45.5327, from: 14.8 },
+  { name: "Holy Trinity", longitude: -122.63205, latitude: 45.52625, from: 14.8 },
   { name: "Courthouse", longitude: -122.67495, latitude: 45.51355, from: 14.8 },
   { name: "The Tram", longitude: -122.6738, latitude: 45.4992, from: AREAS_UNTIL },
   { name: "OHSU", longitude: -122.6853, latitude: 45.4985, from: AREAS_UNTIL },

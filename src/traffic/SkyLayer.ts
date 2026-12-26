@@ -3,7 +3,7 @@ import { type Cell, PictureSheet } from "../map/PictureSheet";
 import { Quads } from "../map/Quads";
 import { View } from "../map/View";
 import { cableAt } from "../map/sketch/models/tram";
-import { chimney } from "../map/sketch/models/wallace";
+import { roosts } from "../map/sketch/models/roosts";
 import { type Pen, dot, inside, line, shape } from "../people/draw/pen";
 
 type Picture = "car" | "bird" | "name";
@@ -23,8 +23,10 @@ const RIDE = 55;
 const WAIT = 12;
 const CAR_LONG = 15; // Meters. Real ones are about half that.
 
-// One evening at the chimney, in seconds, over and over.
-const EVENING = 80;
+// The flock has two chimneys. Whoever goes down one comes up out of the other
+// just then, half an evening later. In seconds, over and over.
+const EVENING = 92;
+const DIVE = 6;
 const BIRDS = 260;
 const birds = Array.from({ length: BIRDS }, (_, i) => {
   const random = (n: number) => Math.abs(Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1;
@@ -34,7 +36,7 @@ const birds = Array.from({ length: BIRDS }, (_, i) => {
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
 
-/** The aerial tram's two cars, and the swifts at Chapman School. */
+/** The aerial tram's two cars, and the swifts. */
 export class SkyLayer implements CustomLayerInterface {
   readonly id = "sky";
   readonly type = "custom" as const;
@@ -62,7 +64,7 @@ export class SkyLayer implements CustomLayerInterface {
     if (view.zoom < CARS_FROM) return;
     const now = Date.now() / 1000;
     this.addCars(view, now);
-    if (view.zoom >= BIRDS_FROM) this.addBirds(view, now);
+    if (view.zoom >= BIRDS_FROM) roosts.forEach((roost, i) => this.addBirds(view, now, roost, (now + (i * EVENING) / 2) % EVENING));
     this.quads.draw(this.sheet);
   }
 
@@ -89,13 +91,11 @@ export class SkyLayer implements CustomLayerInterface {
     }
   }
 
-  private addBirds(view: View, now: number) {
-    const [homeX, homeY] = chimney.at;
+  private addBirds(view: View, now: number, { at: [homeX, homeY], top }: (typeof roosts)[number], time: number) {
     const middle = view.place(homeX, homeY, 60);
     const near = 160 / view.size;
     if (middle.x < -near || middle.y < -near || middle.x > view.width + near || middle.y > view.height + near) return;
     const solid = clamp((view.zoom - BIRDS_FROM) * 2);
-    const time = now % EVENING;
     // The whole flock leans one way and then the other.
     const [leanX, leanY] = [Math.sin(now * 0.31) * 26, Math.cos(now * 0.23) * 20];
     const add = (picture: string, x: number, y: number, up: number, heading: number, long: number, draw: (pen: Pen) => void) => {
@@ -113,9 +113,9 @@ export class SkyLayer implements CustomLayerInterface {
     };
     for (const { angle, wide, high, pace, turn, flap } of birds) {
       // Out they come, around they go, and one by one down the chimney.
-      const out = smooth(clamp((time - turn * 5) / 5));
-      const goes = 38 + turn * 32;
-      const back = clamp((time - goes) / 6);
+      const wait = turn * 18;
+      const out = smooth(clamp((time - wait) / 5));
+      const back = clamp((time - wait - EVENING / 2 + DIVE) / DIVE);
       if (out === 0 || back === 1) continue;
       const away = out * (1 - back) ** 1.4;
       const around = angle + now * (0.75 + pace * 0.35) + back * 3;
@@ -123,15 +123,15 @@ export class SkyLayer implements CustomLayerInterface {
       const far = (16 + wide * 42 + ripple) * away;
       const x = homeX + leanX * away + Math.cos(around) * far;
       const y = homeY + leanY * away + Math.sin(around) * far;
-      const up = chimney.top + (18 + high * 34 + Math.sin(around * 2 + now * 0.7) * 9) * (out * (1 - back ** 2));
+      const up = top + (18 + high * 34 + Math.sin(around * 2 + now * 0.7) * 9) * (out * (1 - back ** 2));
       const pose = Math.floor((now * 7 + flap * 3) % 3);
       add(`swift ${pose}`, x, y, up, around + Math.PI / 2, 4.6, (pen) => drawBird(pen, pose, "#33303d"));
     }
     // There's always a hawk. Nobody claps for the hawk.
-    if (time > 26 && time < 58) {
+    if (time > 20 && time < 50) {
       const around = -now * 0.42;
       const pose = now % 4 < 0.9 ? Math.floor((now * 5) % 3) : 1;
-      add(`hawk ${pose}`, homeX + Math.cos(around) * 66, homeY + Math.sin(around) * 66, chimney.top + 34, around - Math.PI / 2, 11, (pen) => drawBird(pen, pose, "#8a5a3c"));
+      add(`hawk ${pose}`, homeX + Math.cos(around) * 66, homeY + Math.sin(around) * 66, top + 34, around - Math.PI / 2, 11, (pen) => drawBird(pen, pose, "#8a5a3c"));
     }
   }
 }

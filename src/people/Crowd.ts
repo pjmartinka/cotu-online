@@ -1,3 +1,4 @@
+import { Ball } from "./Ball";
 import { inPortland } from "../map/cityEdge";
 import type { Flat } from "../map/ground";
 import { fromMeters, toMeters, toWorld } from "../map/ground";
@@ -76,6 +77,7 @@ export class Crowd {
   puffs: Puff[] = [];
   /** People standing on each other's heads. */
   piles: Pile[] = [];
+  readonly ball = new Ball(this);
   time = 0;
   /** How many meters one screen pixel covers. */
   size = 1;
@@ -172,12 +174,13 @@ export class Crowd {
       else walker.moving = false;
     }
     this.piles = this.piles.filter((pile) => balance(this, pile, seconds));
+    this.ball.update(seconds);
     if (seconds) this.greet();
   }
 
   /** Is anyone being played with right now? */
   get playing() {
-    return this.puffs.length > 0 || this.walkers.some((w) => w.play || w.pop);
+    return this.puffs.length > 0 || this.ball.moving || this.walkers.some((w) => w.play || w.pop);
   }
 
   /** A tap. It pops the balloon of anyone who's up in the air. */
@@ -287,6 +290,12 @@ export class Crowd {
   private findSomething(w: Walker) {
     w.actAt = this.time + between(12, 45);
     const chance = Math.random();
+    // Nobody can walk past a loose ball.
+    const { ball } = this;
+    if (chance < 0.7 && Math.hypot(ball.x - w.x, ball.y - w.y) < 180 && this.clearWay(w, ball.x, ball.y)) {
+      w.errand = { to: [ball.x, ball.y], act: "kickups" };
+      return;
+    }
     if (chance < 0.2) {
       const water = this.lookAround(w, 40, 750, (x, y) => [[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]].every(([a, b]) => this.cellAt(x + a, y + b) === WATER));
       if (water) return this.launch(w, water, any(actsAt("water")), 12);

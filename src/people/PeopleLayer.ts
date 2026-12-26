@@ -9,18 +9,19 @@ import { SpeechBubbles } from "./SpeechBubbles";
 import { WATER } from "./buildGround";
 import { hasWords } from "./draw/body";
 import { ACTS, BEATS, drawAct } from "./draw/acts";
-import type { Pen } from "./draw/pen";
+import { type Pen, dot, inside, shape } from "./draw/pen";
 import { HAND, drawBalloon, drawPerson, drawPuff, headHeight } from "./drawPerson";
 
 /** Hands back the picture with this name, drawing it if it's new. */
 type Draw = (name: string, draw: (pen: Pen) => void) => Box;
-type Picture = "person" | "act" | "name" | "puff";
+type Picture = "person" | "act" | "name" | "puff" | "ball";
 
 // How much of the drawing each picture covers, in the units of drawPerson.ts.
 // What people are up to can take twice the width.
 const CELL = { left: -60, top: -214, width: 120, height: 222, detail: 1.25 };
 const ACT = { ...CELL, left: -120, width: 240 };
 const NAME = { left: 0, top: -30, width: 340, height: 60, detail: 1 };
+const BALL = { left: -34, top: -34, width: 68, height: 68, detail: 1.5 };
 const PUFF = { left: -56, top: -30, width: 112, height: 60, detail: 1 };
 
 const WALK_FRAMES = 6;
@@ -39,6 +40,8 @@ const HEIGHTS: [number, number][] = [[11, 24], [14, 32], [16, 46], [17, 68], [18
 export const heightAt = (zoom: number) => byZoom(HEIGHTS, zoom);
 const BALLOON_SCALE = 0.5;
 const NAMES_FROM = 15.6;
+const BALL_FROM = 15;
+const BALL_SIZE = 0.24; // In heights of a person.
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -64,6 +67,8 @@ export class PeopleLayer implements CustomLayerInterface {
   private timer = 0;
   private calm = false;
   private placed: Placed[] = [];
+  private ballSpot?: { x: number; y: number };
+  private ballTurn = 0;
 
   constructor(
     private readonly crowd: Crowd,
@@ -118,6 +123,13 @@ export class PeopleLayer implements CustomLayerInterface {
       .sort((a, b) => Math.hypot(a.off, a.drop) - Math.hypot(b.off, b.drop))[0];
   }
 
+  /** How far right and down of the ball's middle this is, in pixels, if it's close enough to kick. */
+  ballAt(x: number, y: number, margin: number): [number, number] | undefined {
+    if (!this.ballSpot) return undefined;
+    const [right, down] = [x - this.ballSpot.x, y - this.ballSpot.y];
+    return Math.hypot(right, down) < (heightAt(this.map.getZoom()) * BALL_SIZE) / 2 + margin ? [right, down] : undefined;
+  }
+
   private canCarry(w: Walker) {
     return !w.flight && !w.pop && (!w.play || w.play.kind === "hop" || w.play.kind === "piled") && (w.up > 0 || this.crowd.groundAt(w.x, w.y) !== WATER);
   }
@@ -154,7 +166,12 @@ export class PeopleLayer implements CustomLayerInterface {
     }
 
     placed.sort((a, b) => b.depth - a.depth);
-    for (const spot of placed) this.addPerson(sheet, view, spot, now / 1000);
+    const { ball } = crowd;
+    const ballDepth = view.depthAt(ball.x, ball.y, ball.up);
+    const behindBall = placed.filter((spot) => spot.depth >= ballDepth).length;
+    placed.slice(0, behindBall).forEach((spot) => this.addPerson(sheet, view, spot, now / 1000));
+    this.addBall(sheet, view, ballDepth, seconds);
+    placed.slice(behindBall).forEach((spot) => this.addPerson(sheet, view, spot, now / 1000));
     for (const puff of crowd.puffs) this.addPuff(sheet, view, puff);
     this.placed = placed;
     this.quads.draw(sheet);
@@ -180,8 +197,29 @@ export class PeopleLayer implements CustomLayerInterface {
       act: { ...ACT, count: walkers.length * (BEATS + 1) },
       name: { ...NAME, count: walkers.length },
       puff: { ...PUFF, count: Object.keys(PUFF_WIDTH).length + 2 },
+      ball: { ...BALL, count: 1 },
     };
     return (this.sheet = new PictureSheet(this.gl, cells));
+  }
+
+  private addBall(sheet: PictureSheet<Picture>, view: View, depth: number, seconds: number) {
+    this.ballSpot = undefined;
+    if (view.zoom < BALL_FROM) return;
+    const { ball } = this.crowd;
+    const r = (heightAt(view.zoom) * BALL_SIZE) / 2;
+    const { x, y } = view.place(ball.x, ball.y, ball.up);
+    if (x < -r || y < -r || x > view.width + r || y > view.height + 200) return;
+    const middle = y - r;
+    this.ballSpot = { x, y: middle };
+    const solid = clamp((view.zoom - BALL_FROM) * 3);
+    const ground = view.place(ball.x, ball.y, 0);
+    this.quads.addBox(view, sheet.get("puff", "shadow", drawShadow), ground.x - r * 1.5, ground.y - r * 0.8, ground.x + r * 1.5, ground.y + r * 0.8, { depth, solid });
+    // It rolls by as much as it moves across the screen.
+    const right = ball.speed[0] * Math.cos(view.bearing) + ball.speed[1] * Math.sin(view.bearing);
+    this.ballTurn += ((right / view.size) * seconds) / r;
+    const [cos, sin] = [Math.cos(this.ballTurn), Math.sin(this.ballTurn)].map((v) => (v * r * -BALL.left) / 30);
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * cos - b * sin, middle + a * sin + b * cos]) as Corners;
+    this.quads.add(view, sheet.get("ball", "ball", drawBall), corners, { depth, solid });
   }
 
   private addPuff(sheet: PictureSheet<Picture>, view: View, { kind, x, y, up, start, length, drift }: Puff) {
@@ -325,6 +363,31 @@ function drawShadow(pen: Pen) {
   pen.scale(50, 21);
   pen.fillStyle = shadow;
   pen.fillRect(-1, -1, 2, 2);
+}
+
+function drawBall(pen: Pen) {
+  const round = () => pen.arc(0, 0, 28, 0, Math.PI * 2);
+  shape(pen, "#fffdf6", round, 0);
+  inside(pen, round, () => {
+    dot(pen, "#d9dde3", 0, 34, 34, 16);
+    for (let i = -1; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 + 0.3;
+      const [x, y] = i < 0 ? [0, 0] : [Math.cos(angle) * 26, Math.sin(angle) * 26];
+      if (i >= 0) {
+        pen.beginPath();
+        pen.moveTo(0, 0);
+        pen.lineTo(x, y);
+        pen.strokeStyle = "#2b2a35";
+        pen.lineWidth = 2.5;
+        pen.stroke();
+      }
+      shape(pen, "#2b2a35", () => {
+        for (let k = 0; k < 5; k++) pen.lineTo(x + Math.cos(angle + (k / 5) * Math.PI * 2) * 9.5, y + Math.sin(angle + (k / 5) * Math.PI * 2) * 9.5);
+        pen.closePath();
+      }, 0);
+    }
+  });
+  shape(pen, null, round, 4.5);
 }
 
 function drawString(pen: Pen) {

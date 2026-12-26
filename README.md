@@ -45,6 +45,7 @@ Every change to the `main` branch is published automatically by
 | What people get up to, like kayaking and picnics | `src/people/draw/acts.ts` |
 | How people walk, what they choose to do, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
+| The ball at Wallace Park | `src/people/Ball.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
 | The made-up events | `src/events/events.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
@@ -127,9 +128,10 @@ on the map, behind any buildings in the way.
   is missing, since the ground is flat, so the buildings up there are taller.
 - **The tram and the swifts** move, in `src/traffic/SkyLayer.ts`. The two cars,
   [Jean and Walt](https://en.wikipedia.org/wiki/Portland_Aerial_Tram), trade
-  places all day. The swifts pour into Chapman School's chimney every 80 seconds
-  or so, all year. The real ones come in September, and lately
-  [most have gone elsewhere](https://www.opb.org/article/2024/09/19/vauxs-swifts-chapman-elementary/).
+  places all day. The swifts are never gone for long: as they pour down Chapman
+  School's chimney, they come up out of the one at Holy Trinity, and back again.
+  In life they come in September, and
+  [left Chapman in 2024](https://www.opb.org/article/2024/09/19/vauxs-swifts-chapman-elementary/).
 - **The Portland sign** is a cartoon of the real one, and about half again its real
   size. Each word gets its green outline in turn, then all the bulbs come on, as
   [described here](https://pnwphotoblog.com/goodbye-made-in-oregon-sign-2/). The

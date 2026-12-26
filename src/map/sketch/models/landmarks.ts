@@ -3,6 +3,7 @@ import { type Flat, type LngLat, fromMeters, toMeters } from "../../ground";
 import { rgb } from "../../palette";
 import { addGardens, gardenClearings } from "./gardens";
 import { addDocks, dockClearings } from "./docks";
+import { addRoosts, roostClearings } from "./roosts";
 import { addStadium, stadiumClearings, stadiumMiddle } from "./stadium";
 import { addTram, topStation } from "./tram";
 import { addWallacePark, wallaceClearings } from "./wallace";
@@ -59,6 +60,9 @@ export const facades: Facade[] = [
   { at: fromMeters([-2680, -1448]), reach: 9, look: 9, color: "#cf8068", tall: 13, over: 4 },
   { at: fromMeters([-1559, 95]), reach: 14, look: 9, color: "#c2483f", tall: 18, over: 4 },
 
+  // The church where the swifts go now.
+  { at: fromMeters([3047.2, -739.7]), reach: 6, look: 9, color: "#dba888", tall: 9, over: 4 },
+
   // The exhibition hall between the Coliseum and the Moda Center.
   { at: fromMeters([211.5, -1224]), reach: 6, look: 0, tall: 11, over: 4 },
   { at: fromMeters([241.4, -1246]), reach: 6, look: 0, tall: 13, over: 4 },
@@ -80,6 +84,7 @@ export const clearings: { from: Flat; to?: Flat; reach: number }[] = [
   ...gardenClearings,
   ...stadiumClearings,
   ...wallaceClearings,
+  ...roostClearings,
   ...dockClearings,
   ...roseQuarterClearings,
   ...omsiClearings,
@@ -315,6 +320,7 @@ export function addLandmarks(shapes: Shapes) {
   addStadium(shapes);
   addTram(shapes);
   addWallacePark(shapes);
+  addRoosts(shapes);
   addRoseQuarter(shapes);
   addOmsi(shapes);
 }
