@@ -2,20 +2,22 @@ import { MercatorCoordinate } from "maplibre-gl";
 import { insideBy } from "../cityEdge";
 import { METER, ORIGIN } from "../ground";
 
-const PIXELS = 384;
-const SOFT = 420; // Meters from fully clear to fully under the clouds, each way.
-// How far the edge strays from the line, by how long each stray is. All in meters.
-const STRAYS = [[2600, 800], [1050, 1000], [420, 700], [190, 480]];
-const FARTHEST = SOFT + STRAYS.reduce((sum, [, far]) => sum + far / 2, 0);
+const PIXELS = 288;
+// Town melts into the clouds slowly, from a little inside the line to well past it. In meters.
+const FROM = 500;
+const TO = 5000;
+// How far that strays, by how long each stray is.
+const STRAYS = [[5200, 2000], [2600, 1700], [1050, 1000], [430, 500]];
+const FARTHEST = TO + STRAYS.reduce((sum, [, far]) => sum + far / 2, 0);
 
 /** The square of ground the picture covers. */
 export const CLEAR_BOX = (() => {
-  const northwest = MercatorCoordinate.fromLngLat([-122.83, 45.67]);
-  const east = MercatorCoordinate.fromLngLat([-122.49, 45.67]);
+  const northwest = MercatorCoordinate.fromLngLat([-122.92, 45.72]);
+  const east = MercatorCoordinate.fromLngLat([-122.4, 45.72]);
   return { left: northwest.x, top: northwest.y, size: east.x - northwest.x };
 })();
 
-/** A small picture of the part of town that's clear, 255, or under the clouds, 0. The edge is torn into wisps. */
+/** A small picture of the part of town that's clear, 255, or under the clouds, 0. */
 export function drawClear() {
   const step = CLEAR_BOX.size / PIXELS / METER;
   const left = (CLEAR_BOX.left - ORIGIN.x) / METER;
@@ -26,12 +28,13 @@ export function drawClear() {
       const x = left + (column + 0.5) * step;
       const y = top + (row + 0.5) * step;
       const inside = insideBy([x, y]);
-      if (Math.abs(inside) > FARTHEST) {
+      if (inside > FROM * 3 || inside < -FARTHEST) {
         picture[row * PIXELS + column] = inside > 0 ? 255 : 0;
         continue;
       }
       const stray = STRAYS.reduce((sum, [long, far], i) => sum + (bumps(x / long + i * 31, y / long) - 0.5) * far, 0);
-      picture[row * PIXELS + column] = 255 * smooth((inside + stray + SOFT) / (2 * SOFT));
+      // The line itself stays put. Farther out, the clouds do as they like.
+      picture[row * PIXELS + column] = 255 * smooth((inside + stray * smooth((FROM - inside) / TO) + TO) / (FROM + TO));
     }
   }
   return { size: PIXELS, picture };

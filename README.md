@@ -129,10 +129,9 @@ Worth reading:
   and the Vancouver waterfront, in `src/map/clearArea.json`. Everything inside is
   drawn in full color.
 - **Names:** loose neighborhood names from far away, particular spots up close.
-- **Clouds** cover everything past that line. Their torn edge strays from it by up to
-  a mile, see `src/map/sketch/clearPicture.ts`. Searching for something out there
-  goes to the edge of town in its direction, and people who live out there hang
-  around the middle of town.
+- **Clouds** drift in slowly past that line. Town keeps going under them for several
+  kilometers, paler and mistier the farther out it gets. It's in `clearPicture.ts`,
+  and `cover` in `shaders.ts`.
 - **Camera:** the map library can't draw a true parallel (axonometric) view, but
   narrowing its field of view to 10 degrees comes very close.
 - **Building heights:** many come from OpenStreetMap. Where a height isn't
@@ -165,13 +164,14 @@ Worth reading:
   and Morrison tip up in two halves. The Hawthorne, the [Steel](https://en.wikipedia.org/wiki/Steel_Bridge)
   (its lower deck slides up into the upper one), the
   [Interstate](https://en.wikipedia.org/wiki/Interstate_Bridge) and the railroad
-  bridge lift straight up. They only do it for the big made-up boats: the Portland
+  bridge lift straight up. They only do it for made-up boats: sailboats, the Portland
   Spirit, a sternwheeler, a barge on the Columbia, and a ship with masts that
   shows up a few times a day. Real tugs and barges are also
   [most of what lifts I-5](https://www.interstatebridge.org/media/y05hopo3/chapter-3-02-navigation.pdf).
-  They go by the clock, so each bridge opens a few times an hour, for about a
-  minute. A boat waits while a train or bus is on the bridge or close to it. Once a bridge starts to open, buses and trains stop short of it,
-  real ones too, and make up the time afterwards.
+  Everyone sees the same ones, but they drift ahead of schedule and behind it. Each
+  bridge opens a few times an hour, for about a minute. A boat waits while a train
+  or bus is on the bridge or close to it. Once a bridge starts to open, buses and
+  trains stop short of it, real ones too, and make up the time afterwards.
 - **Bridge colors** follow the real paint: [Hawthorne](https://en.wikipedia.org/wiki/Hawthorne_Bridge),
   [St. Johns](https://www.opb.org/news/article/oregon-bridges-green-paint-history),
   [Broadway and Burnside](https://www.oregonlive.com/portland-bridges/2015/09/broadway_bridge_distinctive_re.html),

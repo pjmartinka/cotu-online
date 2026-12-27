@@ -106,7 +106,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const picked = trip === this.traffic.picked;
     // How far its near end sticks out toward us, or a bridge would hide its own buses. Boats go under bridges.
     const reach = onWheels(model) ? long * lengthOf(model) * view.size * (0.5 * Math.abs(Math.sin(turn)) + 0.1) : 0;
-    const show = { depth: UPRIGHTS.includes(model) ? view.standingAt(at.x, at.y, at.up) : view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3) * (at.up > NEAR_GROUND ? 1 : clamp(insideBy([at.x, at.y]) / 500 + 0.8)), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
+    const show = { depth: UPRIGHTS.includes(model) ? view.standingAt(at.x, at.y, at.up) : view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3) * (at.up > NEAR_GROUND ? 1 : clamp(insideBy([at.x, at.y]) / 3000 + 1)), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
     const { tag } = CELLS;
     const vehicle = VEHICLE;
     if (model === "plane") {

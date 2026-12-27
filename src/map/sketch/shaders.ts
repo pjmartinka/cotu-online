@@ -32,7 +32,7 @@ float clearAt(vec2 ground) {
 float finishedAt(vec2 ground) {
   vec2 q = ground * 180.0;
   float ragged = textureLod(u_noise, q, 0.0).r * 0.6 + textureLod(u_noise, q * 4.7, 0.0).g * 0.4;
-  return smoothstep(0.4, 0.62, clearAt(ground) + (ragged - 0.5) * 0.4);
+  return smoothstep(0.4, 1.0, clearAt(ground) + (ragged - 0.5) * 0.3);
 }
 `;
 
@@ -599,10 +599,10 @@ float billow(vec2 p) {
   return mist(p) * 0.55 + mist(p * 2.1 + 17.3) * 0.28 + mist(p * 4.3 + 5.1) * 0.12 + mist(p * 8.9 + 31.7) * 0.05;
 }
 
-// Clouds cover everything past the edge of town: thin wisps first, then solid.
+// Clouds cover everything past the edge of town: a bit of mist first, then banks, then solid.
 vec3 cover(vec3 drawing, vec2 ground) {
   float outside = 1.0 - clearAt(ground);
-  if (outside < 0.03) return drawing;
+  if (outside < 0.004) return drawing;
   // Turned to face the viewer and stretched against the tilt, so the billows
   // look round on screen.
   vec2 p = mat2(0.883, 0.469, -0.469, 0.883) * (ground / u_meter) / vec2(3300.0, 5400.0);
@@ -610,13 +610,12 @@ vec3 cover(vec3 drawing, vec2 ground) {
   float thick = billow(p);
   // Light comes from the upper left, so the far side of each billow is shaded.
   float lit = thick - billow(p + vec2(0.22, 0.24));
-  // At the edge, where it's thinnest, it's torn into strands that all blow the same way.
+  // Halfway out it comes in patches, with loose strands that all blow the same way.
   vec2 strand = vec2(p.x * 5.0 + p.y * 3.0, p.y * 22.0 - p.x * 9.0);
-  float torn = (billow(strand) * 0.65 + billow(p * 11.0 + 9.0) * 0.35 - 0.5) * 7.0 * outside * (1.0 - outside);
-  float veil = smoothstep(0.12, 0.95, outside * 1.1 + (thick - 0.5) * 0.7 + torn);
-  float body = smoothstep(0.5, 0.95, outside * 1.05 + (thick - 0.5) * 0.6 + torn);
+  float patchy = (thick - 0.5) * 2.2 + (billow(p * 3.1 + 9.0) - 0.5) * 1.2 + (billow(strand) - 0.5) * 0.9;
+  float veil = smoothstep(0.0, 1.0, outside + patchy * 1.5 * outside * (1.0 - outside));
   vec3 cloud = mix(u_cloud_shade, u_cloud, smoothstep(-0.15, 1.0, 0.68 + lit * 1.5 + (thick - 0.5) * 0.9));
-  return mix(drawing, cloud, max(veil * veil * 0.92, body));
+  return mix(drawing, cloud, veil);
 }
 
 void main() {

@@ -97,7 +97,7 @@ function pretend(kind: keyof typeof FLEET, seconds: number, carLength: number, r
   });
 }
 
-/** Small boats go up and down the river. The big ones are in `Drawbridges.ts`. The free ship
+/** Low boats go up and down the river. The ones that need a bridge to open are in `Drawbridges.ts`. The free ship
  * feeds need a contact address sent with each request, so these are all made up. */
 function boats(seconds: number): Vehicle[] {
   const fleet: [Model, string, number, number, number, number][] = [
@@ -105,9 +105,6 @@ function boats(seconds: number): Vehicle[] {
     ["tug", "#2f5d46", 42, 3.4, 9800, 66],
     ["dragonBoat", "#d63a3f", 38, 6, 7100, 44],
     ["dragonBoat", "#f3cf4a", 38, 6.3, 7000, 64],
-    ["sailboat", "#fbfaf5", 32, 2.6, 2600, 54],
-    ["sailboat", "#fbfaf5", 32, 2.9, 6300, 74],
-    ["sailboat", "#fbfaf5", 32, 2.4, 13800, 60],
   ];
   return fleet.map(([model, color, long, speed, start, side], i) => ({ id: `boat ${i}`, trip: `boat ${i}`, model, color, long, up: 0, ...shuttle(river, start + seconds * speed, side, 40) }));
 }
