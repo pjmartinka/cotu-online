@@ -131,7 +131,9 @@ Worth reading:
 - **Names:** loose neighborhood names from far away, particular spots up close.
 - **Clouds** drift in slowly past that line. Town keeps going under them for several
   kilometers, paler and mistier the farther out it gets. It's in `clearPicture.ts`,
-  and `cover` in `shaders.ts`.
+  and `cover` in `shaders.ts`. Searching for something past the line goes to the
+  edge of town in its direction, and people who live out there hang around the
+  middle of town.
 - **Camera:** the map library can't draw a true parallel (axonometric) view, but
   narrowing its field of view to 10 degrees comes very close.
 - **Building heights:** many come from OpenStreetMap. Where a height isn't
