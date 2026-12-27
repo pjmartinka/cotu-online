@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { drawSky } from "../weather/drawSky";
-import { SKY_NAMES, type Sky, type Weather, askWeather } from "../weather/weather";
+import { type Weather, askWeather, skyName } from "../weather/weather";
 import "./WeatherSky.css";
 
 const CHECK_EVERY = 15 * 60_000;
@@ -51,27 +51,34 @@ export function WeatherSky({ weather }: { weather: Weather }) {
 }
 
 /** The corner that says what it's doing out there. */
-export function WeatherCorner({ weather: { sky, now, high, low } }: { weather: Weather }) {
+export function WeatherCorner({ weather }: { weather: Weather }) {
+  const { now, high, low } = weather;
   return (
     <p className="weather">
-      <SkyPicture sky={sky} />
+      <SkyPicture weather={weather} />
       <span className="weather-now">{now}°</span>
       <span className="weather-words">
-        {SKY_NAMES[sky]}
+        {skyName(weather)}
         <small>{high}° / {low}°</small>
       </span>
     </p>
   );
 }
 
-function SkyPicture({ sky }: { sky: Sky }) {
+function SkyPicture({ weather: { sky, night } }: { weather: Weather }) {
   const wet = sky === "drizzle" ? [22] : sky === "rain" || sky === "storm" ? [14, 23, 32] : [];
   return (
     <svg viewBox="0 0 46 44" aria-hidden="true">
       {(sky === "clear" || sky === "breaks") && (
-        <g className="weather-sun" transform={sky === "clear" ? "translate(23 22)" : "translate(30 16)"}>
-          {Array.from({ length: 8 }, (_, i) => <path key={i} d="M0 -13V-18" transform={`rotate(${i * 45})`} />)}
-          <circle r="9" />
+        <g className="weather-light" transform={sky === "clear" ? "translate(23 22)" : "translate(30 16)"}>
+          {night ? (
+            <path d="M-3 -11.3A11.7 11.7 0 1 1 -10 6A9.5 9.5 0 0 0 -3 -11.3z" />
+          ) : (
+            <>
+              {Array.from({ length: 8 }, (_, i) => <path key={i} d="M0 -13V-18" transform={`rotate(${i * 45})`} />)}
+              <circle r="9" />
+            </>
+          )}
         </g>
       )}
       {sky !== "clear" && sky !== "fog" && <path className="weather-cloud" d="M11 31a8 8 0 0 1 1-15.5 10.5 10.5 0 0 1 20-2 8.8 8.8 0 0 1 3 17.500z" />}
