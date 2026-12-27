@@ -32,6 +32,11 @@ const SOURCES: { heading: string; entries: Entry[] }[] = [
         spec: "Guessed from each building’s type, use and year built. The city’s list has no roof shapes.",
       },
       {
+        what: "Cars, bikes and walkers",
+        from: [["City of Portland", "https://www.portlandmaps.com/"]],
+        spec: "Real stop signs, traffic lights and bikeways. Everyone obeying them is made up. Public domain.",
+      },
+      {
         what: "Addresses",
         from: [["City of Portland", "https://www.portlandmaps.com/"]],
         spec: "Street centerlines for house numbers, usually good to 100 meters. The building list for offices and shops.",
