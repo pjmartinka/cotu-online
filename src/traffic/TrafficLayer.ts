@@ -2,7 +2,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap 
 import { type Cell, PictureSheet } from "../map/PictureSheet";
 import { Quads } from "../map/Quads";
 import { insideBy } from "../map/cityEdge";
-import { View, byZoom } from "../map/View";
+import { View, byZoom, metersPerPixel } from "../map/View";
 import { INK, type Pen, inside, shape } from "../people/draw/pen";
 import { BIG_BOATS, LENGTHS, MOVING, UPRIGHTS, drawVehicle, lengthOf, onWheels } from "./drawVehicle";
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
@@ -83,6 +83,12 @@ export class TrafficLayer implements CustomLayerInterface {
     for (const placed of this.placed) this.addVehicle(view, placed, long, now);
     if (picked[0]) this.addCard(view, picked[0], long);
     this.quads.draw(this.sheet);
+  }
+
+  /** The buses and trains on the screen, and how big they're drawn, in meters. */
+  onRoads() {
+    const bus = byZoom(LONG, this.map.getZoom()) * metersPerPixel(this.map.getZoom());
+    return this.placed.flatMap(({ vehicle: { model, x, y, heading } }) => (onWheels(model) ? [{ x, y, heading, long: bus * lengthOf(model), wide: bus * 0.26 }] : []));
   }
 
   /** The bus, train or flight drawn at this spot on the screen, or a finger's width from it. */

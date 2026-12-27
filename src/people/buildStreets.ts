@@ -6,9 +6,9 @@ import { alongBikeBridge } from "../map/bikeBridge";
 import { type Flat, fromWorld, toMeters } from "../map/ground";
 
 export const STREET_ZOOM = 14;
-const EXTENT = 4096;
+export const EXTENT = 4096;
 // Map units are about 40 cm. Lines this close to each other are joined.
-const SNAP = 2;
+export const SNAP = 2;
 const CELL = 64;
 const SMALLEST_PIECE = 40; // Corners.
 
@@ -75,8 +75,8 @@ export function buildStreets(data: ArrayBuffer, x: number, y: number): Streets {
   return usefulPieces(corners, next, inMeters);
 }
 
-// For each piece of street, how far along it (0 to 1) others cross or touch it.
-function findCrossings(lines: Flat[]): number[][] {
+/** For each piece of street, how far along it (0 to 1) others cross or touch it. */
+export function findCrossings(lines: Flat[], meet: (i: number, j: number) => boolean = () => true): number[][] {
   const count = lines.length / 2;
   const cuts: number[][] = Array.from({ length: count }, () => []);
   const cells = new Map<number, number[]>();
@@ -95,7 +95,7 @@ function findCrossings(lines: Flat[]): number[][] {
   }
   for (const list of cells.values()) {
     for (let p = 0; p < list.length; p++) {
-      for (let q = p + 1; q < list.length; q++) cross(lines, cuts, list[p], list[q]);
+      for (let q = p + 1; q < list.length; q++) if (meet(list[p], list[q])) cross(lines, cuts, list[p], list[q]);
     }
   }
   return cuts;

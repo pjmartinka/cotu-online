@@ -11,6 +11,7 @@ import { STREET_ZOOM, type Streets } from "./buildStreets";
 import type { Person } from "./crew";
 import { type Pile, type Sight, balance, nudge } from "./piles";
 import { type Play, type Puff, knockOver, moveAlong, poke, popUp, shore } from "./play";
+import type { Road } from "../street/buildRoads";
 import type { StreetsReply, StreetsRequest } from "./streets.worker";
 
 const WALK_SPEED = 5; // Meters a second. Brisk, because they're drawn far larger than life.
@@ -67,7 +68,7 @@ export type Walker = {
   pokes: number[];
 };
 
-type Square = { streets: Streets; ground: Uint8Array };
+type Square = { streets: Streets; ground: Uint8Array; roads: Road[] };
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 const any = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
@@ -93,8 +94,8 @@ export class Crowd {
 
   constructor(private readonly tileAddress: () => string | undefined) {
     this.worker = new Worker(new URL("./streets.worker.ts", import.meta.url), { type: "module" });
-    this.worker.onmessage = ({ data: { key, streets, ground } }: MessageEvent<StreetsReply>) => {
-      this.squares.set(key, streets && ground ? { streets, ground } : "missing");
+    this.worker.onmessage = ({ data: { key, streets, ground, roads } }: MessageEvent<StreetsReply>) => {
+      this.squares.set(key, streets && ground && roads ? { streets, ground, roads } : "missing");
     };
   }
 
@@ -502,6 +503,22 @@ export class Crowd {
     const url = template.replace("{z}", `${STREET_ZOOM}`).replace("{x}", `${x}`).replace("{y}", `${y}`);
     this.worker.postMessage({ key, url, x, y } satisfies StreetsRequest);
     return "loading";
+  }
+
+  /** The roads in every square that touches this area, and which squares those are. Leaves out any still on their way. */
+  roadsAround([x, y]: Flat, reach: number): { key: string; roads: Road[] } {
+    const [[west, north], [east, south]] = [-reach, reach].map((by) => toWorld(...fromMeters([x + by, y + by])).map((value) => Math.floor(value * 2 ** STREET_ZOOM)));
+    const keys: string[] = [];
+    const roads: Road[] = [];
+    for (let column = west; column <= east; column++) {
+      for (let row = north; row <= south; row++) {
+        const square = this.square(column, row);
+        if (typeof square !== "object") continue;
+        keys.push(`${column}/${row}`);
+        roads.push(...square.roads);
+      }
+    }
+    return { key: keys.join(" "), roads };
   }
 
   private streetsAt([x, y]: Flat): Streets | undefined {

@@ -2,6 +2,8 @@ import { AttributionControl, type GeoJSONSource, Map as MapLibreMap, type Vector
 import { Crowd } from "../people/Crowd";
 import { Hands } from "../people/Hands";
 import { PeopleLayer } from "../people/PeopleLayer";
+import { StreetLife } from "../street/StreetLife";
+import { StreetLifeLayer } from "../street/StreetLifeLayer";
 import { Traffic, lineRoute } from "../traffic/Traffic";
 import { SkyLayer } from "../traffic/SkyLayer";
 import { TrafficLayer } from "../traffic/TrafficLayer";
@@ -69,6 +71,7 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
   const people = new PeopleLayer(crowd, () => sketch.depth);
   const camera = new IdleCamera(map, () => crowd.walkers);
   const vehicles = new TrafficLayer(traffic, () => sketch.depth);
+  const streetLife = new StreetLife((middle, reach) => crowd.roadsAround(middle, reach), (bridge) => traffic.bridges.openness(bridge));
   const hands = new Hands(map, crowd, people, (x, y) => Boolean(vehicles.vehicleAt(x, y)), () => camera.stop());
   const whatsHere = new WhatsHere(map, (x, y) => crowd.groundAt(x, y));
   // Finding out can take a moment. Only the latest tap counts.
@@ -96,6 +99,7 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
   keepAddress(map, () => !camera.running);
   const addCustomLayers = () => {
     if (!map.getLayer(sketch.id)) map.addLayer(sketch, FIRST_LABEL);
+    if (!map.getLayer("street-life")) map.addLayer(new StreetLifeLayer(streetLife, () => sketch.depth, () => vehicles.onRoads()));
     if (!map.getLayer(vehicles.id)) map.addLayer(vehicles);
     if (!map.getLayer(people.id)) map.addLayer(people);
     if (!map.getLayer("sky")) map.addLayer(new SkyLayer(() => sketch.depth));

@@ -63,6 +63,7 @@ Every change to the `main` branch is published automatically by
 | Places that calendar events can name | `src/events/calendar.ts` |
 | The script inside the Google Sheet | `sheet/town.gs` |
 | Buses, trains, boats and planes | `src/traffic/Traffic.ts`, and the drawings in `src/traffic/drawVehicle.ts` |
+| Little cars, bikes and walkers: how many, how fast, and who goes first | `src/street/StreetLife.ts`, and the drawings in `src/street/drawStreetLife.ts` |
 | The Portland sign, and the order it lights up in | `src/traffic/stagSign.ts` |
 | Weather: the corner, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map | `src/map/IdleCamera.ts` |
@@ -166,7 +167,7 @@ Worth reading:
 - **The bike bridge:** the [Blumenauer Bridge](https://en.wikipedia.org/wiki/Blumenauer_Bridge)
   over the Banfield is the one bridge characters can cross, and most of them get on
   a bike for it. `bikeBridge.ts` says where it is, for both the model and the
-  walkers. The riders in helmets are part of the made-up traffic, and always there.
+  walkers. The little riders and walkers of the street traffic use it too.
   Its deck is about a third wider than life, and it climbs, since the freeway
   here isn't in a gully.
 - **Raised roads:** the ramps by Union Station and the freeway tangle west of the
@@ -177,6 +178,16 @@ Worth reading:
   road can be added there. Lines are the map data's own, and heights are guesses.
   Something with wheels is only on a road that runs its way, so traffic on the
   streets below stays down there.
+- **Little traffic:** cars, bikes and walkers are set dressing, close to true size
+  and all made up. They only exist around what's on screen, and only once you're
+  zoomed in. Stop signs, traffic lights and bikeways are the city's own, from its
+  [open data](https://gis-pdx.opendata.arcgis.com/) (December 2026). Cars stop at
+  signs, line up at lights, wait for whoever is crossing and leave room for buses.
+  Bikes keep to the bikeways, mostly go straight, and may roll through a stop sign
+  once it's clear, which is legal in Oregon. Someone stuck for too long fades away. Freeways stay
+  empty. `src/street/buildRoads.ts` turns the map's roads into lanes and sidewalks,
+  and `src/street/StreetNet.ts` joins them at corners. To refresh the signs, run
+  `node scripts/update-street-signs.mjs`.
 - **Drawbridges** open the way the
   [real ones](https://multco.us/info/movable-bridges) do. The Broadway, Burnside
   and Morrison tip up in two halves. The Hawthorne, the [Steel](https://en.wikipedia.org/wiki/Steel_Bridge)
@@ -372,8 +383,8 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 available under the Open Database License, including `riverBridges.json`. Tiles by
 [OpenFreeMap](https://openfreemap.org) and
 [OpenMapTiles](https://www.openmaptiles.org/). City limits: Metro Data
-Resource Center, by way of the City of Portland's open data. House numbers and
-trees: City of
+Resource Center, by way of the City of Portland's open data. House numbers,
+trees, stop signs, traffic lights and bikeways: City of
 Portland open data (public domain). Weather: [Open-Meteo](https://open-meteo.com/)
 (CC BY 4.0). Live buses and trains: [TriMet](https://developer.trimet.org/). Live
 planes: [adsb.lol](https://www.adsb.lol/) (ODbL). Lettering: Macondo
