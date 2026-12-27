@@ -10,6 +10,7 @@ import { GRASS, GROUND_CELLS, WATER } from "./buildGround";
 import { STREET_ZOOM, type Streets } from "./buildStreets";
 import type { Person } from "./crew";
 import { type Pile, type Sight, balance, nudge } from "./piles";
+import { type Group, carryOnTogether, meet } from "./mingle";
 import { type Play, type Puff, knockOver, moveAlong, poke, popUp, shore } from "./play";
 import type { Road } from "../street/buildRoads";
 import type { StreetsReply, StreetsRequest } from "./streets.worker";
@@ -51,6 +52,10 @@ export type Walker = {
   /** When they next find something to do. */
   actAt: number;
   act?: Busy;
+  /** Something they're doing with one or two others, or on their way to. */
+  together?: Group;
+  /** Not in the mood for company before then. */
+  mingleAt: number;
   /** A patch of grass they're strolling to, and what for. */
   errand?: { to: Flat; act: ActName };
   /** A spot at an event. They stay until it's over, or until it's closed again. */
@@ -81,6 +86,8 @@ export class Crowd {
   puffs: Puff[] = [];
   /** People standing on each other's heads. */
   piles: Pile[] = [];
+  /** Two or three people doing something together. */
+  groups: Group[] = [];
   /** On the grass at Wallace Park, and on the field at Providence Park. */
   readonly balls = [new Ball(this, [-2537, -1421]), new Ball(this, [-1605.25, -148])];
   readonly cat = new Cat(this);
@@ -127,6 +134,7 @@ export class Crowd {
         along: 0,
         restUntil: 0,
         leaveAt: this.time + between(120, 400),
+        mingleAt: 0,
         actAt: this.time + (isMe ? between(8, 20) : between(0, 25)),
         fresh: true,
         pokes: [],
@@ -175,12 +183,14 @@ export class Crowd {
       if (walker.pop && this.time >= walker.pop.at) popUp(this, walker, walker.pop.to);
       else if (walker.play) moveAlong(this, walker, walker.play, seconds);
       else if (walker.flight) this.fly(walker, walker.flight);
+      else if (walker.together) continue;
       else if (walker.act) this.carryOn(walker, walker.act, seconds, awake(walker));
       else if (walker.gathering) this.attend(walker, walker.gathering);
       else if (awake(walker)) this.walk(walker, seconds);
       else walker.moving = false;
     }
     this.piles = this.piles.filter((pile) => balance(this, pile, seconds));
+    this.groups = this.groups.filter((group) => carryOnTogether(this, group, seconds, awake));
     for (const ball of this.balls) ball.update(seconds);
     this.cat.update(seconds);
     if (seconds) this.greet();
@@ -299,6 +309,7 @@ export class Crowd {
   // Now and then, someone notices something fun nearby and goes to do it.
   private findSomething(w: Walker) {
     w.actAt = this.time + between(12, 45);
+    if (Math.random() < 0.4 && meet(this, w, 180)) return;
     const chance = Math.random();
     // Nobody can walk past a loose ball.
     const ball = this.balls.find(({ x, y }) => Math.hypot(x - w.x, y - w.y) < 180 && this.clearWay(w, x, y));
@@ -331,22 +342,29 @@ export class Crowd {
   }
 
   /** No buildings or water in between. */
-  private clearWay(w: Walker, x: number, y: number) {
+  clearWay(w: Walker, x: number, y: number) {
     for (let t = 0; t < 1.01; t += 0.05) if (this.groundAt(w.x + (x - w.x) * t, w.y + (y - w.y) * t) !== 0) return false;
     return true;
   }
 
-  /** People who cross paths wave. One person looks around at a time, to keep this quick. */
+  /** People who cross paths do something together, or just wave. One person looks around at a time, to keep this quick. */
   private greet() {
     const w = this.walkers[Math.floor(Math.random() * this.walkers.length)];
-    if (!w?.moving || w.play || w.act || w.errand) return;
-    const friend = this.walkers.find((o) => o !== w && o.moving && !o.play && !o.act && !o.errand && Math.hypot(o.x - w.x, o.y - w.y) < 16);
-    if (!friend) return;
+    if (!w || !this.isFree(w)) return;
+    const friend = this.walkers.find((o) => o !== w && this.isFree(o) && Math.hypot(o.x - w.x, o.y - w.y) < 16);
+    if (Math.random() < 0.6 && meet(this, w, Math.min(70, Math.max(22, this.sight.tall * 0.8)))) return;
+    if (!friend?.moving || !w.moving) return;
     for (const [one, other] of [[w, friend], [friend, w]]) {
       this.begin(one, "love");
+      one.mingleAt = this.time + between(15, 40);
       one.dx = other.x - one.x;
       one.dy = other.y - one.y;
     }
+  }
+
+  /** On their feet with nothing going on, and up for company. */
+  isFree(w: Walker) {
+    return !w.play && !w.act && !w.errand && !w.flight && !w.pop && !w.together && !w.fresh && this.time > w.mingleAt;
   }
 
   private attend(w: Walker, [x, y]: Flat) {
@@ -363,14 +381,15 @@ export class Crowd {
     this.begin(w, any(["dance", "dance", "guitar", "juggle", "hula", "headstand", "donuts", "bubbles", "kickups"]));
   }
 
-  private walk(w: Walker, seconds: number, speed = 1) {
+  walk(w: Walker, seconds: number, speed = 1) {
     if (w.errand) return this.stroll(w, w.errand, seconds);
     if (!w.streets) {
       w.moving = false;
       this.findStreets(w);
       return;
     }
-    if (!w.act) {
+    const busy = w.act || w.together;
+    if (!busy) {
       if (this.time > w.leaveAt) return this.takeOff(w);
       if (this.time > w.actAt) return this.findSomething(w);
       if (this.time < w.restUntil) {
@@ -408,7 +427,7 @@ export class Crowd {
     const before = w.up;
     w.up = deckUnder([w.x, w.y]);
     // It's a bike bridge, after all.
-    if (w.up && !before && !w.act && Math.random() < 0.7) this.begin(w, any(["bike", "bike", "tallBike"]));
+    if (w.up && !before && !busy && Math.random() < 0.7) this.begin(w, any(["bike", "bike", "tallBike"]));
   }
 
   private stroll(w: Walker, { to: [x, y], act }: NonNullable<Walker["errand"]>, seconds: number) {
@@ -451,7 +470,7 @@ export class Crowd {
       }
     }
     // Now and then, stop at a corner and look around.
-    if (!w.act && ways.length > 1 && Math.random() < 0.1) w.restUntil = this.time + between(1.5, 4);
+    if (!w.act && !w.together && ways.length > 1 && Math.random() < 0.1) w.restUntil = this.time + between(1.5, 4);
     w.from = w.to;
     w.to = chosen;
   }
@@ -470,6 +489,7 @@ export class Crowd {
     w.flight = { from: [w.x, w.y], up: w.up, to, start: this.time, length: Math.min(longest, Math.max(5, distance / 60)), then };
     w.streets = undefined;
     w.act = undefined;
+    w.together = undefined;
     w.errand = undefined;
     w.flying = true;
     w.moving = false;

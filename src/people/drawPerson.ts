@@ -17,6 +17,8 @@ export type Pose = {
   /** One arm up, holding the balloon string. */
   holding?: boolean;
   mood?: Mood;
+  /** How far the head is turned on the neck. */
+  nod?: number;
   /** Kicking about in the air. 0 to 1 is once around. */
   flail?: number;
   /** Arms somewhere in particular, left and right. */
@@ -39,7 +41,7 @@ export const faceHeight = (look: Look) => frameOf(look).faceY;
 /** How high someone's head is, compared to the height people are drawn at. Hats don't count: they squash. */
 export const headHeight = (look: Look) => (34 - frameOf(look).faceY) / 150;
 
-export function drawPerson(pen: Pen, look: Look, { step, holding = false, flail, mood = flail === undefined ? "calm" : "alarmed", arms: placed, feet: put, legless = false }: Pose = {}) {
+export function drawPerson(pen: Pen, look: Look, { step, holding = false, flail, mood = flail === undefined ? "calm" : "alarmed", arms: placed, feet: put, legless = false, nod = 0 }: Pose = {}) {
   const frame = frameOf(look);
   const swing = step === undefined ? 0 : Math.sin(step * Math.PI * 2);
   const bounce = step === undefined ? 0 : Math.abs(Math.cos(step * Math.PI * 2)) * 4;
@@ -56,7 +58,7 @@ export function drawPerson(pen: Pen, look: Look, { step, holding = false, flail,
   const face = (draw: () => void) => {
     pen.save();
     pen.translate(0, frame.faceY);
-    pen.rotate(swing * 0.03 + (kick ?? 0) * 0.09);
+    pen.rotate(swing * 0.03 + (kick ?? 0) * 0.09 + nod);
     pen.scale(FACE_SCALE, FACE_SCALE);
     draw();
     pen.restore();

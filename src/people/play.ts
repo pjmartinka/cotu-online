@@ -42,6 +42,7 @@ export const begin = (crowd: Crowd, w: Walker, kind: Play["kind"], size: number)
   w.flying = false;
   w.streets = undefined;
   w.act = undefined;
+  w.together = undefined;
   w.errand = undefined;
   w.moving = false;
   return (w.play = { kind, size, start: crowd.time, angle: 0, spin: 0, speed: [0, 0, 0], bounces: 0, until: 0, dizzy: false, twirl: false });

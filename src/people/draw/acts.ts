@@ -10,7 +10,7 @@ import { INK, type Pen, type Spot, darker, dot, heart, lettering, line, outline,
 /** Pictures in each act's loop. */
 export const BEATS = 4;
 /** Where an act is in its loop. Things swing there and back, or go round and round. */
-type Beat = {
+export type Beat = {
   /** 0 to 1 and back again. */
   up: number;
   /** The same, one picture behind, for whatever follows along. */
@@ -23,7 +23,7 @@ type Beat = {
   then: (low: number, high: number) => number;
 };
 const SWING = [0, 0.5, 1, 0.5];
-const beatOf = (n: number): Beat => {
+export const beatOf = (n: number): Beat => {
   const [up, late] = [SWING[n], SWING[(n + BEATS - 1) % BEATS]];
   return { up, late, turn: n / BEATS, at: (low, high) => low + (high - low) * up, then: (low, high) => low + (high - low) * late };
 };
@@ -42,10 +42,10 @@ type Act = {
   draw: (pen: Pen, look: Look, beat: Beat, which: number) => void;
 };
 
-const WOOD = "#b9834d";
+export const WOOD = "#b9834d";
 const METAL = "#c9c8c6";
 
-type Placed = Omit<Pose, "arms" | "feet"> & {
+export type Placed = Omit<Pose, "arms" | "feet"> & {
   x?: number;
   /** How high the seat is. Leave out to stand. */
   hip?: number;
@@ -56,7 +56,7 @@ type Placed = Omit<Pose, "arms" | "feet"> & {
 };
 
 /** Draws someone with their hands, feet and seat in particular places. */
-function person(pen: Pen, look: Look, { x = 0, hip, hands, feet, tilt = 0, ...pose }: Placed) {
+export function person(pen: Pen, look: Look, { x = 0, hip, hands, feet, tilt = 0, ...pose }: Placed) {
   const frame = frameOf(look);
   const y = hip === undefined ? 0 : hip - frame.hip;
   const apart = Math.max(6.6, frame.hips * 0.46);
@@ -84,8 +84,8 @@ const sit = (pen: Pen, look: Look, pose: Placed = {}, up = 0) => {
   person(pen, look, { hip: -9 - up, feet: [[x - 20, -5 - up], [x + 20, -5 - up]], ...pose });
 };
 
-const shoulderOf = (look: Look) => frameOf(look).shoulder;
-const own = (look: Look) => COLORS[look.balloonColor];
+export const shoulderOf = (look: Look) => frameOf(look).shoulder;
+export const own = (look: Look) => COLORS[look.balloonColor];
 
 /** White water along the side of something floating. */
 function ripples(pen: Pen, wide: number, beat: Beat) {
@@ -136,7 +136,7 @@ function note(pen: Pen, x: number, y: number, color = INK) {
   line(pen, color, 2.8, [x + 4, y], [x + 4, y - 14], [x + 10, y - 11]);
 }
 
-const ball = (pen: Pen, color: string, x: number, y: number, r = 6) => shape(pen, color, () => pen.arc(x, y, r, 0, Math.PI * 2), 3);
+export const ball = (pen: Pen, color: string, x: number, y: number, r = 6) => shape(pen, color, () => pen.arc(x, y, r, 0, Math.PI * 2), 3);
 
 const LIST = {
   kayak: {

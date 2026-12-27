@@ -5,23 +5,26 @@ import { View, byZoom, metersPerPixel } from "../map/View";
 import type { Ball } from "./Ball";
 import type { Crowd, Walker } from "./Crowd";
 import { drawCat } from "./Cat";
+import { type Group, facesLeft } from "./mingle";
 import type { Puff } from "./play";
 import { REACH, isOnTop, isShaky } from "./piles";
 import { SpeechBubbles } from "./SpeechBubbles";
 import { WATER } from "./buildGround";
 import { hasWords } from "./draw/body";
 import { ACTS, BEATS, drawAct } from "./draw/acts";
+import { TOGETHER, drawTogether } from "./draw/together";
 import { type Pen, type Spot, dot, inside, shape } from "./draw/pen";
 import { HAND, drawBalloon, drawPerson, drawPuff, headHeight } from "./drawPerson";
 
 /** Hands back the picture with this name, drawing it if it's new. */
 type Draw = (name: string, draw: (pen: Pen) => void) => Box;
-type Picture = "person" | "act" | "name" | "puff" | "ball" | "count" | "cat";
+type Picture = "person" | "act" | "together" | "name" | "puff" | "ball" | "count" | "cat";
 
 // How much of the drawing each picture covers, in the units of drawPerson.ts.
 // What people are up to can take twice the width.
 const CELL = { left: -60, top: -214, width: 120, height: 222, detail: 1.25 };
 const ACT = { ...CELL, left: -120, width: 240 };
+const TOGETHER_CELL = { left: -160, top: -322, width: 320, height: 332, detail: 1.05 };
 const NAME = { left: 0, top: -30, width: 340, height: 60, detail: 1 };
 const BALL = { left: -34, top: -34, width: 68, height: 68, detail: 1.5 };
 const COUNT = { left: -50, top: -34, width: 100, height: 68, detail: 1.25 };
@@ -198,7 +201,9 @@ export class PeopleLayer implements CustomLayerInterface {
         this.addCat(sheet, view, catDepth, now / 1000);
         drewCat = true;
       }
-      this.addPerson(sheet, view, spot, now / 1000);
+      const { together } = spot.walker;
+      if (!together || together.meeting) this.addPerson(sheet, view, spot, now / 1000);
+      else if (spot.walker === together.members[0]) this.addGroup(sheet, view, together);
     }
     for (const ball of balls) this.addBall(sheet, view, ball, seconds);
     if (!drewCat) this.addCat(sheet, view, catDepth, now / 1000);
@@ -225,7 +230,8 @@ export class PeopleLayer implements CustomLayerInterface {
       // Room for a walk, a balloon, and a few things from just before.
       person: { ...CELL, count: walkers.length * 11 },
       act: { ...ACT, count: walkers.length * (BEATS + 1) },
-      name: { ...NAME, count: walkers.length + 1 },
+      together: { ...TOGETHER_CELL, count: 3 * BEATS },
+      name: { ...NAME, count: walkers.length + 4 },
       puff: { ...PUFF, count: Object.keys(PUFF_WIDTH).length + 2 },
       ball: { ...BALL, count: 1 },
       count: { ...COUNT, count: 3 },
@@ -393,6 +399,42 @@ export class PeopleLayer implements CustomLayerInterface {
       const name = sheet.get("name", `${i}`, (pen) => drawName(pen, person.name, isMe));
       quads.addBox(view, name, x - wide, y + 6, x + wide, y + 6 + NAME.height * size, { depth, solid: named, hides: isMe ? 0 : hides });
     }
+  }
+
+  /** Everyone in it is one picture. */
+  private addGroup(sheet: PictureSheet<Picture>, view: View, { name, members, at, start }: Group) {
+    const { quads, crowd } = this;
+    const { x, y } = view.place(...at, 0);
+    if (x < -250 || y < -150 || x > view.width + 250 || y > view.height + 450) return;
+    const { loop, spots, alias } = TOGETHER[name];
+    const scale = heightAt(view.zoom) / 150;
+    const left = facesLeft(members[0], crowd);
+    const looks = members.map(({ person }) => person.look);
+    const redrawn = left && looks.some(hasWords);
+    const mine = members.some(({ isMe }) => isMe);
+    const hides = members.some(({ guest, gathering }) => guest && gathering) ? 0 : mine || members.some((w) => w === this.followed) ? 0.65 : 1;
+    const depth = view.depthAt(...at, 0);
+    for (const [off, up] of spots) {
+      if (up) continue;
+      const [middle, wide] = [x + off * scale * (left ? -1 : 1), 38 * scale];
+      quads.addBox(view, sheet.get("puff", "shadow", drawShadow), middle - wide, y - wide * 0.54, middle + wide, y + wide * 0.54, { depth, solid: 0.9, hides });
+    }
+    const who = members.map((w) => crowd.walkers.indexOf(w)).join(" ");
+    const beat = Math.floor(((crowd.time - start) / loop) * BEATS) % BEATS;
+    const box = sheet.get("together", `${name} ${beat} ${who} ${redrawn}`, (pen) => {
+      if (redrawn) pen.scale(-1, 1);
+      drawTogether(pen, name, looks, beat);
+    });
+    const cell = TOGETHER_CELL;
+    quads.addBox(view, box, x + cell.left * scale, y + cell.top * scale, x - cell.left * scale, y + (cell.top + cell.height) * scale, { depth: view.standingAt(...at, 0), hides, flip: left && !redrawn });
+
+    const named = mine ? 1 : clamp((view.zoom - NAMES_FROM) * 3);
+    if (!named) return;
+    const names = members.map(({ person }) => person.name);
+    const label = alias ?? `${names.slice(0, -1).join(", ")} & ${names.at(-1)}`;
+    const size = mine ? 0.5 : 0.42;
+    const wide = (NAME.width * size) / 2;
+    quads.addBox(view, sheet.get("name", label, (pen) => drawName(pen, label, mine)), x - wide, y + 6, x + wide, y + 6 + NAME.height * size, { depth, solid: named, hides: mine ? 0 : hides });
   }
 
   private actPicture(picture: Draw, { person }: Walker, { name, start, which }: NonNullable<Walker["act"]>) {
