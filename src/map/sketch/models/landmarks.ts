@@ -2,6 +2,7 @@
 import { type Flat, type LngLat, fromMeters, toMeters } from "../../ground";
 import { rgb } from "../../palette";
 import { addGardens, gardenClearings } from "./gardens";
+import { addCourthouse } from "./courthouse";
 import { addDocks, dockClearings } from "./docks";
 import { addRoosts, roostClearings } from "./roosts";
 import { addStadium, stadiumClearings, stadiumMiddle } from "./stadium";
@@ -29,8 +30,8 @@ export const facades: Facade[] = [
   { at: [-122.68384, 45.52223], reach: 10, look: 5 }, // Twelve West
 
   // Around the courthouse.
-  { at: fromMeters([-302, 696]), reach: 13, look: FINS, color: "#fbfaf6", tall: 94 },
-  { at: fromMeters([-331, 763]), reach: 9, look: BANDS, color: "#b8505c" }, // The red one
+  { at: fromMeters([-302, 696]), reach: 13, look: 10, color: "#fbfaf6", tall: 94 }, // The courthouse
+  { at: fromMeters([-331, 763]), reach: 9, look: 11, color: "#822b39" }, // The red one
   { at: fromMeters([-363, 847]), reach: 12, look: BANDS, color: "#f6f3ec", over: 40 }, // The hotel with two wings
   { at: fromMeters([-453.8, 638.5]), reach: 9, look: GLASS, color: "#5b8fae" }, // Federal building
   { at: fromMeters([-423, 564]), reach: 12, look: BANDS, color: "#f1ecdf" }, // Justice Center
@@ -268,23 +269,6 @@ function addTwelveWest(shapes: Shapes) {
   }
 }
 
-// The federal building wears its solar panels like a hat that's too big.
-function addSolarRoof(shapes: Shapes) {
-  const corners: Flat[] = [[-464.5, 598], [-416, 616.5], [-442, 685], [-490.5, 666.5]];
-  const at = ([x, y]: Flat, z: number): Vec => [x, y, z];
-  shapes.color = rgb("#6d7f93");
-  shapes.prism(corners, 87, 88.5);
-  shapes.color = rgb("#e9eef2");
-  shapes.newPart();
-  const between = (a: Flat, b: Flat, t: number): Flat => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const [a, b, c, d] = corners;
-  for (let i = 0; i <= 6; i++) shapes.beam(at(between(a, d, i / 6), 88.7), at(between(b, c, i / 6), 88.7), 0.8);
-  for (let i = 0; i <= 4; i++) shapes.beam(at(between(a, b, i / 4), 88.7), at(between(d, c, i / 4), 88.7), 0.8);
-  shapes.color = rgb("#8d99a3");
-  shapes.newPart();
-  for (const corner of [a, b, c, d]) shapes.beam(at(between([-453.5, 641.5], corner, 0.75), 80), at(between([-453.5, 641.5], corner, 0.9), 87), 1);
-}
-
 // Pointed plum-colored roofs on the little hotel by the river.
 function addRiverHotel(shapes: Shapes) {
   shapes.color = rgb("#8a5a6b");
@@ -315,7 +299,7 @@ export function addLandmarks(shapes: Shapes) {
   addUnionStation(shapes);
   addGardens(shapes);
   addDocks(shapes);
-  addSolarRoof(shapes);
+  addCourthouse(shapes);
   addRiverHotel(shapes);
   addStadium(shapes);
   addTram(shapes);

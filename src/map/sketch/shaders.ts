@@ -159,6 +159,11 @@ float windows(vec2 wall, vec2 size, vec2 open) {
   return mix(open.x * open.y, glass.x * glass.y, clear);
 }
 
+// The same with the softness given, for values that jump.
+float strip(float value, float from, float to, float soft) {
+  return smoothstep(from - soft, from + soft, value) * (1.0 - smoothstep(to - soft, to + soft, value));
+}
+
 // Walls of particular landmarks. Changes the color and returns the pencil marks.
 float facade(float along, float up, inout vec3 color) {
   if (v_look < 1.5) {
@@ -226,6 +231,48 @@ float facade(float along, float up, inout vec3 color) {
       vec3 glass = mix(color * 0.86, vec3(1.0, 0.90, 0.62), lit * 0.55);
       color = mix(mix(color, vec3(1.0), 0.72), glass, windows(vec2(along, up), vec2(4.4, 4.6), vec2(0.9, 0.72)));
       return 0.0;
+    }
+    if (v_look > 10.5) {
+      // The dark red one: long dark windows, a plain band and a green sign on top, and columns below.
+      vec3 pane = vec3(0.17, 0.17, 0.25);
+      float glass = windows(vec2(along - 0.6, up - 8.0), vec2(6.6, 4.9), vec2(0.86, 0.46)) * band(up, 8.0, v_top - 6.5);
+      glass = max(glass, windows(vec2(along - 0.6, up), vec2(5.0, 15.0), vec2(0.62, 0.9)) * band(up, -1.0, 6.5));
+      color = mix(color, pane, glass);
+      color = mix(color, vec3(0.16, 0.55, 0.46), band(along, 2.2, 5.6) * band(up, v_top - 5.2, v_top - 1.8));
+      return 0.0;
+    }
+    if (v_look > 9.5) {
+      // The courthouse: white stone and dark glass in strips of every width, shuffled every few floors.
+      float soft = fwidth(along) * 0.7;
+      bool river = normalize(v_normal).x > 0.7;
+      float x = river ? along : along * 1.45;
+      float softer = river ? soft : soft * 1.45;
+      float tier = floor((up - 10.0) / 12.0);
+      float rise = up - 10.0 - tier * 12.0;
+      x += fract(sin(tier * 12.9 + 1.0) * 43.7) * 6.6;
+      float bay = floor(x / 6.6);
+      x -= bay * 6.6;
+      float pick = fract(sin(bay * 78.2 + tier * 37.7) * 437.6);
+      float glass = pick < 0.36 ? strip(x, 0.8, 5.7, softer)
+                  : pick < 0.62 ? max(strip(x, 0.8, 3.7, softer), strip(x, 4.7, 5.6, softer))
+                  : pick < 0.84 ? max(strip(x, 0.9, 1.9, softer), strip(x, 3.0, 5.7, softer))
+                                : max(strip(x, 0.9, 2.5, softer), strip(x, 3.8, 5.4, softer));
+      float upright = fwidth(up) * 0.7;
+      glass *= strip(rise, 0.7, 11.3, upright) * step(up, v_top - 1.5);
+      // Plain stone at the far end of the short side.
+      glass *= river ? 1.0 : 1.0 - smoothstep(27.0 - soft, 27.0 + soft, along);
+      float slab = strip(fract(up / 4.0) * 4.0, 0.0, 1.0, upright);
+      vec3 pane = mix(vec3(0.24, 0.31, 0.38), vec3(0.40, 0.49, 0.56), slab * 0.7);
+      if (river) {
+        // One huge window over the street, and balconies stacked up the corner.
+        float around = strip(along, 0.5, 26.0, soft) * strip(up, 10.0, 23.5, upright);
+        glass = mix(glass, strip(along, 2.5, 24.0, soft) * strip(up, 12.5, 21.5, upright), around);
+        float corner = strip(along, 55.5, 60.2, soft) * strip(up, 12.0, v_top - 1.5, upright);
+        glass = mix(glass, 1.0, corner);
+        pane = mix(pane, mix(pane * 0.8, vec3(1.0, 0.96, 0.84), strip(fract(up / 4.0) * 4.0, 0.0, 1.5, upright)), corner);
+      }
+      color = mix(color, pane, glass);
+      return strip(rise, -0.25, 0.25, upright) * 0.35;
     }
     // School: brick, tall windows and a pale trim along the top.
     color = mix(color, vec3(0.42, 0.45, 0.52), windows(vec2(along, up - 0.6), vec2(4.6, v_top / 3.0), vec2(0.62, 0.55)));
