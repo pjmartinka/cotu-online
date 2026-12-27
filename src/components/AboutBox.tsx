@@ -1,13 +1,98 @@
 import { useEffect } from "react";
 import "./AboutBox.css";
 
-// What the "?" button says. Each line in quotes is a paragraph, so add, change
-// or remove them freely. The site is public, so nothing private goes here.
-const TITLE = "About COTU Online";
-const PARAGRAPHS = [
-  "A small hand-drawn Portland for a group of friends. Make a character, put it on the map, and see what’s coming up.",
-  "Nothing here needs doing. Poke at things and see what happens.",
+type Entry = { what: string; from: [name: string, link?: string][]; spec: string };
+
+// What the "?" button says: everything the site draws on, then the thanks. When
+// a source changes, change it here too. The site is public, so nothing private
+// goes in, like the invite link or anyone's address.
+const TITLE = "Technical spec";
+const SOURCES: { heading: string; entries: Entry[] }[] = [
+  {
+    heading: "The map",
+    entries: [
+      {
+        what: "Streets, water, parks, buildings",
+        from: [["OpenStreetMap", "https://www.openstreetmap.org/copyright"], ["OpenMapTiles", "https://www.openmaptiles.org/"], ["OpenFreeMap", "https://openfreemap.org"]],
+        spec: "Vector tiles, fetched as you move. Building heights come with them. ODbL.",
+      },
+      {
+        what: "River bridges, place names",
+        from: [["OpenStreetMap", "https://www.openstreetmap.org/copyright"]],
+        spec: "13 crossings and the search index, saved with the site. Bridges and landmarks are modeled by hand.",
+      },
+      {
+        what: "Trees",
+        from: [["City of Portland", "https://www.portlandmaps.com/"]],
+        spec: "Street and park tree inventories, about 295,000 trees. Species sets the color, trunk or listed height sets the size. Public domain.",
+      },
+      {
+        what: "House roofs",
+        from: [["City of Portland", "https://www.portlandmaps.com/"]],
+        spec: "Guessed from each building’s type, use and year built. The city’s list has no roof shapes.",
+      },
+      {
+        what: "Addresses",
+        from: [["City of Portland", "https://www.portlandmaps.com/"]],
+        spec: "Street centerlines for house numbers, usually good to 100 meters. The building list for offices and shops.",
+      },
+      {
+        what: "City limits",
+        from: [["Metro Data Resource Center"], ["City of Portland", "https://www.portlandmaps.com/"]],
+        spec: "Decides what search covers. The clouds are our own line.",
+      },
+    ],
+  },
+  {
+    heading: "Live",
+    entries: [
+      {
+        what: "Weather",
+        from: [["Open-Meteo", "https://open-meteo.com/"]],
+        spec: "Temperature, sky and wind for central Portland, every 15 minutes. CC BY 4.0.",
+      },
+      {
+        what: "Buses and MAX",
+        from: [["TriMet", "https://developer.trimet.org/"]],
+        spec: "Vehicle positions, every 20 seconds, with an invite. Otherwise made up, along real routes.",
+      },
+      {
+        what: "Planes",
+        from: [["adsb.lol", "https://www.adsb.lol/"]],
+        spec: "Aircraft within 15 nautical miles, every 20 seconds, with an invite. Made-up ones fill the gaps. ODbL.",
+      },
+      {
+        what: "Boats",
+        from: [["Nobody"]],
+        spec: "All made up.",
+      },
+    ],
+  },
+  {
+    heading: "The town",
+    entries: [
+      {
+        what: "Events",
+        from: [["A shared Google Calendar"]],
+        spec: "The next six weeks, read only, with an invite. Otherwise made up.",
+      },
+      {
+        what: "Characters, speech bubbles, who’s going, vouches",
+        from: [["A Google Sheet"]],
+        spec: "Shared with an invite, and otherwise kept only in your browser. Homes are saved as a rough circle, never the spot you tapped.",
+      },
+    ],
+  },
+  {
+    heading: "Drawing",
+    entries: [
+      { what: "Map engine", from: [["MapLibre", "https://maplibre.org"]], spec: "The pencil, paper and clouds are our own shaders on top." },
+      { what: "Lettering", from: [["Macondo Swash Caps"], ["Cinzel Decorative"]], spec: "By John Vargas Beltrán, and Natanael Gama for the title." },
+    ],
+  },
 ];
+const THANKS =
+  "COTU Online owes a deep gratitude to COTU, a weekly pizza night hosted by Peter's friends Bret and Lisa down in Sunnyvale for the last thirty-odd years";
 
 export function AboutBox({ onClose }: { onClose: () => void }) {
   useEffect(() => {
@@ -19,8 +104,30 @@ export function AboutBox({ onClose }: { onClose: () => void }) {
   return (
     <section className="popup about" role="dialog" aria-label={TITLE}>
       <h2>{TITLE}</h2>
-      <div className="about-text">
-        {PARAGRAPHS.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      {/* Can be focused, so the arrow keys scroll it. */}
+      <div className="about-text" tabIndex={0} role="group" aria-label="Where everything comes from">
+        {SOURCES.map(({ heading, entries }) => (
+          <section key={heading}>
+            <h3>{heading}</h3>
+            <dl>
+              {entries.map(({ what, from, spec }) => (
+                <div key={what}>
+                  <dt>{what}</dt>
+                  <dd className="about-from">
+                    {from.map(([name, link], i) => (
+                      <span key={name}>
+                        {i > 0 && ", "}
+                        {link ? <a href={link} target="_blank" rel="noopener noreferrer">{name}</a> : name}
+                      </span>
+                    ))}
+                  </dd>
+                  <dd>{spec}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+        <p className="about-thanks">{THANKS}</p>
       </div>
       <div className="popup-end">
         <button type="button" autoFocus onClick={onClose}>Close</button>

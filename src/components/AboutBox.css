@@ -1,14 +1,65 @@
-.city .about {
-  width: min(440px, calc(100vw - 24px));
-}
-
-/* Scrolls if there's ever more to say than fits. */
+/* There's more here than fits, so the middle scrolls. */
 .about-text {
+  min-height: 0;
   overflow-y: auto;
+  padding-right: 10px;
+  font-size: 1.05rem;
+  line-height: 1.3;
 }
 
-.about p {
-  margin: 0 0 10px;
-  font-size: 1.15rem;
-  line-height: 1.3;
+.about-text:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.about h3 {
+  margin: 0;
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 1.3rem;
+  font-weight: 400;
+}
+
+.about dl {
+  margin: 0 0 18px;
+}
+
+.about dl > div {
+  display: grid;
+  grid-template-columns: 1fr 1.7fr;
+  gap: 0 16px;
+  padding: 8px 0;
+  border-bottom: 1px dashed rgb(43 42 53 / 0.35);
+}
+
+.about dt {
+  grid-row: span 2;
+}
+
+.about dd {
+  margin: 0;
+}
+
+/* Plain letters, since small print in the fancy ones is hard to read. */
+.about dd:not(.about-from) {
+  font: 0.86rem/1.4 system-ui, sans-serif;
+}
+
+.about a {
+  color: inherit;
+}
+
+.about-thanks {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 560px) {
+  .about dl > div {
+    grid-template-columns: 1fr;
+  }
+
+  .about dt {
+    font-size: 1.15rem;
+  }
 }
