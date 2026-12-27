@@ -8,37 +8,37 @@ import "./Emanata.css";
 // them in The Lexicon of Comicana.
 const SHOWN_FROM = 16.8;
 
-const steam = (sway: number) => [18, 30, 42].map((x, i) => `<path d="M${x} 46q${-7 - sway} -7 0 -14t0 -14" transform="translate(0 ${i === 1 ? -8 + sway : -sway})"/>`).join("");
-const bubble = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff3c0"/>`;
-const burst = (x: number, y: number) => `<path d="M${x} ${y - 7}v14M${x - 7} ${y}h14M${x - 4} ${y - 4}l8 8M${x + 4} ${y - 4}l-8 8"/>`;
-const heart = (x: number, y: number, size: number) => `<path transform="translate(${x} ${y}) scale(${size})" d="M0 9C-14-1-9-11-4-11q3 0 4 4 1-4 4-4c5 0 10 10-4 20Z" fill="#f08a93"/>`;
-const note = (x: number, y: number, tilt: number) => `<g transform="translate(${x} ${y}) rotate(${tilt})"><path d="M4 0v-19q8 2 8 10" /><ellipse rx="5" ry="3.800" fill="var(--ink)"/></g>`;
-const leaf = (x: number, y: number, turn: number, color: string) => `<path transform="translate(${x} ${y}) rotate(${turn})" d="M-10 0q10-11 20 0-10 11-20 0h13" fill="${color}"/>`;
-const ray = (turn: number, from: number, to: number) => `<path transform="rotate(${turn} 30 46)" d="M30 ${46 - from}V${46 - to}"/>`;
-const sparkle = (x: number, y: number, r: number) => `<path d="M${x} ${y - r}q${r * 0.2} ${r * 0.8} ${r} ${r}q${-r * 0.8} ${r * 0.2} ${-r} ${r}q${-r * 0.2} ${-r * 0.8} ${-r} ${-r}q${r * 0.8} ${-r * 0.2} ${r} ${-r}Z" fill="var(--gold)"/>`;
+// A colored line with an ink edge, for things too thin to fill in.
+const ribbon = (d: string, color: string, at = "") => `<g transform="${at}"><path d="${d}" stroke-width="10"/><path d="${d}" stroke="${color}" stroke-width="4.500"/></g>`;
+const steam = (sway: number) => [14, 30, 46].map((x, i) => ribbon(`M${x} 57q${-7 - sway} -7 0 -14t0 -13`, "#fff", `translate(0 ${i === 1 ? -4 + sway / 2 : -sway / 2})`)).join("");
+const bubble = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd55e"/><path d="M${x - r * 0.4} ${y - r * 0.3}l.1-.1" stroke="#fff"/>`;
+const heart = (x: number, y: number, size: number) => `<path transform="translate(${x} ${y}) scale(${size})" d="M0 9C-14-1-9-11-4-11q3 0 4 4 1-4 4-4c5 0 10 10-4 20Z" fill="#ef6b78"/>`;
+const note = (x: number, y: number, tilt: number) => `<g transform="translate(${x} ${y}) rotate(${tilt})"><path d="M6 0v-24q10 2 10 12"/><ellipse rx="7" ry="5.500" fill="#8f7fe0"/></g>`;
+const leaf = (x: number, y: number, turn: number, color: string) => `<path transform="translate(${x} ${y}) rotate(${turn})" d="M-14 0q14-15 28 0-14 15-28 0h18" fill="${color}"/>`;
+const flag = (wave: number) => `<path d="M18 58V24"/><path d="M18 25q8 ${-wave} 15 0t14 0v17q-7 ${wave}-14 0t-15 0Z" fill="#ef6b4a"/>`;
+const sparkle = (x: number, y: number, r: number) => `<path d="M${x} ${y - r}q${r * 0.2} ${r * 0.8} ${r} ${r}q${-r * 0.8} ${r * 0.2} ${-r} ${r}q${-r * 0.2} ${-r * 0.8} ${-r} ${-r}q${r * 0.8} ${-r * 0.2} ${r} ${-r}Z" fill="#ffd55e"/>`;
 
-/** Three pictures each, shown one after another. */
+/** Three pictures each, shown one after another. They fill the lower part, under the surprise lines. */
 const DRAWINGS: Record<Kind, [string, string, string]> = {
   food: [steam(0), steam(3), steam(6)],
   drinks: [
-    bubble(22, 42, 4) + bubble(36, 30, 6) + burst(20, 18),
-    bubble(24, 35, 5) + bubble(38, 20, 5) + burst(22, 14),
-    bubble(20, 27, 6) + bubble(34, 42, 4) + burst(40, 15),
+    bubble(20, 48, 8) + bubble(39, 36, 10),
+    bubble(22, 42, 10) + bubble(41, 50, 7) + bubble(40, 28, 6),
+    bubble(20, 34, 9) + bubble(39, 45, 10),
   ],
-  sweets: [heart(22, 36, 0.9) + heart(40, 22, 0.7), heart(20, 31, 1) + heart(41, 17, 0.6), heart(23, 26, 0.9) + heart(38, 38, 0.6)],
-  music: [note(20, 42, -8) + note(38, 28, 10), note(18, 37, 6) + note(40, 24, -6), note(21, 32, -8) + note(37, 40, 8)],
+  sweets: [heart(22, 46, 1.2) + heart(42, 34, 0.8), heart(21, 42, 1.3) + heart(43, 31, 0.8), heart(22, 38, 1.2) + heart(42, 48, 0.8)],
+  music: [note(16, 52, -6) + note(38, 46, 8), note(15, 48, 6) + note(39, 50, -6), note(17, 45, -6) + note(37, 53, 6)],
   green: [
-    leaf(18, 20, 20, "#e9a13b") + leaf(40, 34, -30, "#8fae5d"),
-    leaf(23, 28, -15, "#e9a13b") + leaf(37, 41, 25, "#8fae5d"),
-    leaf(17, 36, 30, "#e9a13b") + leaf(41, 18, -10, "#8fae5d"),
+    leaf(20, 34, 20, "#f0a03a") + leaf(39, 50, -30, "#7fb04a"),
+    leaf(23, 40, -15, "#f0a03a") + leaf(38, 53, 20, "#7fb04a"),
+    leaf(20, 49, 25, "#f0a03a") + leaf(40, 34, -15, "#7fb04a"),
   ],
-  landmark: [
-    [-50, 0, 50].map((turn) => ray(turn, 16, 32)).join("") + [-25, 25].map((turn) => ray(turn, 16, 25)).join(""),
-    [-50, 0, 50].map((turn) => ray(turn, 19, 28)).join("") + [-25, 25].map((turn) => ray(turn, 17, 34)).join(""),
-    [-50, 0, 50].map((turn) => ray(turn, 21, 37)).join("") + [-25, 25].map((turn) => ray(turn, 20, 27)).join(""),
-  ],
-  shop: [sparkle(23, 34, 11) + sparkle(41, 18, 6), sparkle(23, 34, 7) + sparkle(41, 18, 9), sparkle(24, 33, 9) + sparkle(40, 38, 6)],
+  landmark: [flag(5), flag(0), flag(-5)],
+  shop: [sparkle(24, 42, 17) + sparkle(48, 32, 8), sparkle(24, 42, 13) + sparkle(47, 34, 11), sparkle(25, 42, 15) + sparkle(48, 50, 8)],
 };
+
+/** Short lines that pop off the top, as if the place had just surprised itself. */
+const SURPRISE = [-42, 0, 42].map((turn) => `<g transform="rotate(${turn} 30 44)"><g class="surprise">${ribbon("M30 13V3", "#ffd55e")}</g></g>`).join("");
 
 /** Floats a small mark by every place that somebody vouches for. */
 export class Emanata {
@@ -60,9 +60,9 @@ export class Emanata {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "emanata";
-      button.innerHTML = `<svg viewBox="0 0 60 60" aria-hidden="true">${DRAWINGS[place.kind].map((picture) => `<g><g class="edge">${picture}</g>${picture}</g>`).join("")}</svg>`;
+      button.innerHTML = `<svg viewBox="0 0 60 62" aria-hidden="true">${SURPRISE}${DRAWINGS[place.kind].map((picture) => `<g class="picture">${picture}</g>`).join("")}</svg>`;
       // So neighbors don't move in step.
-      button.style.setProperty("--late", `${-(i * 0.37) % 1.2}s`);
+      button.style.setProperty("--late", `${-(i * 0.77) % 2.4}s`);
       button.addEventListener("click", (click) => {
         // Or the map would think the ground was tapped.
         click.stopPropagation();
