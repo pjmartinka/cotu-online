@@ -272,23 +272,6 @@ const labels: LayerSpecification[] = [
     paint: { "text-color": palette.ink, ...halo },
   },
   {
-    id: "building-names",
-    type: "symbol",
-    source: PLACES,
-    filter: ["all", ["==", ["get", "kind"], "building"], [">=", ["zoom"], ["get", "from"]]],
-    layout: {
-      "text-field": ["get", "name"],
-      "text-font": FONT,
-      "text-size": 19,
-      "text-max-width": 7,
-      "text-line-height": 0.95,
-      "text-padding": 6,
-      "text-anchor": "top",
-      "text-offset": [0, 0.5],
-    },
-    paint: { "text-color": palette.ink, ...halo, "text-halo-width": 2.2 },
-  },
-  {
     // Up close: particular spots.
     id: "spot-names",
     type: "symbol",

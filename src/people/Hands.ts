@@ -23,7 +23,7 @@ export class Hands {
   onTap: (walker: Walker) => void = () => undefined;
   private touches = new Map<number, Touch>();
   /** The finger on the ball, and how far from its middle it came down. */
-  private onBall?: Pick<Touch, "path" | "startX" | "startY" | "holding"> & { finger: number; ball: Ball; off: [number, number] };
+  private onBall?: Pick<Touch, "path" | "startX" | "startY" | "holding"> & { finger: number; ball: Ball; off: [number, number]; popped: boolean };
   private area: HTMLElement;
   private away = new AbortController();
 
@@ -78,7 +78,10 @@ export class Hands {
   private findBall(event: PointerEvent) {
     if (!this.allowed || !(event.target instanceof HTMLCanvasElement)) return undefined;
     const { x, y } = this.at(event);
-    return this.people.ballAt(x, y, event.pointerType === "mouse" ? 8 : 20);
+    const mouse = event.pointerType === "mouse";
+    const near = this.people.ballAt(x, y, mouse ? 24 : 40);
+    // Up in the air it's hard enough to hit. Otherwise, someone right under the finger comes first.
+    return near && (near.ball.juggles || !this.people.personAt(x, y, 0)) ? near : this.people.ballAt(x, y, mouse ? 8 : 20);
   }
 
   private overOther(event: PointerEvent) {
@@ -103,7 +106,10 @@ export class Hands {
     if (found) {
       this.onTouch();
       const here = this.at(event);
-      this.onBall = { finger: event.pointerId, path: [here], startX: here.x, startY: here.y, holding: false, ...found };
+      // While juggling, waiting for the finger to lift would be too late.
+      const popped = found.ball.juggles > 0;
+      if (popped) this.pop(found);
+      this.onBall = { finger: event.pointerId, path: [here], startX: here.x, startY: here.y, holding: false, popped, ...found };
       return;
     }
     const walker = this.find(event);
@@ -169,13 +175,13 @@ export class Hands {
     return [...path.filter(({ at }) => here.at - at < MEMORY), here];
   }
 
-  /** A tap sends the ball away from the finger. */
-  private kick({ ball, off: [right, down] }: { ball: Ball; off: [number, number] }) {
-    const [across, below] = Math.hypot(right, down) < 2 ? [Math.random() - 0.5, -1] : [-right, -down];
+  /** A tap pops the ball up, and a little to the side if it's hit off its middle. */
+  private pop({ ball, off: [right] }: { ball: Ball; off: [number, number] }) {
+    this.crowd.size = this.size;
+    const aside = Math.max(-1, Math.min(1, -right / 30));
     const bearing = (this.map.getBearing() * Math.PI) / 180;
-    // The ground is tilted away, so going up the screen covers more of it.
-    const south = below / Math.sin((90 - this.map.getPitch()) * (Math.PI / 180));
-    ball.kick([across * Math.cos(bearing) - south * Math.sin(bearing), across * Math.sin(bearing) + south * Math.cos(bearing)], 240, 230);
+    ball.pop([aside * Math.cos(bearing), aside * Math.sin(bearing)]);
+    this.map.triggerRepaint();
   }
 
   /** The speed of a finger, turned into meters a second: east, south, up. */
@@ -206,7 +212,7 @@ export class Hands {
       this.map.getCanvas().style.cursor = "";
       this.crowd.size = this.size;
       if (onBall.holding) onBall.ball.letGo(this.thrown({ path: this.recent(onBall, event) }));
-      else if (event.type === "pointerup") this.kick(onBall);
+      else if (event.type === "pointerup" && !onBall.popped) this.pop(onBall);
       this.map.triggerRepaint();
       return;
     }
