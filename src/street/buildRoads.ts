@@ -138,8 +138,9 @@ const goesUnder = (line: Flat[]) =>
     return Array.from({ length: steps }, (_, k) => (k + 0.5) / steps).some((t) => roadHeight([ax + (bx - ax) * t, ay + (by - ay) * t], across) > 0);
   });
 
-/** A road drawn on top of a bigger one, or a bike path right along one, which has its own place for bikes. */
+/** A road drawn on top of a bigger one, an extra lane along a road that has room for both ways, or a bike path right along one, which has its own place for bikes. */
 const isDouble = (road: Road, roads: Road[]) =>
+  (road.oneWay && runsInto(road, 0, roads.filter((other) => !other.oneWay && other.rank >= road.rank), () => 7.5)) ||
   runsInto(road, 0, roads.filter((other) => other.rank > road.rank || (other.rank === road.rank && road.rank > 0 && other.line.length > road.line.length)), (other) => (road.rank ? 3.5 : HALF_WIDTH[other.rank] + 1.5));
 
 /** Whether a line this far to the right of a road is mostly right on top of others. The ends don't count, since roads meet there. */

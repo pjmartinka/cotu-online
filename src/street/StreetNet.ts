@@ -13,6 +13,7 @@ const TURN = Math.PI * 2;
 const LIGHT_REACH = 25;
 const STOP_REACH = 24;
 const BIKEWAY_REACH = 24;
+const LONGEST_CROSSING = 32; // Meters. Any longer on foot, and the cars would wait forever.
 const ON_PATH = 2.3; // Meters from the middle of a path to whoever is walking there.
 
 export type Kind = "car" | "bike" | "walk";
@@ -117,7 +118,8 @@ export function movesFrom(kind: Kind, from: Lane): Move[] {
     // Around a corner, people stay on the side they're already on, or cross just one road.
     const to: Lane = { link: next, forward, side: kind !== "walk" ? 1 : Math.abs(turn) < 0.6 ? side : turn > 0 ? 1 : -1 };
     if (kind === "walk" && !hasSidewalk(to)) return [];
-    return [{ from, to, junction, turn, path: across(kind, start, onLane(kind, to, reachOf(kind, to)[0])) }];
+    const path = across(kind, start, onLane(kind, to, reachOf(kind, to)[0]));
+    return kind === "walk" && path.length > LONGEST_CROSSING ? [] : [{ from, to, junction, turn, path }];
   });
 }
 
