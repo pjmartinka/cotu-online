@@ -13,6 +13,7 @@ const GENTLE = 450; // Pixels a second. Anything faster is a throw.
 const TAP_TIME = 350;
 const LIFT = 24;
 const FASTEST = 2300; // Pixels a second.
+const BALL_REACH = 40; // How near a finger has to be to the ball, in pixels.
 const MEMORY = 90; // Milliseconds of movement that decide the throw.
 
 type Touch = { walker: Walker; startX: number; startY: number; began: number; holding: boolean; path: { x: number; y: number; at: number }[]; turns: number; way: number };
@@ -79,7 +80,7 @@ export class Hands {
     if (!this.allowed || !(event.target instanceof HTMLCanvasElement)) return undefined;
     const { x, y } = this.at(event);
     const mouse = event.pointerType === "mouse";
-    const near = this.people.ballAt(x, y, mouse ? 24 : 40);
+    const near = this.people.ballAt(x, y, mouse ? 24 : BALL_REACH);
     // Up in the air it's hard enough to hit. Otherwise, someone right under the finger comes first.
     return near && (near.ball.juggles || !this.people.personAt(x, y, 0)) ? near : this.people.ballAt(x, y, mouse ? 8 : 20);
   }
@@ -175,12 +176,11 @@ export class Hands {
     return [...path.filter(({ at }) => here.at - at < MEMORY), here];
   }
 
-  /** A tap pops the ball up, and a little to the side if it's hit off its middle. */
+  /** A tap pops the ball up, and away from the side it's hit on. */
   private pop({ ball, off: [right] }: { ball: Ball; off: [number, number] }) {
     this.crowd.size = this.size;
-    const aside = Math.max(-1, Math.min(1, -right / 30));
     const bearing = (this.map.getBearing() * Math.PI) / 180;
-    ball.pop([aside * Math.cos(bearing), aside * Math.sin(bearing)]);
+    ball.pop(Math.max(-1, Math.min(1, right / BALL_REACH)), [Math.cos(bearing), Math.sin(bearing)]);
     this.map.triggerRepaint();
   }
 

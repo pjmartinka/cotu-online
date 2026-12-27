@@ -18,7 +18,7 @@ const MISS = 0.2; // How often it goes wrong.
 const PASS = 300; // How far away someone can be to get a pass, in pixels.
 const POP = 430; // How hard a tap sends it up.
 const HIGHEST = 230; // Pixels. Tapping early can't send it off the screen.
-const DRIFT = 45; // How far aside, at most, when it's tapped off its middle.
+const SLANT = 0.65; // The most it leans to the side, when it's tapped far off its middle. In radians.
 
 export class Ball {
   x: number;
@@ -56,14 +56,17 @@ export class Ball {
     this.letGo([(wayX / length) * hard * size, (wayY / length) * hard * size, lift * size]);
   }
 
-  /** A tap from below. `aside` is which way along the ground it goes, no longer than 1. */
-  pop(aside: Flat) {
+  /** A tap from below. `off` is how far from its middle, from -1 to 1, and `right` is which way that is along the ground. */
+  pop(off: number, right: Flat) {
     const { size, time } = this.crowd;
     const count = this.juggles + 1;
     const floor = this.floorAt(this.x, this.y);
     const room = HIGHEST - (this.up - floor) / size;
     const hard = Math.min(POP, Math.sqrt(2 * GRAVITY * Math.max(20, room)));
-    this.letGo([aside[0] * DRIFT * size, aside[1] * DRIFT * size, hard * size]);
+    // Straight up from a tap right in the middle, and away from one that isn't.
+    const lean = -off * SLANT;
+    const aside = Math.sin(lean) * POP * size;
+    this.letGo([right[0] * aside, right[1] * aside, Math.cos(lean) * hard * size]);
     this.juggles = count;
     this.tapped = { x: this.x, y: this.y, up: this.up, at: time };
   }
