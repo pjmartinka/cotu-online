@@ -255,8 +255,9 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   `node scripts/update-routes.mjs`.
 - **Tapping a bus or train** shows its line and route. The names are TriMet's own,
   in `src/traffic/lineNames.json`.
-- **Events close together** share a "!!!" when their signs would cover each other.
-  Tapping it zooms in until each has room. It's in `src/events/EventMarkers.ts`.
+- **Events close together** huddle in a loose clump, without their names, and spring
+  apart as you zoom in. Tapping a clump zooms in until each has room. The springs are
+  in `src/events/EventMarkers.ts`.
 - **Building names** stay off the map until someone taps the building. Shops and
   cafes from the map data show theirs up close, but landmarks with a look of their
   own never do. Only neighborhoods get big names.
@@ -287,8 +288,8 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   time balloons come out.
 - **Things to do** depend on where someone is: boats on the water, bikes on the
   street, picnics on the grass, and guitars or headstands anywhere.
-- **Going to an event:** open one and tap "I'm going". Its sign is gray until
-  someone does, then gold. Opening it also pops whoever
+- **Going to an event:** open one and tap "I'm going". Its mark is a
+  gray "?" until someone does, then a gold "?", and a gold "!" once you're going. Opening it also pops whoever
   is going into place around its sign. If hardly anyone is, a neighbor or two
   stands in. Real plans are kept on the Sheet's Going tab, and plans for made-up
   events only in that browser.

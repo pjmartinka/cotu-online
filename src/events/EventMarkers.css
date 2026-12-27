@@ -1,9 +1,7 @@
+/* Nothing but a spot on the map. What's drawn there swings around it. */
 .city .event-marker {
-  display: grid;
-  /* Or a long name would push the sign off its spot. */
-  grid-template-columns: 100%;
-  justify-items: center;
-  width: 60px;
+  width: 0;
+  height: 0;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -12,54 +10,69 @@
   font-family: var(--font);
 }
 
-.city:not([data-stage="play"]) .event-marker,
-.city .event-marker[data-hidden="true"] {
+.city:not([data-stage="play"]) .event-marker {
   /* Still laid out, so its size can be measured. */
   visibility: hidden;
 }
 
+.event-marker div {
+  position: absolute;
+  bottom: 0;
+  left: -22px;
+  width: 44px;
+  transform-origin: 50% 100%;
+}
+
+.event-marker i {
+  display: block;
+  rotate: var(--tilt, 0deg);
+  transform-origin: 50% 100%;
+}
+
 .event-marker svg {
-  width: 34px;
+  display: block;
+  width: 28px;
+  margin: 0 auto;
   overflow: visible;
 }
 
 .event-marker path {
+  fill: none;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .event-marker .edge {
-  fill: var(--ink);
   stroke: var(--ink);
-  stroke-width: 8;
+}
+
+.event-marker .shine {
+  stroke: #fff3c0;
 }
 
 .event-marker .fill {
-  fill: var(--gold);
-  stroke: #fff3c0;
-  stroke-width: 1.5;
+  stroke: var(--gold);
 }
 
-/* Quieter while nobody has said they're going, and behind the gold ones. */
-.event-marker[data-going="false"]:not([data-picked="true"]) svg {
-  width: 28px;
-}
-
-.event-marker[data-going="false"] .fill {
-  fill: #bcb8b3;
-  stroke: #e6e3de;
+/* Quieter while nobody has said they're going. */
+.event-marker[data-going="false"] svg {
+  width: 25px;
 }
 
 .event-marker[data-going="false"] .edge {
-  fill: #6f6b70;
-  stroke: #6f6b70;
+  stroke: #57535c;
 }
 
-.event-marker[data-going="true"] {
-  z-index: 1;
+.event-marker[data-going="false"] .shine {
+  stroke: #e6e3de;
 }
 
-.event-marker[data-picked="true"] {
-  z-index: 2;
+.event-marker[data-going="false"] .fill {
+  stroke: #bcb8b3;
+}
+
+.event-marker[data-mine="true"] svg {
+  width: 32px;
 }
 
 /* Only what's on right now, with someone going, hops for attention. */
@@ -68,14 +81,14 @@
 }
 
 .event-marker[data-picked="true"] svg {
-  width: 44px;
+  width: 38px;
 }
 
 /* How many events share this sign, if it's more than one. */
 .event-marker b {
   position: absolute;
-  top: -4px;
-  left: calc(50% + 7px);
+  top: -5px;
+  left: calc(50% + 6px);
   min-width: 14px;
   padding: 0 4px;
   border: 2px solid var(--ink);
@@ -86,25 +99,35 @@
   line-height: 18px;
 }
 
-.event-marker b:empty {
+.event-marker b:empty,
+.event-marker[data-bunched="true"] b {
   display: none;
 }
 
 .event-marker span {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  box-sizing: border-box;
   width: max-content;
-  max-width: 150px;
-  margin-top: 4px;
+  max-width: 154px;
   padding: 1px 10px 3px;
   border: 2px solid var(--ink);
   border-radius: 12px 9px 13px 8px;
   background: var(--paper);
   font-size: 1rem;
   line-height: 1.15;
+  translate: -50%;
+  transform-origin: 50% 0;
+  transition:
+    scale 0.28s cubic-bezier(0.3, 1.7, 0.6, 1),
+    opacity 0.12s;
 }
 
-[data-event-names="false"] .event-marker:not(:hover, :focus-visible, [data-picked="true"]) span {
-  position: absolute;
-  visibility: hidden;
+.event-marker:not([data-named="true"], :hover, :focus-visible) span {
+  opacity: 0;
+  pointer-events: none;
+  scale: 0.3;
 }
 
 @keyframes event-hop {
@@ -116,5 +139,9 @@
 @media (prefers-reduced-motion: reduce) {
   .event-marker svg {
     animation: none !important;
+  }
+
+  .event-marker span {
+    transition: none;
   }
 }
