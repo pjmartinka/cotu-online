@@ -353,7 +353,7 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 
 Everyone's characters live in a Google Sheet. A small script inside it,
 `sheet/town.gs`, passes them to the website and reads the shared calendar. The
-lightbulb button adds to its Feature requests tab, "I'm going" to its Going
+lightbulb button, inside the "?" box, adds to its Feature requests tab, "I'm going" to its Going
 tab, and "Vouch" to its Vouches tab, for anyone with an invite. It
 runs as the Sheet's owner, and is only allowed to use that Sheet, to read (never
 change) calendars, and to fetch the live traffic.

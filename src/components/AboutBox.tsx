@@ -99,7 +99,7 @@ const SOURCES: { heading: string; entries: Entry[] }[] = [
 const THANKS =
   "COTU Online owes a deep gratitude to COTU, a weekly pizza night hosted by Peter's friends Bret and Lisa down in Sunnyvale for the last thirty-odd years";
 
-export function AboutBox({ onClose }: { onClose: () => void }) {
+export function AboutBox({ onRequest, onClose }: { onRequest: () => void; onClose: () => void }) {
   useEffect(() => {
     const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", close);
@@ -135,6 +135,13 @@ export function AboutBox({ onClose }: { onClose: () => void }) {
         <p className="about-thanks">{THANKS}</p>
       </div>
       <div className="popup-end">
+        <button type="button" className="about-request" onClick={onRequest}>
+          <svg className="bulb" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 17c0-2.4-3.4-3.6-3.4-7.6a6.4 6.4 0 0 1 12.8 0c0 4-3.4 5.2-3.4 7.6z" />
+            <path d="M9.4 20h5.2M10.6 22.6h2.8" />
+          </svg>
+          Request a feature
+        </button>
         <button type="button" autoFocus onClick={onClose}>Close</button>
       </div>
     </section>

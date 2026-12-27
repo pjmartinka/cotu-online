@@ -163,12 +163,6 @@
   gap: 8px;
 }
 
-.corner-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .city .portrait {
   display: flex;
   align-items: center;
@@ -296,7 +290,6 @@
   fill: var(--gold);
 }
 
-.city .round .bulb,
 .city .round .chat,
 .city .round .pencil {
   width: 24px;

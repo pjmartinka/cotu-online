@@ -402,14 +402,7 @@ export function CityMap() {
             onPerson={goTo}
             onPlace={({ name, at, zoom }) => world.current?.visit(name, at, zoom)}
           />
-          {stage === "play" && (
-            <button type="button" className="round" aria-label="Request a feature" title="Request a feature" onClick={() => setBox("request")}>
-              <svg className="bulb" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M9 17c0-2.4-3.4-3.6-3.4-7.6a6.4 6.4 0 0 1 12.8 0c0 4-3.4 5.2-3.4 7.6z" />
-                <path d="M9.4 20h5.2M10.6 22.6h2.8" />
-              </svg>
-            </button>
-          )}
+          {stage === "play" && <button type="button" disabled={!ready} aria-expanded={panel} onClick={() => (panel ? setPanel(false) : showEvents())}>What’s on</button>}
           {stage === "play" && me && (
             <button type="button" className="round" aria-label="Say something" title="Say something" disabled={!ready} aria-expanded={saying !== undefined} onClick={() => setSaying(saying ? undefined : "typing")}>
               <svg className="chat" viewBox="0 0 24 24" aria-hidden="true">
@@ -418,7 +411,7 @@ export function CityMap() {
               </svg>
             </button>
           )}
-          {stage === "play" && <button type="button" disabled={!ready} aria-expanded={panel} onClick={() => (panel ? setPanel(false) : showEvents())}>What’s on</button>}
+          {stage === "play" && <button type="button" className="round about-button" aria-label="About this place" title="About this place" onClick={() => setBox("about")}>?</button>}
         </div>
       )}
 
@@ -428,10 +421,7 @@ export function CityMap() {
             {me ? <PersonPicture look={me.look} width={56} height={58} crop="head" /> : null}
             <span>{me ? me.name : "Create your character"}</span>
           </button>
-          <div className="corner-row">
-            <button type="button" className="round about-button" aria-label="About this place" title="About this place" onClick={() => setBox("about")}>?</button>
-            {weather && <WeatherCorner weather={weather} />}
-          </div>
+          {weather && <WeatherCorner weather={weather} />}
         </div>
       )}
 
@@ -472,7 +462,7 @@ export function CityMap() {
       )}
 
       {stage === "play" && box === "request" && <RequestBox invite={invite} from={me?.name} onClose={closeBox} />}
-      {stage === "play" && box === "about" && <AboutBox onClose={closeBox} />}
+      {stage === "play" && box === "about" && <AboutBox onRequest={() => setBox("request")} onClose={closeBox} />}
 
       {me && saying && !searching && stage === "play" && !panel && !box && (
         <SayBox
