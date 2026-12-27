@@ -2,6 +2,7 @@
 // which corners connect to which.
 import { VectorTile } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
+import { alongBikeBridge } from "../map/bikeBridge";
 import { type Flat, fromWorld, toMeters } from "../map/ground";
 
 export const STREET_ZOOM = 14;
@@ -22,13 +23,15 @@ const WALKABLE = new Set(["primary", "secondary", "tertiary", "minor", "pedestri
 
 export function buildStreets(data: ArrayBuffer, x: number, y: number): Streets {
   const layer = new VectorTile(new PbfReader(new Uint8Array(data))).layers.transportation;
+  const inMeters = (px: number, py: number) => toMeters(...fromWorld([(x + px / EXTENT) / 2 ** STREET_ZOOM, (y + py / EXTENT) / 2 ** STREET_ZOOM]));
   const lines: Flat[] = []; // Two entries per piece of street: start, end.
   for (let i = 0; layer && i < layer.length; i++) {
     const feature = layer.feature(i);
     const { class: kind, brunnel, subclass } = feature.properties;
-    // Bridges are above the ground and tunnels below it.
-    if (feature.type !== 2 || !WALKABLE.has(String(kind)) || brunnel || subclass === "steps") continue;
+    if (feature.type !== 2 || !WALKABLE.has(String(kind)) || subclass === "steps") continue;
     for (const line of feature.loadGeometry()) {
+      // Bridges are above the ground and tunnels below it. Only the bike bridge has a deck they know the height of.
+      if (brunnel && line.some((p) => alongBikeBridge(inMeters(p.x, p.y)) === undefined)) continue;
       for (let k = 1; k < line.length; k++) {
         const a = line[k - 1];
         const b = line[k];
@@ -69,7 +72,7 @@ export function buildStreets(data: ArrayBuffer, x: number, y: number): Streets {
       from = to;
     }
   });
-  return usefulPieces(corners, next, x, y);
+  return usefulPieces(corners, next, inMeters);
 }
 
 // For each piece of street, how far along it (0 to 1) others cross or touch it.
@@ -124,7 +127,7 @@ function cross(lines: Flat[], cuts: number[][], i: number, j: number) {
 
 // Leaves out little bits that aren't connected to much, so nobody gets stuck on
 // one. Both banks of the river stay, as they're only joined by bridges.
-function usefulPieces(corners: Flat[], next: Set<number>[], x: number, y: number): Streets {
+function usefulPieces(corners: Flat[], next: Set<number>[], inMeters: (x: number, y: number) => Flat): Streets {
   const piece = new Int32Array(corners.length).fill(-1);
   const sizes = new Map<number, number>();
   for (let start = 0; start < corners.length; start++) {
@@ -145,12 +148,8 @@ function usefulPieces(corners: Flat[], next: Set<number>[], x: number, y: number
   corners.forEach((_, i) => {
     if (sizes.get(piece[i])! >= enough) kept.set(i, kept.size);
   });
-  const size = 2 ** STREET_ZOOM;
   return {
-    corners: [...kept.keys()].map((i) => {
-      const [longitude, latitude] = fromWorld([(x + corners[i][0] / EXTENT) / size, (y + corners[i][1] / EXTENT) / size]);
-      return toMeters(longitude, latitude);
-    }),
+    corners: [...kept.keys()].map((i) => inMeters(...corners[i])),
     next: [...kept.keys()].map((i) => [...next[i]].map((to) => kept.get(to)!)),
   };
 }

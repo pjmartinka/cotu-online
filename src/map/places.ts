@@ -55,7 +55,11 @@ const BUILDINGS_FROM = 16.8;
 const buildings: Place[] = [
   { name: "Sandy Jug", longitude: -122.58651, latitude: 45.54925, from: BUILDINGS_FROM },
   { name: "Big Pink", longitude: -122.67595, latitude: 45.52274, from: BUILDINGS_FROM },
-  { name: "ZGF", longitude: -122.68384, latitude: 45.52223, from: BUILDINGS_FROM },
+  { name: "ZGF", longitude: -122.6842, latitude: 45.52213, from: BUILDINGS_FROM },
+  { name: "11W", longitude: -122.68311, latitude: 45.52143, from: BUILDINGS_FROM },
+  { name: "State Office Building", longitude: -122.6575, latitude: 45.52835, from: BUILDINGS_FROM },
+  { name: "Bonneville Power", longitude: -122.65565, latitude: 45.52897, from: BUILDINGS_FROM },
+  { name: "Pantone Wall", longitude: -122.62646, latitude: 45.53418, from: BUILDINGS_FROM },
   { name: "Portland Building", longitude: -122.67869, latitude: 45.51567, from: BUILDINGS_FROM },
   { name: "Union Station", longitude: -122.67663, latitude: 45.5289, from: BUILDINGS_FROM },
   { name: "Providence Park", longitude: -122.6921, latitude: 45.52085, from: BUILDINGS_FROM },

@@ -13,8 +13,8 @@ const THICK = 1.8;
 const PIERS_EVERY = 4; // Joints.
 const WALLS_BELOW = 5; // Where a road is this close to the ground, it runs on walls.
 const CONCRETE = rgb("#b9b8b3");
-const PAVEMENT = rgb("#ebeae4");
-const STRIPE = rgb("#e6b944");
+export const PAVEMENT = rgb("#ebeae4");
+export const STRIPE = rgb("#e6b944");
 const LANE = 12; // How far from the middle of a road something can be and still be on it.
 
 const far = (a: Vec, b: Vec) => Math.hypot(b[0] - a[0], b[1] - a[1]);

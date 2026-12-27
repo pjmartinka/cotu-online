@@ -12,11 +12,12 @@
 
 import { rgb } from "../palette";
 import foliage from "./foliage.json";
+import { windowKinds } from "./models/Shapes";
 import { DEFAULT_HEIGHT_METERS, EXTENT } from "./buildTile";
 import { RISE, SCATTER, SPREAD } from "./Spring";
 
-const colorList = (which: "light" | "dark") =>
-  `vec3[16](${foliage.map((kind) => `vec3(${rgb(kind[which]).map((part) => part.toFixed(3))})`)})`;
+const vec3 = (color: string) => `vec3(${rgb(color).map((part) => part.toFixed(3))})`;
+const colorList = (which: "light" | "dark") => `vec3[16](${foliage.map((kind) => vec3(kind[which]))})`;
 
 // How clear of clouds a spot on the ground is, from 0 to 1, and how finished the
 // drawing is there. Its color ends just before the clouds, in ragged brush strokes.
@@ -49,6 +50,19 @@ float springy(float progress) {
 float springAt(vec4 spring, vec2 ground, float later) {
   float wait = min(1.0, distance(ground, spring.xy) / spring.z) * ${SPREAD.toFixed(2)} + later * ${SCATTER.toFixed(2)};
   return springy((spring.w - wait) / ${RISE.toFixed(2)});
+}
+`;
+
+const windowGrid = /* glsl */ `
+// A grid of windows. "size" is one window with its wall, "open" how much of it is glass.
+float windows(vec2 wall, vec2 size, vec2 open) {
+  vec2 cell = wall / size;
+  vec2 inCell = abs(fract(cell) - 0.5) * 2.0;
+  vec2 soft = fwidth(cell) * 1.6;
+  vec2 glass = 1.0 - smoothstep(open - soft, open + soft, inCell);
+  float clear = smoothstep(2.0, 4.0, 1.0 / max(fwidth(cell.x), fwidth(cell.y)));
+  // Too small to draw one by one, the windows blend into an even tint.
+  return mix(open.x * open.y, glass.x * glass.y, clear);
 }
 `;
 
@@ -148,17 +162,7 @@ float band(float value, float from, float to) {
   return smoothstep(from - soft, from + soft, value) * (1.0 - smoothstep(to - soft, to + soft, value));
 }
 
-// A grid of windows. "size" is one window with its wall, "open" how much of it is glass.
-float windows(vec2 wall, vec2 size, vec2 open) {
-  vec2 cell = wall / size;
-  vec2 inCell = abs(fract(cell) - 0.5) * 2.0;
-  vec2 soft = fwidth(cell) * 1.6;
-  vec2 glass = 1.0 - smoothstep(open - soft, open + soft, inCell);
-  float clear = smoothstep(2.0, 4.0, 1.0 / max(fwidth(cell.x), fwidth(cell.y)));
-  // Too small to draw one by one, the windows blend into an even tint.
-  return mix(open.x * open.y, glass.x * glass.y, clear);
-}
-
+${windowGrid}
 // The same with the softness given, for values that jump.
 float strip(float value, float from, float to, float soft) {
   return smoothstep(from - soft, from + soft, value) * (1.0 - smoothstep(to - soft, to + soft, value));
@@ -210,78 +214,73 @@ float facade(float along, float up, inout vec3 color) {
     color = mix(color, vec3(0.97, 0.90, 0.80), band(fract(up / 19.0) * 19.0, 0.0, 1.3));
     return 0.0;
   }
-  if (v_look > 5.5) {
-    if (v_look < 6.5) {
-      // Bands: rows of dark windows between floors of the building's own color.
-      color = mix(color, color * vec3(0.44, 0.47, 0.55), windows(vec2(along, up), vec2(5.0, 4.8), vec2(0.88, 0.46)));
-      return 0.0;
-    }
-    if (v_look < 7.5) {
-      // Fins: tall white ribs that jump sideways every few floors.
-      float story = floor(up / 11.5);
-      float shift = fract(sin(story * 12.9) * 43.7) * 5.0;
-      vec3 glass = color * vec3(0.50, 0.60, 0.68);
-      color = mix(color, glass, windows(vec2(along + shift, up), vec2(5.2, 11.5), vec2(0.62, 0.93)));
-      return ruled(up, 11.5, 0.6) * 0.3;
-    }
-    if (v_look < 8.5) {
-      // Glass: panes in the building's color, pale floors, and a few lights on.
-      vec2 pane = floor(vec2(along / 4.4, up / 4.6));
-      float lit = step(0.86, fract(sin(dot(pane, vec2(12.9, 78.2)) + v_seed * 9.0) * 4375.8));
-      vec3 glass = mix(color * 0.86, vec3(1.0, 0.90, 0.62), lit * 0.55);
-      color = mix(mix(color, vec3(1.0), 0.72), glass, windows(vec2(along, up), vec2(4.4, 4.6), vec2(0.9, 0.72)));
-      return 0.0;
-    }
-    if (v_look > 10.5) {
-      // The dark red one: long dark windows, a plain band and a green sign on top, and columns below.
-      vec3 pane = vec3(0.17, 0.17, 0.25);
-      float glass = windows(vec2(along - 0.6, up - 8.0), vec2(6.6, 4.9), vec2(0.86, 0.46)) * band(up, 8.0, v_top - 6.5);
-      glass = max(glass, windows(vec2(along - 0.6, up), vec2(5.0, 15.0), vec2(0.62, 0.9)) * band(up, -1.0, 6.5));
-      color = mix(color, pane, glass);
-      color = mix(color, vec3(0.16, 0.55, 0.46), band(along, 2.2, 5.6) * band(up, v_top - 5.2, v_top - 1.8));
-      return 0.0;
-    }
-    if (v_look > 9.5) {
-      // The courthouse: white stone and dark glass in strips of every width, shuffled every few floors.
-      float soft = fwidth(along) * 0.7;
-      bool river = normalize(v_normal).x > 0.7;
-      float x = river ? along : along * 1.45;
-      float softer = river ? soft : soft * 1.45;
-      float tier = floor((up - 10.0) / 12.0);
-      float rise = up - 10.0 - tier * 12.0;
-      x += fract(sin(tier * 12.9 + 1.0) * 43.7) * 6.6;
-      float bay = floor(x / 6.6);
-      x -= bay * 6.6;
-      float pick = fract(sin(bay * 78.2 + tier * 37.7) * 437.6);
-      float glass = pick < 0.36 ? strip(x, 0.8, 5.7, softer)
-                  : pick < 0.62 ? max(strip(x, 0.8, 3.7, softer), strip(x, 4.7, 5.6, softer))
-                  : pick < 0.84 ? max(strip(x, 0.9, 1.9, softer), strip(x, 3.0, 5.7, softer))
-                                : max(strip(x, 0.9, 2.5, softer), strip(x, 3.8, 5.4, softer));
-      float upright = fwidth(up) * 0.7;
-      glass *= strip(rise, 0.7, 11.3, upright) * step(up, v_top - 1.5);
-      // Plain stone at the far end of the short side.
-      glass *= river ? 1.0 : 1.0 - smoothstep(27.0 - soft, 27.0 + soft, along);
-      float slab = strip(fract(up / 4.0) * 4.0, 0.0, 1.0, upright);
-      vec3 pane = mix(vec3(0.24, 0.31, 0.38), vec3(0.40, 0.49, 0.56), slab * 0.7);
-      if (river) {
-        // One huge window over the street, and balconies stacked up the corner.
-        float around = strip(along, 0.5, 26.0, soft) * strip(up, 10.0, 23.5, upright);
-        glass = mix(glass, strip(along, 2.5, 24.0, soft) * strip(up, 12.5, 21.5, upright), around);
-        float corner = strip(along, 55.5, 60.2, soft) * strip(up, 12.0, v_top - 1.5, upright);
-        glass = mix(glass, 1.0, corner);
-        pane = mix(pane, mix(pane * 0.8, vec3(1.0, 0.96, 0.84), strip(fract(up / 4.0) * 4.0, 0.0, 1.5, upright)), corner);
-      }
-      color = mix(color, pane, glass);
-      return strip(rise, -0.25, 0.25, upright) * 0.35;
-    }
-    // School: brick, tall windows and a pale trim along the top.
-    color = mix(color, vec3(0.42, 0.45, 0.52), windows(vec2(along, up - 0.6), vec2(4.6, v_top / 3.0), vec2(0.62, 0.55)));
-    color = mix(color, vec3(0.98, 0.93, 0.84), band(up, v_top - 1.6, v_top + 1.0));
+  if (v_look < 6.5) {
+    // Bands: rows of dark windows between floors of the building's own color.
+    color = mix(color, color * vec3(0.44, 0.47, 0.55), windows(vec2(along, up), vec2(5.0, 4.8), vec2(0.88, 0.46)));
     return 0.0;
   }
-  // Twelve West: pale glass with fine floor lines.
-  color = mix(vec3(0.78, 0.88, 0.90), vec3(0.56, 0.72, 0.78), windows(vec2(along, up), vec2(2.4, 3.7), vec2(0.8, 0.62)));
-  return ruled(up, 3.7, 0.5) * 0.35;
+  if (v_look < 7.5) {
+    // Fins: tall white ribs that jump sideways every few floors.
+    float story = floor(up / 11.5);
+    float shift = fract(sin(story * 12.9) * 43.7) * 5.0;
+    vec3 glass = color * vec3(0.50, 0.60, 0.68);
+    color = mix(color, glass, windows(vec2(along + shift, up), vec2(5.2, 11.5), vec2(0.62, 0.93)));
+    return ruled(up, 11.5, 0.6) * 0.3;
+  }
+  if (v_look < 8.5) {
+    // Glass: panes in the building's color, pale floors, and a few lights on.
+    vec2 pane = floor(vec2(along / 4.4, up / 4.6));
+    float lit = step(0.86, fract(sin(dot(pane, vec2(12.9, 78.2)) + v_seed * 9.0) * 4375.8));
+    vec3 glass = mix(color * 0.86, vec3(1.0, 0.90, 0.62), lit * 0.55);
+    color = mix(mix(color, vec3(1.0), 0.72), glass, windows(vec2(along, up), vec2(4.4, 4.6), vec2(0.9, 0.72)));
+    return 0.0;
+  }
+  if (v_look > 10.5) {
+    // The dark red one: long dark windows, a plain band and a green sign on top, and columns below.
+    vec3 pane = vec3(0.17, 0.17, 0.25);
+    float glass = windows(vec2(along - 0.6, up - 8.0), vec2(6.6, 4.9), vec2(0.86, 0.46)) * band(up, 8.0, v_top - 6.5);
+    glass = max(glass, windows(vec2(along - 0.6, up), vec2(5.0, 15.0), vec2(0.62, 0.9)) * band(up, -1.0, 6.5));
+    color = mix(color, pane, glass);
+    color = mix(color, vec3(0.16, 0.55, 0.46), band(along, 2.2, 5.6) * band(up, v_top - 5.2, v_top - 1.8));
+    return 0.0;
+  }
+  if (v_look > 9.5) {
+    // The courthouse: white stone and dark glass in strips of every width, shuffled every few floors.
+    float soft = fwidth(along) * 0.7;
+    bool river = normalize(v_normal).x > 0.7;
+    float x = river ? along : along * 1.45;
+    float softer = river ? soft : soft * 1.45;
+    float tier = floor((up - 10.0) / 12.0);
+    float rise = up - 10.0 - tier * 12.0;
+    x += fract(sin(tier * 12.9 + 1.0) * 43.7) * 6.6;
+    float bay = floor(x / 6.6);
+    x -= bay * 6.6;
+    float pick = fract(sin(bay * 78.2 + tier * 37.7) * 437.6);
+    float glass = pick < 0.36 ? strip(x, 0.8, 5.7, softer)
+                : pick < 0.62 ? max(strip(x, 0.8, 3.7, softer), strip(x, 4.7, 5.6, softer))
+                : pick < 0.84 ? max(strip(x, 0.9, 1.9, softer), strip(x, 3.0, 5.7, softer))
+                              : max(strip(x, 0.9, 2.5, softer), strip(x, 3.8, 5.4, softer));
+    float upright = fwidth(up) * 0.7;
+    glass *= strip(rise, 0.7, 11.3, upright) * step(up, v_top - 1.5);
+    // Plain stone at the far end of the short side.
+    glass *= river ? 1.0 : 1.0 - smoothstep(27.0 - soft, 27.0 + soft, along);
+    float slab = strip(fract(up / 4.0) * 4.0, 0.0, 1.0, upright);
+    vec3 pane = mix(vec3(0.24, 0.31, 0.38), vec3(0.40, 0.49, 0.56), slab * 0.7);
+    if (river) {
+      // One huge window over the street, and balconies stacked up the corner.
+      float around = strip(along, 0.5, 26.0, soft) * strip(up, 10.0, 23.5, upright);
+      glass = mix(glass, strip(along, 2.5, 24.0, soft) * strip(up, 12.5, 21.5, upright), around);
+      float corner = strip(along, 55.5, 60.2, soft) * strip(up, 12.0, v_top - 1.5, upright);
+      glass = mix(glass, 1.0, corner);
+      pane = mix(pane, mix(pane * 0.8, vec3(1.0, 0.96, 0.84), strip(fract(up / 4.0) * 4.0, 0.0, 1.5, upright)), corner);
+    }
+    color = mix(color, pane, glass);
+    return strip(rise, -0.25, 0.25, upright) * 0.35;
+  }
+  // School: brick, tall windows and a pale trim along the top.
+  color = mix(color, vec3(0.42, 0.45, 0.52), windows(vec2(along, up - 0.6), vec2(4.6, v_top / 3.0), vec2(0.62, 0.55)));
+  color = mix(color, vec3(0.98, 0.93, 0.84), band(up, v_top - 1.6, v_top + 1.0));
+  return 0.0;
 }
 
 // Walls of a house: siding, and small windows with pale frames. Changes the
@@ -496,10 +495,10 @@ void main() {
 const modelOutputs = /* glsl */ `
 layout(location = 0) out vec4 out_color;
 layout(location = 1) out vec4 out_face;
-void mark(vec3 color, float ownInk, float face) {
+void mark(vec3 color, float look, float face) {
   out_color = vec4(color, 0.0);
   // The last number tells the paper step to outline in the model's own color.
-  out_face = vec4(mod(face, 256.0) / 255.0, (128.0 + mod(floor(face / 256.0), 128.0)) / 255.0, 1.0, ownInk > 0.5 ? 0.8 : 1.0);
+  out_face = vec4(mod(face, 256.0) / 255.0, (128.0 + mod(floor(face / 256.0), 128.0)) / 255.0, 1.0, abs(look - 1.0) < 0.5 ? 0.8 : 1.0);
 }
 `;
 
@@ -511,16 +510,18 @@ precision highp float;
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_normal;
 layout(location = 2) in vec3 a_color;
-layout(location = 3) in vec3 a_mark; // own ink, face, move
+layout(location = 3) in vec4 a_mark; // look, face, move, how far along the wall
 uniform mat4 u_matrix;
 uniform mat4 u_moves[${MOST_MOVES}];
 uniform vec2 u_screen_right;
 flat out vec3 v_color;
 flat out vec2 v_mark;
+out vec3 v_wall; // along, up, and how much light it gets
 void main() {
   gl_Position = u_matrix * u_moves[int(a_mark.z)] * vec4(a_position, 1.0);
   float shade = smoothstep(-0.25, 0.6, dot(a_normal.xy, u_screen_right)) * (1.0 - abs(a_normal.z));
-  v_color = a_color * mix(1.0, 0.8, shade);
+  v_wall = vec3(a_mark.w, a_position.z, mix(1.0, 0.8, shade));
+  v_color = a_color * v_wall.z;
   v_mark = a_mark.xy;
 }
 `;
@@ -539,7 +540,9 @@ uniform float u_pixels_per_meter;
 uniform float u_ratio;
 flat out vec3 v_color;
 flat out vec2 v_mark;
+out vec3 v_wall;
 void main() {
+  v_wall = vec3(0.0);
   mat4 matrix = u_matrix * u_moves[int(a_mark.z)];
   vec4 from = matrix * vec4(a_from, 1.0);
   vec4 to = matrix * vec4(a_to, 1.0);
@@ -555,13 +558,26 @@ void main() {
 }
 `;
 
+const kinds = Object.values(windowKinds);
 export const modelFragment = /* glsl */ `#version 300 es
 precision highp float;
 flat in vec3 v_color;
 flat in vec2 v_mark;
+in vec3 v_wall;
+const vec4 grids[${kinds.length}] = vec4[](${kinds.map(({ every, open }) => `vec4(${[...every, ...open].map((n) => n.toFixed(2))})`)});
+const vec3 glasses[${kinds.length * 2}] = vec3[](${kinds.flatMap(({ glass }) => glass.map(vec3))});
 ${modelOutputs}
+${windowGrid}
 void main() {
-  mark(v_color, v_mark.x, v_mark.y);
+  vec3 color = v_color;
+  int kind = max(0, int(v_mark.x) - 2);
+  float glass = windows(v_wall.xy, grids[kind].xy, grids[kind].zw);
+  if (v_mark.x > 1.5) {
+    vec2 cell = floor(v_wall.xy / grids[kind].xy);
+    float pick = step(0.66, fract(sin(dot(cell, vec2(12.9, 78.2))) * 437.6));
+    color = mix(color, mix(glasses[kind * 2], glasses[kind * 2 + 1], pick) * v_wall.z, glass);
+  }
+  mark(color, v_mark.x, v_mark.y);
 }
 `;
 

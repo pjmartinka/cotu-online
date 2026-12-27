@@ -12,6 +12,7 @@ export const bridgeColors: Record<string, string> = {
   "Tilikum Crossing": "#f3f1ea", // white
   "Ross Island Bridge": "#4b93b3", // phthalo blue, faded by the sun
   "Sellwood Bridge": "#a9836a",
+  "Blumenauer Bridge": "#f7f7f3", // white
   "Interstate Bridge": "#8ea596",
   "Glenn L. Jackson Memorial Bridge": "#c9c5bb",
 };

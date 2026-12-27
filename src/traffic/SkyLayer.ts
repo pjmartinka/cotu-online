@@ -3,14 +3,16 @@ import { type Cell, PictureSheet } from "../map/PictureSheet";
 import { Quads } from "../map/Quads";
 import { View } from "../map/View";
 import { cableAt } from "../map/sketch/models/tram";
+import { turbines } from "../map/sketch/models/twelveWest";
 import { roosts } from "../map/sketch/models/roosts";
 import { type Pen, dot, inside, line, shape } from "../people/draw/pen";
 
-type Picture = "car" | "bird" | "name";
+type Picture = "car" | "bird" | "name" | "blades";
 
 const CELLS: Record<Picture, Cell> = {
   car: { left: -70, top: -70, width: 140, height: 130, detail: 1.25, count: 2 },
   bird: { left: -24, top: -16, width: 48, height: 32, detail: 1.5, count: 8 },
+  blades: { left: -50, top: -50, width: 100, height: 100, detail: 1.5, count: 2 },
   name: { left: -60, top: -20, width: 120, height: 40, detail: 1.5, count: 2 },
 };
 
@@ -22,6 +24,9 @@ const NAMES_FROM = 17;
 const RIDE = 55;
 const WAIT = 12;
 const CAR_LONG = 15; // Meters. Real ones are about half that.
+
+const BLADES = 7.5; // Meters from the middle to the tips. A good deal bigger than the real ones were.
+const SPIN = 2.6; // Seconds to go around once.
 
 // The flock has two chimneys. Whoever goes down one comes up out of the other
 // just then, half an evening later. In seconds, over and over.
@@ -36,7 +41,7 @@ const birds = Array.from({ length: BIRDS }, (_, i) => {
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
 
-/** The aerial tram's two cars, and the swifts. */
+/** The aerial tram's two cars, the swifts, and the wind turbines on Twelve West. */
 export class SkyLayer implements CustomLayerInterface {
   readonly id = "sky";
   readonly type = "custom" as const;
@@ -64,6 +69,7 @@ export class SkyLayer implements CustomLayerInterface {
     if (view.zoom < CARS_FROM) return;
     const now = Date.now() / 1000;
     this.addCars(view, now);
+    this.addTurbines(view, now);
     if (view.zoom >= BIRDS_FROM) roosts.forEach((roost, i) => this.addBirds(view, now, roost, (now + (i * EVENING) / 2) % EVENING));
     this.quads.draw(this.sheet);
   }
@@ -89,6 +95,22 @@ export class SkyLayer implements CustomLayerInterface {
       const top = y + 118 * scale;
       this.quads.addBox(view, this.sheet.get("name", name, (pen) => drawName(pen, name)), x + tag.left, top, x - tag.left, top + tag.height, { ...show, solid: clamp((view.zoom - NAMES_FROM) * 3) });
     }
+  }
+
+  private addTurbines(view: View, now: number) {
+    // They all face us.
+    const right = [Math.cos(view.bearing), Math.sin(view.bearing)];
+    turbines.forEach(([x, y, up], i) => {
+      // No two keep quite the same time.
+      const angle = (now / SPIN) * (1 + i * 0.07) * Math.PI * 2 + i * 0.7;
+      const corners = [0, 1, 2, 3].map((corner): [number, number] => {
+        const way = angle + (corner * Math.PI) / 2;
+        const [across, high] = [Math.cos(way) * BLADES * Math.SQRT2, Math.sin(way) * BLADES * Math.SQRT2];
+        const at = view.place(x + right[0] * across, y + right[1] * across, up + high);
+        return [at.x, at.y];
+      });
+      this.quads.add(view, this.sheet.get("blades", "blades", drawBlades), corners, { depth: view.depthAt(x, y, up), solid: clamp((view.zoom - CARS_FROM) * 3) });
+    });
   }
 
   private addBirds(view: View, now: number, { at: [homeX, homeY], top }: (typeof roosts)[number], time: number) {
@@ -188,4 +210,20 @@ function drawName(pen: Pen, name: string) {
   pen.strokeText(name, 0, 0);
   pen.fillStyle = "#2b2a35";
   pen.fillText(name, 0, 0);
+}
+
+/** Three of them, going around the middle. */
+function drawBlades(pen: Pen) {
+  for (const turn of [0, 1, 2]) {
+    pen.save();
+    pen.rotate((turn / 3) * Math.PI * 2);
+    shape(pen, "#fbfaf5", () => {
+      pen.moveTo(-3, 0);
+      pen.quadraticCurveTo(-10, -14, -1, -46);
+      pen.quadraticCurveTo(4, -20, 3, 0);
+      pen.closePath();
+    }, 3);
+    pen.restore();
+  }
+  dot(pen, "#d5dade", 0, 0, 5);
 }

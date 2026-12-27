@@ -12,6 +12,8 @@ import { addOmsi, omsiClearings, omsiReplaces } from "./omsi";
 import { addRoseQuarter, roseQuarterClearings, roseQuarterReplaces } from "./roseQuarter";
 import { addBunyan, bunyanClearings } from "./bunyan";
 import { addDroidBuilding, droid } from "./droidBuilding";
+import { addTowers, towersReplace } from "./twelveWest";
+import { addLloyd, addPantoneWall, lloydReplaces, pantoneClearings, pantoneReplaces } from "./lloyd";
 import { addMuseumShip, shipReplaces } from "./museumShip";
 import { addUnionStation, stationClearings, stationReplaces } from "./unionStation";
 import { addWaterTowers, waterClearings, waterReplaces } from "./waterTowers";
@@ -32,9 +34,10 @@ export const facades: Facade[] = [
   { at: [-122.67869, 45.51567], reach: 12, look: 2 }, // Portland Building
   { at: [-122.67936, 45.51432], reach: 12, look: 3 }, // Wells Fargo Center
   { at: [-122.67761, 45.51317], reach: 14, look: 4 }, // KOIN Center
-  { at: [-122.68384, 45.52223], reach: 10, look: 5 }, // Twelve West
 
   { at: fromMeters(droid.at), reach: 6, look: GLASS, color: "#8f7e5e", tall: droid.tall, over: 40 }, // The R2-D2 building
+
+  { at: fromMeters([1221, -1068.8]), reach: 6, look: BANDS, color: "#eef0f0", over: 20 }, // Behind Bonneville Power
 
   // Around the courthouse.
   { at: fromMeters([-302, 696]), reach: 13, look: 10, color: "#fbfaf6", tall: 94 }, // The courthouse
@@ -82,7 +85,7 @@ export const replaced: { at: LngLat; reach: number }[] = [
   { at: [-122.71629, 45.5252], reach: 8 }, // Pittock Mansion
   { at: fromMeters(stadiumMiddle), reach: 84 },
   { at: fromMeters(topStation), reach: 9 },
-  ...[...roseQuarterReplaces, ...omsiReplaces, ...shipReplaces, ...stationReplaces, ...waterReplaces].map(({ at, reach }) => ({ at: fromMeters(at), reach })),
+  ...[...roseQuarterReplaces, ...omsiReplaces, ...shipReplaces, ...stationReplaces, ...waterReplaces, ...towersReplace, ...lloydReplaces, ...pantoneReplaces].map(({ at, reach }) => ({ at: fromMeters(at), reach })),
 ];
 
 /** Where no trees go, so they don't hide a model: around a spot, or along a line. In meters. */
@@ -99,6 +102,7 @@ export const clearings: { from: Flat; to?: Flat; reach: number }[] = [
   ...stationClearings,
   ...waterClearings,
   ...bunyanClearings,
+  ...pantoneClearings,
   { from: topStation, to: [-985, 2335], reach: 28 },
 ];
 
@@ -263,22 +267,6 @@ function addBigPinkRoof(shapes: Shapes) {
   shapes.beam(line.at(13, 9, 164.6), line.at(19, 9, 164.6), 1.2);
 }
 
-// Four small wind turbines stand on the roof.
-function addTwelveWest(shapes: Shapes) {
-  const [x, y] = toMeters(-122.68384, 45.52223);
-  shapes.color = rgb("#8d99a3");
-  for (let i = 0; i < 4; i++) {
-    shapes.newPart();
-    const at: Flat = [x - 14 + i * 9.5, y - 6 + i * 3.6];
-    const hub: Vec = [at[0], at[1], 96];
-    shapes.beam([at[0], at[1], 81], hub, 0.8);
-    for (let blade = 0; blade < 3; blade++) {
-      const angle = i * 0.7 + (blade * Math.PI * 2) / 3;
-      shapes.beam(hub, [hub[0] + Math.cos(angle) * 6, hub[1] + 1, hub[2] + Math.sin(angle) * 6], 0.8);
-    }
-  }
-}
-
 // Pointed plum-colored roofs on the little hotel by the river.
 function addRiverHotel(shapes: Shapes) {
   shapes.color = rgb("#8a5a6b");
@@ -296,7 +284,9 @@ export function addLandmarks(shapes: Shapes) {
   addSandyJug(shapes);
   addPittockMansion(shapes);
   addBigPinkRoof(shapes);
-  addTwelveWest(shapes);
+  addTowers(shapes);
+  addLloyd(shapes);
+  addPantoneWall(shapes);
   addKoinCrown(shapes);
   addUnionStation(shapes);
   addGardens(shapes);

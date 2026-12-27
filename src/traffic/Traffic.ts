@@ -109,6 +109,17 @@ function boats(seconds: number): Vehicle[] {
   return fleet.map(([model, color, long, speed, start, side], i) => ({ id: `boat ${i}`, trip: `boat ${i}`, model, color, long, up: 0, ...shuttle(river, start + seconds * speed, side, 40) }));
 }
 
+// Up NE 7th, over the bike bridge, and back.
+const bikeWay = new Path(([[-122.65867, 45.52506], [-122.65867, 45.52572], [-122.65865, 45.52585], [-122.65858, 45.52598], [-122.65864, 45.52609], [-122.65864, 45.52728], [-122.65863, 45.52737], [-122.65858, 45.52771], [-122.65864, 45.52786], [-122.6586, 45.52863], [-122.6586, 45.52932], [-122.65861, 45.53005]] as LngLat[]).map((spot) => toMeters(...spot)));
+
+/** Always made up, so there's always someone on the bike bridge. */
+function bikes(seconds: number): Vehicle[] {
+  return ["#d63a3f", "#3c78c3", "#5aa27a", "#e6dfd0", "#8a5a8c", "#f3cf4a", "#e2752c"].map((color, i, { length }) => {
+    const spot = shuttle(bikeWay, (i / length) * bikeWay.length * 2 + seconds * 6 + Math.sin(seconds / 9 + i * 2) * 14, 2.4, 4);
+    return { id: `bike ${i}`, trip: `bike ${i}`, model: "bike", color, ...spot, up: roadHeight([spot.x, spot.y], spot.heading) };
+  });
+}
+
 /** A real one, gliding from where it was drawn to where it was last seen. */
 type Seen = {
   report: Report;
@@ -187,6 +198,7 @@ export class Traffic {
       // Made-up ones stay on the ground while there are real ones in the air.
       ...airport(seconds, (carLength * LENGTHS.plane) / LENGTHS.max).filter(({ up }) => up === 0 || now - this.lastPlane > FORGET_AFTER),
       ...boats(seconds),
+      ...bikes(seconds),
     ];
     for (const [id, seen] of this.seen) {
       if (now - seen.since > FORGET_AFTER) {

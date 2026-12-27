@@ -1,6 +1,7 @@
 import { Ball } from "./Ball";
 import { Cat } from "./Cat";
 import { insideBy, isClear } from "../map/cityEdge";
+import { deckUnder } from "../map/sketch/models/bridges";
 import type { Flat, LngLat } from "../map/ground";
 import { fromMeters, toMeters, toWorld } from "../map/ground";
 import { ACTS, type ActName, actsAt } from "./draw/acts";
@@ -213,10 +214,10 @@ export class Crowd {
     return square.ground[cell(worldY) * GROUND_CELLS + cell(worldX)];
   }
 
-  /** Building height in meters or WATER (see buildGround.ts), if that part of town has loaded. */
+  /** Building or deck height in meters, or WATER (see buildGround.ts), if that part of town has loaded. */
   groundAt(x: number, y: number): number | undefined {
     const cell = this.cellAt(x, y);
-    return cell === GRASS ? 0 : cell;
+    return cell === GRASS || cell === 0 ? deckUnder([x, y]) : cell;
   }
 
   /** After being played with, they carry on wherever they ended up. */
@@ -228,7 +229,7 @@ export class Crowd {
     if (w.gathering && Math.hypot(w.gathering[0] - w.x, w.gathering[1] - w.y) > 50) w.gathering = undefined;
     const under = this.groundAt(w.x, w.y);
     if (under === WATER) return this.begin(w, any(actsAt("water")));
-    if (w.up > 0) {
+    if (w.up > 0 && !deckUnder([w.x, w.y])) {
       // Up on a roof, they enjoy it for a while.
       if (Math.random() < 0.7) return this.begin(w, any([...actsAt("roof"), "dance", "read", "guitar", "headstand"]));
       return this.climbDown(w);
@@ -249,7 +250,7 @@ export class Crowd {
   private finish(w: Walker) {
     w.act = undefined;
     w.actAt = this.time + between(12, 45);
-    if (w.up > 0) this.climbDown(w);
+    if (w.up > 0 && !deckUnder([w.x, w.y])) this.climbDown(w);
   }
 
   private climbDown(w: Walker) {
@@ -330,7 +331,7 @@ export class Crowd {
 
   /** No buildings or water in between. */
   private clearWay(w: Walker, x: number, y: number) {
-    for (let t = 0; t <= 1; t += 0.05) if (this.groundAt(w.x + (x - w.x) * t, w.y + (y - w.y) * t) !== 0) return false;
+    for (let t = 0; t < 1.01; t += 0.05) if (this.groundAt(w.x + (x - w.x) * t, w.y + (y - w.y) * t) !== 0) return false;
     return true;
   }
 
@@ -403,6 +404,10 @@ export class Crowd {
     w.dy += (dy - w.dy) * turn;
     w.steps += seconds * 1.5;
     w.moving = true;
+    const before = w.up;
+    w.up = deckUnder([w.x, w.y]);
+    // It's a bike bridge, after all.
+    if (w.up && !before && !w.act && Math.random() < 0.7) this.begin(w, any(["bike", "bike", "tallBike"]));
   }
 
   private stroll(w: Walker, { to: [x, y], act }: NonNullable<Walker["errand"]>, seconds: number) {

@@ -1,12 +1,13 @@
-// Simple models of the bridges over the Willamette, and of I-5 over the Columbia. Spans and tower heights
+// Simple models of the bridges over the Willamette, of I-5 over the Columbia, and of the one for bikes over I-84. Spans and tower heights
 // follow the real ones, but roadways sit lower than in life, because the map's
 // ground is flat and the ramps need to come down to it.
+import { BIKE_BRIDGE, alongBikeBridge } from "../../bikeBridge";
 import { HAWTHORNE_TRIM, bridgeColors } from "../../bridgeColors";
 import { ink, rgb } from "../../palette";
 import riverBridges from "../../riverBridges.json";
 import { type Flat, toMeters } from "../../ground";
 import { ease } from "../../../traffic/Path";
-import { type RaisedRoad, addRaisedRoads, heightOn, jointed, listedRoads, sameWay } from "./raisedRoads";
+import { PAVEMENT, type RaisedRoad, STRIPE, addRaisedRoads, heightOn, jointed, listedRoads, sameWay } from "./raisedRoads";
 import { Axis, type Color, type Shapes, type Vec } from "./Shapes";
 
 type Bridge = {
@@ -551,6 +552,45 @@ const bridges: Bridge[] = [
     },
   },
   {
+    // For bikes and feet, over the Banfield. Two white arches lean away from each other, and dive under the deck at one end.
+    ...BIKE_BRIDGE,
+    deck: 8.5,
+    span: [37, 95.5],
+    rampWidth: BIKE_BRIDGE.width,
+    build(b) {
+      const { length } = b.axis;
+      const deck = (t: number) => b.deck * ease(Math.min(t, length - t) / 37);
+      b.painted(PAVEMENT, () => b.road(37, 95.5));
+      b.painted(STRIPE, () => {
+        for (let t = 40; t < 93; t += 6) b.line([t, 0, b.deck + 0.2], [t + 3, 0, b.deck + 0.2], 0.5);
+      });
+      const edge = b.half - 0.3;
+      b.painted(rgb("#a9afb5"), () => {
+        for (const s of [-edge, edge]) {
+          for (let t = 6; t < length - 6; t += 4) {
+            b.line([t, s, deck(t) + 1.5], [t + 4, s, deck(t + 4) + 1.5], 0.3);
+            b.line([t, s, deck(t)], [t, s, deck(t) + 1.5], 0.3);
+          }
+        }
+      });
+      const arch = range(12, 104, 18).map((t): Vec => [t, b.half + 0.4 + 3 * hump(t, 12, 104), 1 + 15.5 * hump(t, 12, 104)]);
+      // White on white needs real ink.
+      b.shapes.ownInk = false;
+      b.shapes.newPart();
+      for (const side of [-1, 1]) {
+        const at = ([t, s, z]: Vec): Vec => [t, s * side, z];
+        arch.forEach((p, i) => {
+          if (i) b.line(at(arch[i - 1]), at(p), 1.6);
+          if (p[2] > deck(p[0]) + 1) b.line(at(p), [p[0], b.half * side, deck(p[0])], 0.4);
+        });
+        // At the north end, they and two struts stand on one foot.
+        for (const t of [92, 116]) b.line([104, side * (b.half + 0.4), 1], [t, side * (b.half - 0.6), deck(t) - 1], 0.9);
+      }
+      b.shapes.ownInk = true;
+      b.painted(rgb("#c9c7c0"), () => b.box(101, 107, -b.half - 1.6, b.half + 1.6, 0, 1.6));
+    },
+  },
+  {
     // I-5 to Vancouver: two green bridges side by side, a row of humps, and a lift by the far shore.
     name: "Interstate Bridge",
     from: [-122.677919, 45.6136],
@@ -648,6 +688,10 @@ export function roadHeight(p: Flat, heading: number): number {
   }
   return 0;
 }
+
+const bikeBridge = roads.find(({ bridge }) => bridge.name === BIKE_BRIDGE.name)!;
+/** How high the deck of the bike bridge is, for people. 0 anywhere else. */
+export const deckUnder = (p: Flat) => (alongBikeBridge(p) === undefined ? 0 : roadHeight(p, bikeBridge.axis.heading));
 
 /** The bridges that open, and which part of them does. */
 export const drawbridges = roads.flatMap(({ bridge: { name, opens, width }, axis }) => (opens ? [{ name, axis, opens, half: width / 2 }] : []));

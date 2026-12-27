@@ -3,7 +3,7 @@ import type { Flat } from "../../ground";
 export type Color = number[];
 export type Vec = [number, number, number];
 
-export const MESH_FLOATS = 12; // position, normal, color, own-ink flag, face, move
+export const MESH_FLOATS = 13; // position, normal, color, look, face, move, how far along the wall
 export const BEAM_FLOATS = 13; // from, to, width, color, own-ink flag, face, move
 
 /** A piece of a drawbridge that moves by itself. */
@@ -13,6 +13,18 @@ export type Move = {
   /** How it's moved, as a matrix, when the bridge is this far open: from 0 to 1. */
   at: (open: number) => number[];
 };
+
+type Windows = { /** Meters from one window to the next, along the wall and up. */ every: Flat; /** How much of that is glass. */ open: Flat; /** Two shades, mostly the first. */ glass: [string, string] };
+/** Rows of windows for the walls of a model, drawn by the shader so they stay soft from far away. */
+export const windowKinds = {
+  twelveWest: { every: [2.5, 3.9], open: [0.86, 0.78], glass: ["#5f93a6", "#35677d"] },
+  elevenWest: { every: [3.05, 3.9], open: [0.8, 0.7], glass: ["#232a39", "#3b4c63"] },
+  elevenWestBase: { every: [30, 3.9], open: [1, 0.6], glass: ["#1f2532", "#1f2532"] },
+  stateOffice: { every: [3.6, 4.1], open: [0.42, 0.46], glass: ["#565f6e", "#565f6e"] },
+  stateOfficeBay: { every: [30, 4.1], open: [1, 0.56], glass: ["#454e5e", "#454e5e"] },
+  bonneville: { every: [3.4, 4.3], open: [0.84, 0.56], glass: ["#4d5866", "#66727f"] },
+  screen: { every: [1.4, 1.4], open: [0.5, 0.5], glass: ["#c4c6cb", "#d5d7da"] },
+} satisfies Record<string, Windows>;
 
 /** Collects the solid shapes and thin beams that make up every model. */
 export class Shapes {
@@ -26,6 +38,9 @@ export class Shapes {
   color: Color = [1, 1, 1];
   /** Outline in a darker shade of the model's own color, not in black ink. */
   ownInk = false;
+
+  /** What the sides of a `prism` have on them. */
+  windows?: keyof typeof windowKinds;
 
   /** Everything added until the next call shares one outline. */
   newPart() {
@@ -43,7 +58,7 @@ export class Shapes {
     this.beams.push(...from, ...to, width, ...this.color, this.ownInk ? 1 : 0, this.face, this.move);
   }
 
-  polygon(points: Vec[], ownFace = false) {
+  polygon(points: Vec[], ownFace = false, along?: number[]) {
     if (ownFace) this.face++;
     const [a, b, c] = points;
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -51,9 +66,11 @@ export class Shapes {
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const length = Math.hypot(n[0], n[1], n[2]) || 1;
     const first = this.vertices.length / MESH_FLOATS;
-    for (const p of points) {
-      this.vertices.push(...p, n[0] / length, n[1] / length, n[2] / length, ...this.color, this.ownInk ? 1 : 0, this.face, this.move);
-    }
+    // 0 is outlined in black ink, 1 in its own color, and the rest have windows.
+    const look = along && this.windows ? Object.keys(windowKinds).indexOf(this.windows) + 2 : this.ownInk ? 1 : 0;
+    points.forEach((p, i) => {
+      this.vertices.push(...p, n[0] / length, n[1] / length, n[2] / length, ...this.color, look, this.face, this.move, along?.[i] ?? 0);
+    });
     for (let i = 2; i < points.length; i++) this.indices.push(first, first + i - 1, first + i);
   }
 
@@ -64,9 +81,12 @@ export class Shapes {
     const upper = outline.map(([x, y]): Vec => [cx + (x - cx) * topScale, cy + (y - cy) * topScale, top]);
     const lower = outline.map(([x, y]): Vec => [x, y, bottom]);
     this.newPart();
-    outline.forEach((_, i) => {
+    let along = 0;
+    outline.forEach(([x, y], i) => {
       const j = (i + 1) % outline.length;
-      this.polygon([upper[i], upper[j], lower[j], lower[i]], eachSide && i > 0);
+      const end = along + Math.hypot(outline[j][0] - x, outline[j][1] - y);
+      this.polygon([upper[i], upper[j], lower[j], lower[i]], eachSide && i > 0, [along, end, end, along]);
+      along = end;
     });
     if (topScale > 0.02) this.polygon(upper, true);
   }

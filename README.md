@@ -162,6 +162,12 @@ Worth reading:
   and the ramps have to reach it. Ramps follow `riverBridges.json`, a copy of 13
   crossings from the map data (December 2026). Zoomed far out, bridges are plain
   lines, and I-205 always is.
+- **The bike bridge:** the [Blumenauer Bridge](https://en.wikipedia.org/wiki/Blumenauer_Bridge)
+  over the Banfield is the one bridge characters can cross, and most of them get on
+  a bike for it. `bikeBridge.ts` says where it is, for both the model and the
+  walkers. The riders in helmets are part of the made-up traffic, and always there.
+  Its deck is about a third wider than life, and it climbs, since the freeway
+  here isn't in a gully.
 - **Raised roads:** the ramps by Union Station and the freeway tangle west of the
   Fremont Bridge are listed in `raisedRoads.json`: which bridge they belong to, how
   wide they are, and their line as longitude, latitude and meters up. Two roads can
@@ -190,7 +196,7 @@ Worth reading:
   and [Ross Island](https://en.wikipedia.org/wiki/Ross_Island_Bridge). Fremont, Marquam,
   Sellwood, the railroad bridge and the Columbia bridges are best guesses.
 - **Landmarks:** buildings use their real color where OpenStreetMap has one. Big
-  Pink, the Portland Building, Wells Fargo Center, KOIN Center and Twelve West
+  Pink, the Portland Building, Wells Fargo Center and KOIN Center
   have hand-made walls. The Sandy Jug and Pittock Mansion are models, both bigger
   than life. So are the Duckworth dock, the rose gardens at Ladd's (the pattern of
   beds is simplified) and the headstones at Lone Fir, which are made up. A few
@@ -206,7 +212,12 @@ Worth reading:
   have the second one, so its spot comes from an aerial photo, right to about 10
   meters. Paul Bunyan (`bunyan.ts`) is over twice his real 31 feet, and faces south
   here. In life [he looks north](https://npgallery.nps.gov/NRHP/GetAsset/NRHP/08001393_text),
-  and we'd only see his back. Courthouse, South Waterfront and hospital
+  and we'd only see his back. Twelve West and 11W (`twelveWest.ts`) are models with
+  their own massing. Twelve West's wind turbines have come down in life, but keep
+  spinning here. Bonneville Power, the
+  [State Office Building](https://en.wikipedia.org/wiki/Portland_State_Office_Building)
+  with its dome of ribs, and the printers' wall of giant color chips by the freeway
+  are in `lloyd.ts`. Models get rows of windows from `windowKinds` in `Shapes.ts`. Courthouse, South Waterfront and hospital
   buildings get their walls from the `facades` list. The hill under the hospital
   is missing, since the ground is flat, so the buildings up there are taller.
 - **The tram and the swifts** move, in `src/traffic/SkyLayer.ts`. The two cars,

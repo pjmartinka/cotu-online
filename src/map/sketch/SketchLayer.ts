@@ -445,7 +445,7 @@ export class SketchLayer implements CustomLayerInterface {
     this.meshVao = gl.createVertexArray()!;
     gl.bindVertexArray(this.meshVao);
     fill(gl.ARRAY_BUFFER, new Float32Array(shapes.vertices));
-    describe(0, [3, 3, 3, 3], MESH_FLOATS, 0);
+    describe(0, [3, 3, 3, 4], MESH_FLOATS, 0);
     fill(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(shapes.indices));
     this.meshCount = shapes.indices.length;
 

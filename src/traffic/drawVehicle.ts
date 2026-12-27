@@ -4,7 +4,7 @@
 import { START } from "../map/camera";
 import { INK, type Pen, type Spot, darker, line, mix, outline, shape } from "../people/draw/pen";
 
-export type Model = "bus" | "max" | "streetcar" | "plane" | Boat;
+export type Model = "bus" | "max" | "streetcar" | "plane" | "bike" | Boat;
 export type Boat = "tug" | "dragonBoat" | "sailboat" | BigBoat | Upright;
 export type BigBoat = "paddleWheeler" | "spirit" | "barge" | "tallShip";
 /** Tall things that stand on a big boat. They're drawn by themselves, so a raised bridge can be in front of one and behind the next. */
@@ -13,11 +13,11 @@ export const BIG_BOATS: Model[] = ["paddleWheeler", "spirit", "barge", "tallShip
 export const UPRIGHTS: Model[] = ["mast", "containers", "wheelhouse"];
 
 /** How long each is, compared with a bus. Trains are measured by the car. Boats have a length of their own. */
-export const LENGTHS = { bus: 1, max: 1.55, streetcar: 1.4, plane: 1.9 };
+export const LENGTHS = { bus: 1, max: 1.55, streetcar: 1.4, plane: 1.9, bike: 0.62 };
 export const lengthOf = (model: Model) => (LENGTHS as Partial<Record<Model, number>>)[model] ?? 1;
 export const onWheels = (model: Model) => model === "bus" || model === "max" || model === "streetcar";
 /** Pictures in the loop, for the ones with moving parts. */
-export const MOVING: Partial<Record<Model, number>> = { paddleWheeler: 4, dragonBoat: 4 };
+export const MOVING: Partial<Record<Model, number>> = { paddleWheeler: 4, dragonBoat: 4, bike: 4 };
 
 type Point = [along: number, right: number, up: number];
 const WHITE = "#fbfaf5";
@@ -141,6 +141,43 @@ const MODELS: Record<Model, (s: Solids, color: string, frame: number) => void> =
     s.flat(WHITE, [[-37, 0, 4], [-50, 18, 5], [-55, 18, 5], [-49, 0, 4]]);
     s.flat(WHITE, [[-37, 0, 4], [-50, -18, 5], [-55, -18, 5], [-49, 0, 4]]);
     s.flat(color, [[-33, 0, 7], [-48, 0, 27], [-55, 0, 27], [-49, 0, 6]]);
+  },
+  // Drawn a good deal bigger than the traffic, or you'd never see who's riding.
+  bike(s, color, frame) {
+    const wheel = (along: number) => {
+      const ring = Array.from({ length: 13 }, (_, i): Point => [along + Math.cos((i / 6) * Math.PI) * 12, 0, 12 + Math.sin((i / 6) * Math.PI) * 12]);
+      s.line(INK, 4, ...ring);
+      const turn = (frame / 4) * (Math.PI / 2);
+      for (const spoke of [turn, turn + Math.PI / 2]) s.line("#8d8d95", 1.2, [along - Math.cos(spoke) * 10, 0, 12 + Math.sin(spoke) * 10], [along + Math.cos(spoke) * 10, 0, 12 - Math.sin(spoke) * 10]);
+    };
+    const leg = (side: number) => {
+      const turn = -(frame / 4) * Math.PI * 2 + (side > 0 ? 0 : Math.PI);
+      const foot: Point = [Math.cos(turn) * 6, side * 4, 13 + Math.sin(turn) * 6];
+      const knee: Point = [foot[0] * 0.4 + 8, side * 4.6, 27 + Math.sin(turn) * 5];
+      s.line(INK, 9, [-8, side * 3, 38], knee, foot);
+      s.line("#4a5a78", 5, [-8, side * 3, 38], knee, foot);
+    };
+    const near = s.faces(0, 1) ? 1 : -1;
+    s.flat("rgb(43 42 53 / 0.22)", [[32, -5, 0], [32, 5, 0], [-32, 5, 0], [-32, -5, 0]], 0);
+    leg(-near);
+    wheel(-19);
+    wheel(19);
+    s.line(INK, 6, [-19, 0, 12], [-9, 0, 32], [13, 0, 31], [0, 0, 13], [-9, 0, 32]);
+    s.line("#fbfaf5", 3, [-19, 0, 12], [-9, 0, 32], [13, 0, 31], [0, 0, 13], [-9, 0, 32]);
+    s.line(INK, 5, [19, 0, 12], [13, 0, 38]);
+    s.line(INK, 4, [13, -8, 39], [13, 8, 39]);
+    leg(near);
+    s.line(INK, 20, [-8, 0, 42], [-1, 0, 58]);
+    s.line(color, 14, [-8, 0, 42], [-1, 0, 58]);
+    for (const side of [-near, near]) {
+      s.line(INK, 8, [0, side * 6, 58], [13, side * 7, 41]);
+      s.line(color, 4.4, [0, side * 6, 58], [12, side * 7, 42]);
+    }
+    s.line(INK, 25, [2, 0, 74], [2.1, 0, 74]);
+    s.line("#e3a97c", 19, [2, 0, 74], [2.1, 0, 74]);
+    // A helmet, since this is Portland.
+    s.line(INK, 19, [-3, 0, 82], [5, 0, 82]);
+    s.line(AMBER, 13, [-3, 0, 82], [5, 0, 82]);
   },
   paddleWheeler(s, color, frame) {
     wake(s, 13);
