@@ -1,6 +1,7 @@
 // The big green water tanks on legs in North Portland.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import type { Shapes, Vec } from "./Shapes";
 
 const GREEN = rgb("#74cfa6");
@@ -13,11 +14,11 @@ const overlook: Flat = [-1242, -4064];
 const stJohns: Flat = [-6244.5, -7350.3];
 const standpipe: Flat = [-6235.7, -7374];
 
-export const waterReplaces: { at: Flat; reach: number }[] = [
+const replaces: Landmark["replaces"] = [
   { at: stJohns, reach: 4 },
   { at: standpipe, reach: 3 },
 ];
-export const waterClearings: { from: Flat; to?: Flat; reach: number }[] = [
+const clearings: Landmark["clearings"] = [
   { from: overlook, to: [-1234, -4048], reach: 21 },
   { from: stJohns, to: standpipe, reach: 17 },
   { from: stJohns, to: [-6236, -7334], reach: 13 },
@@ -51,7 +52,7 @@ function addBalcony(shapes: Shapes, at: Flat, radius: number, z: number) {
   }
 }
 
-export function addWaterTowers(shapes: Shapes) {
+function addWaterTowers(shapes: Shapes) {
   addLegs(shapes, overlook, 14, 16.5, 14.6, 23, 1.7);
   shapes.color = rgb("#4f9d7f");
   shapes.turned(overlook, [[0.01, 15], [8, 17], [14.4, 23]], 32);
@@ -90,3 +91,5 @@ export function addWaterTowers(shapes: Shapes) {
     shapes.beam(around(standpipe, 5.5, a * 9, 1 + a * 34), around(standpipe, 5.5, b * 9, 1 + b * 34), 0.9);
   }
 }
+
+export const waterTowers: Landmark = { add: addWaterTowers, replaces, clearings };

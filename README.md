@@ -32,7 +32,8 @@ Every change to the `main` branch is published automatically by
 | Bridge colors | `src/map/bridgeColors.ts` |
 | Bridge models | `src/map/sketch/models/bridges.ts` |
 | Ramps and other roads above the ground | `src/map/raisedRoads.json`, drawn by `src/map/sketch/models/raisedRoads.ts` |
-| Landmarks with their own look | `src/map/sketch/models/landmarks.ts` |
+| Landmarks with their own look | One file each in `src/map/sketch/models/`, listed in `landmarks.ts` |
+| Buildings that only need different walls | `src/map/sketch/models/plainBuildings.ts` |
 | How buildings and trees spring up | `src/map/sketch/Spring.ts` |
 | House roofs, and their steepness | `src/map/sketch/roofs.ts` |
 | What a tapped building or place shows | `src/map/WhatsHere.ts` and `src/components/PlaceCard.tsx`, and our own names in `src/map/places.ts` |
@@ -209,6 +210,10 @@ Worth reading:
   [Morrison](https://multco.us/bridges/news/completed-paint-project-honors-history-morrison-bridge-creates-safer-crossing-community)
   and [Ross Island](https://en.wikipedia.org/wiki/Ross_Island_Bridge). Fremont, Marquam,
   Sellwood, the railroad bridge and the Columbia bridges are best guesses.
+- **One file per landmark.** It holds the model, the real buildings it replaces, the
+  trees to leave out and any special walls (`landmark.ts` explains each). To add one,
+  write its file and add it to the end of the list in `landmarks.ts`. The name that
+  shows when it's tapped goes in `buildings` in `src/map/places.ts`.
 - **Landmarks:** buildings use their real color where OpenStreetMap has one. Big
   Pink, the Portland Building, Wells Fargo Center and KOIN Center
   have hand-made walls. The Sandy Jug and Pittock Mansion are models, both bigger

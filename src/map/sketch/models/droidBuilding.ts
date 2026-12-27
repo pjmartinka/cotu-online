@@ -3,13 +3,14 @@
 // are drawn in `facade` in shaders.ts.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import { GLASS, type Landmark } from "./landmark";
 import type { Shapes, Vec } from "./Shapes";
 
 const WALLS = 47; // Meters up to where the shoulders start.
 const ROOF = 63;
-export const droid = { at: [-60.4, -531.3] as Flat, tall: WALLS };
+const MIDDLE: Flat = [-60.4, -531.3];
 
-const [cx, cy] = droid.at;
+const [cx, cy] = MIDDLE;
 // Clockwise from above. Long sides and short ones take turns.
 const sides: Flat[] = [
   [-84.4, -534.9], [-65.2, -554.9], [-55.5, -555.3], [-36.7, -536.5], [-36.3, -526.5], [-53.9, -507.3], [-63.9, -507.3], [-84, -524.8],
@@ -118,8 +119,14 @@ function addPodium(shapes: Shapes) {
   skirt(sides[2], sides[3], [-37.2, -555.6], [-55.5, -555.6], [-36.8, -536.5]);
 }
 
-export function addDroidBuilding(shapes: Shapes) {
+function addDroidBuilding(shapes: Shapes) {
   addPodium(shapes);
   addShoulders(shapes);
   addFace(shapes);
 }
+
+const facades: Landmark["facades"] = [
+  { at: MIDDLE, reach: 6, look: GLASS, color: "#8f7e5e", tall: WALLS, over: 40 },
+];
+
+export const droidBuilding: Landmark = { add: addDroidBuilding, facades };

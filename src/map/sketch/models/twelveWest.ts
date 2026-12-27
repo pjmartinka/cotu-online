@@ -2,6 +2,7 @@
 // glass with a garden on top, and 11W, nearly black, with a pool halfway up.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import { Axis, type Color, type Shapes, type Vec, outline } from "./Shapes";
 
 const PALE = rgb("#eceae2");
@@ -11,7 +12,7 @@ const DRY = rgb("#b98d55");
 const SOLAR = rgb("#3d4f82");
 const POOL = rgb("#6fd3c4");
 
-export const towersReplace: { at: Flat; reach: number }[] = [
+const replaces: Landmark["replaces"] = [
   { at: [-984.4, -225.8], reach: 3 },
   { at: [-1007.4, -233.4], reach: 3 },
   { at: [-922, -150.1], reach: 3 },
@@ -124,7 +125,9 @@ function addElevenWest(shapes: Shapes) {
   for (let t = 33; t < 48; t += 3) tower.block(GRAY, [t, t + 1.7, 10, 15.5], 91, 93);
 }
 
-export function addTowers(shapes: Shapes) {
+function addTowers(shapes: Shapes) {
   addTwelveWest(shapes);
   addElevenWest(shapes);
 }
+
+export const twelveWest: Landmark = { add: addTowers, replaces };

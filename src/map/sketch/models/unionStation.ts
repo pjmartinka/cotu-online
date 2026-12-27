@@ -2,6 +2,7 @@
 // long canopies along the tracks.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import { Axis, type Shapes, type Vec, outline, pane } from "./Shapes";
 
 const BRICK = rgb("#bd6f56");
@@ -17,7 +18,7 @@ const line = new Axis([-450, -1035], [-385.3, -958.75]);
 const spot = (t: number, side: number) => line.at(t, side, 0).slice(0, 2) as Flat;
 type Box = [t0: number, t1: number, s0: number, s1: number];
 
-export const stationReplaces: { at: Flat; reach: number }[] = [
+const replaces: Landmark["replaces"] = [
   ...([[60, 27], [52, -8], [-26, 10], [69, 23], [118, 16], [168, 9]] as Flat[]).map(([t, s]) => ({ at: spot(t, s), reach: 12 })),
   ...([[171, 6], [176, 6], [160, 6]] as Flat[]).map(([t, s]) => ({ at: spot(t, s), reach: 8 })),
   { at: [-433.6, -987.8], reach: 9 },
@@ -25,7 +26,7 @@ export const stationReplaces: { at: Flat; reach: number }[] = [
   { at: [-471.5, -1041.2], reach: 5 },
   { at: [-447.3, -976.2], reach: 6 },
 ];
-export const stationClearings: { from: Flat; to?: Flat; reach: number }[] = [
+const clearings: Landmark["clearings"] = [
   { from: spot(-50, 10), to: spot(205, 10), reach: 20 },
   { from: spot(-60, -18), to: spot(215, -18), reach: 16 },
   { from: spot(45, 45), reach: 16 },
@@ -212,7 +213,7 @@ function chimney(shapes: Shapes, t: number, s: number, top: number) {
   shapes.prism(outline(line, t - 1.7, t + 1.7, s - 1.7, s + 1.7), top, top + 1);
 }
 
-export function addUnionStation(shapes: Shapes) {
+function addUnionStation(shapes: Shapes) {
   // The old baggage shed up against the ramp, and the wings next to it.
   block(shapes, [-44, -9, 1, 19], 5, rgb("#a8655a"));
   shapes.color = rgb("#b9756c");
@@ -267,3 +268,5 @@ export function addUnionStation(shapes: Shapes) {
   addPlatforms(shapes);
   addFootbridge(shapes);
 }
+
+export const unionStation: Landmark = { add: addUnionStation, replaces, clearings };

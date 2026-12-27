@@ -2,6 +2,7 @@
 // flat, so the hill is missing and the top station stands on longer legs.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import { BANDS, GLASS, type Landmark } from "./landmark";
 import { Axis, type Shapes, type Vec } from "./Shapes";
 
 /** Each of the two tracks: from the bottom station, over the tower, to the top one. */
@@ -25,9 +26,9 @@ export function cableAt(track: number, along: number): Vec {
   return [x, y, z - SAG[part] * 4 * t * (1 - t)];
 }
 
-export const topStation: Flat = [-1006, 2301];
+const topStation: Flat = [-1006, 2301];
 
-export function addTram(shapes: Shapes) {
+function addTram(shapes: Shapes) {
   shapes.color = rgb("#5d666e");
   shapes.newPart();
   for (const track of [0, 1]) {
@@ -82,3 +83,12 @@ export function addTram(shapes: Shapes) {
   shapes.color = rgb("#9fc4cf");
   shapes.prism(box(new Axis([-1018, 2297], [-1040, 2277]), 0, 30, 2.4), 32, 37);
 }
+
+const facades: Landmark["facades"] = [
+  // The hospital at the top. Taller here, to make up for the missing hill.
+  { at: [-1030, 2260], reach: 14, look: BANDS, color: "#f0e4cf", tall: 36, over: 4 },
+  { at: [-1117, 2331], reach: 25, look: BANDS, color: "#e9d9c6", tall: 30, over: 4 },
+  { at: [-1090, 2241], reach: 9, look: GLASS, color: "#8fc0cc", tall: 44, over: 20 },
+];
+
+export const tram: Landmark = { add: addTram, replaces: [{ at: topStation, reach: 9 }], clearings: [{ from: topStation, to: [-985, 2335], reach: 28 }], facades };

@@ -1,17 +1,18 @@
 // OMSI, the science museum in an old power station, and its submarine.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import { addDeck } from "./docks";
 import { Axis, type Shapes, type Vec, outline, pane } from "./Shapes";
 
 // The submarine, from its tail to its nose. The real one is 67 meters long.
 const sub = new Axis([329.5, 1337], [343, 1404]);
 
-export const omsiReplaces: { at: Flat; reach: number }[] = [
+const replaces: Landmark["replaces"] = [
   { at: [407.4, 1318], reach: 9 },
   { at: [336.9, 1370.3], reach: 7 },
 ];
-export const omsiClearings: { from: Flat; to?: Flat; reach: number }[] = [
+const clearings: Landmark["clearings"] = [
   { from: [336, 1365], to: [350, 1395], reach: 17 },
   { from: [408, 1250], to: [436, 1415], reach: 34 },
 ];
@@ -153,7 +154,9 @@ function addSubmarine(shapes: Shapes) {
   addDeck(shapes, [[350, 1380], [389, 1409.5]], { ...pier, wide: 3.4, deck: "#a9abb0" });
 }
 
-export function addOmsi(shapes: Shapes) {
+function addOmsi(shapes: Shapes) {
   addMuseum(shapes);
   addSubmarine(shapes);
 }
+
+export const omsi: Landmark = { add: addOmsi, replaces, clearings };

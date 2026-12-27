@@ -1,6 +1,7 @@
-// Roofs around the courthouse. The walls are drawn in `facade` in shaders.ts.
+// The courthouse and the buildings around it. How the walls look is in `facade` in shaders.ts.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import { BANDS, GLASS, type Landmark } from "./landmark";
 import { Axis, type Shapes, type Vec, outline } from "./Shapes";
 
 const PANEL = rgb("#4a4f63");
@@ -91,8 +92,23 @@ function addSolarRoof(shapes: Shapes) {
   }
 }
 
-export function addCourthouse(shapes: Shapes) {
+function addCourthouse(shapes: Shapes) {
   addCourthouseRoof(shapes);
   addRedRoof(shapes);
   addSolarRoof(shapes);
 }
+
+const facades: Landmark["facades"] = [
+  { at: [-302, 696], reach: 13, look: 10, color: "#fbfaf6", tall: 94 }, // The courthouse
+  { at: [-331, 763], reach: 9, look: 11, color: "#822b39" }, // The red one
+  { at: [-363, 847], reach: 12, look: BANDS, color: "#f6f3ec", over: 40 }, // The hotel with two wings
+  { at: [-453.8, 638.5], reach: 9, look: GLASS, color: "#5b8fae" }, // Federal building
+  { at: [-423, 564], reach: 12, look: BANDS, color: "#f1ecdf" }, // Justice Center
+  { at: [-352, 590], reach: 9, look: GLASS, color: "#5e8496" },
+  { at: [-397, 490], reach: 9, look: BANDS, color: "#dfe8f0" },
+  { at: [-323, 522], reach: 18, look: BANDS, color: "#f3f4f4" },
+  { at: [-250, 551], reach: 9, look: GLASS, color: "#a5c6d6", over: 30 }, // World Trade Center
+  { at: [-408, 738], reach: 14, look: BANDS, color: "#ecd6b1" },
+];
+
+export const courthouse: Landmark = { add: addCourthouse, facades };

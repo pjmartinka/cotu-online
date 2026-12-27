@@ -1,6 +1,7 @@
 // The floating walkway of the Eastbank Esplanade, and the Duckworth dock beside it.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import { Axis, type Shapes } from "./Shapes";
 
 const walkway: Flat[] = [
@@ -96,9 +97,9 @@ function addBridgeStairs(shapes: Shapes) {
 }
 
 /** Keeps trees from hiding the stairs. */
-export const dockClearings = [{ from: [410, -290] as Flat, to: [416, -235] as Flat, reach: 13 }];
+const clearings: Landmark["clearings"] = [{ from: [410, -290], to: [416, -235], reach: 13 }];
 
-export function addDocks(shapes: Shapes) {
+function addDocks(shapes: Shapes) {
   addDeck(shapes, southFloat, { wide: 7, top: 1.5, deck: "#ded6c8", piles: 11 });
   addDeck(shapes, southPier, { wide: 6, top: 2.2, deck: "#d9d2c4", piles: 0 });
   addDeck(shapes, lookout, { wide: 14, top: 2.4, deck: "#d9d2c4", piles: 0 });
@@ -117,3 +118,5 @@ export function addDocks(shapes: Shapes) {
   addDeck(shapes, gangway, { wide: 3, top: 1.4, deck: "#c9ccd0", piles: 0 });
   addDuck(shapes, [381, -546]);
 }
+
+export const docks: Landmark = { add: addDocks, clearings };

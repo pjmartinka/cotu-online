@@ -2,6 +2,7 @@
 // the one at the Greek Orthodox church on NE Glisan.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import type { Shapes } from "./Shapes";
 
 type Roost = { at: Flat; /** Where the chimney ends, in meters up. */ top: number };
@@ -13,7 +14,7 @@ export const roosts: Roost[] = [
 ];
 
 const dome: Flat = [3057, -737];
-export const roostClearings = [{ from: [3032, -752] as Flat, to: [3060, -712] as Flat, reach: 26 }];
+const clearings: Landmark["clearings"] = [{ from: [3032, -752], to: [3060, -712], reach: 26 }];
 
 // Half again as tall as they should be.
 function addChimney(shapes: Shapes, { at: [x, y], top }: Roost) {
@@ -40,7 +41,14 @@ function addChurchDome(shapes: Shapes) {
   shapes.beam([x - 1.4, y + 0.7, 29.4], [x + 1.4, y - 0.7, 29.4], 0.6);
 }
 
-export function addRoosts(shapes: Shapes) {
+function addRoosts(shapes: Shapes) {
   for (const roost of roosts) addChimney(shapes, roost);
   addChurchDome(shapes);
 }
+
+const facades: Landmark["facades"] = [
+  { at: [-2680, -1448], reach: 9, look: 9, color: "#cf8068", tall: 13, over: 4 }, // Chapman School
+  { at: [3047.2, -739.7], reach: 6, look: 9, color: "#dba888", tall: 9, over: 4 }, // The church
+];
+
+export const swiftRoosts: Landmark = { add: addRoosts, clearings, facades };

@@ -2,6 +2,7 @@
 // stays put. The one that goes up and down the river is in drawVehicle.ts.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import { Axis, type Shapes, type Vec, outline, pane } from "./Shapes";
 
 const WHITE = rgb("#fdfcf8");
@@ -12,7 +13,7 @@ const WHEEL = rgb("#a4523f");
 // From the paddlewheel to the bow. The shore is on the right, more than 0.
 const ship = new Axis([126, -27], [100, 40]);
 
-export const shipReplaces: { at: Flat; reach: number }[] = [
+const replaces: Landmark["replaces"] = [
   { at: [112.4, 4.2], reach: 9 },
   { at: [98.8, 2.6], reach: 5 },
 ];
@@ -64,7 +65,7 @@ function addWheel(shapes: Shapes) {
   for (const s of [-half - 0.7, half + 0.7]) shapes.beam(ship.at(1, s, 3.8), ship.at(middle, s, up), 1);
 }
 
-export function addMuseumShip(shapes: Shapes) {
+function addMuseumShip(shapes: Shapes) {
   // A barge to tie up to, with a shed on it.
   shapes.color = rgb("#7d7f80");
   shapes.prism(outline(ship, 5, 56, 8, 17), 0, 2.2);
@@ -108,3 +109,5 @@ export function addMuseumShip(shapes: Shapes) {
   shapes.newPart();
   shapes.beam(ship.at(69, 0, 4), ship.at(70, 0, 12), 0.35);
 }
+
+export const museumShip: Landmark = { add: addMuseumShip, replaces };

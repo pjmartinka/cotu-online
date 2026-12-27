@@ -3,11 +3,12 @@
 // map's camera, or we'd only ever see his back.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import { Axis, type Color, type Shapes, type Vec } from "./Shapes";
 
 const HERE: Flat = [-1199.7, -7078];
 const BIG = 2.25;
-export const bunyanClearings: { from: Flat; to?: Flat; reach: number }[] = [{ from: HERE, to: [-1184, -7049], reach: 13 }];
+const clearings: Landmark["clearings"] = [{ from: HERE, to: [-1184, -7049], reach: 13 }];
 
 const line = new Axis(HERE, [HERE[0] + 0.2, HERE[1] + 0.98]);
 /** To his left, toward us, and up, in meters on the real one. */
@@ -58,7 +59,7 @@ const stack = (from: Oval, to: Oval, steps: number, bulge = 0): Oval[] =>
     return a.map((v, k) => v + (b[k] - v) * t + (k < 2 ? more : 0)) as Oval;
   });
 
-export function addBunyan(shapes: Shapes) {
+function addBunyan(shapes: Shapes) {
   shapes.color = rgb("#c9c2b8");
   shapes.turned(HERE, [[3.4 * BIG, 0], [3.4 * BIG, 0.45 * BIG]], 24);
   shapes.color = rgb("#ddd5c9");
@@ -120,3 +121,5 @@ export function addBunyan(shapes: Shapes) {
   shapes.newPart();
   for (const up of [6, 6.6, 7.2]) shapes.beam(at(-0.1, 1.36 - Math.abs(up - 6.6) * 0.04, up), at(0.1, 1.36 - Math.abs(up - 6.6) * 0.04, up), 0.26 * BIG);
 }
+
+export const bunyan: Landmark = { add: addBunyan, clearings };

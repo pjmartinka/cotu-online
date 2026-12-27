@@ -1,6 +1,7 @@
 // Providence Park, home of the Timbers and the Thorns.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import { addField } from "./field";
 import { Axis, type Shapes, type Vec } from "./Shapes";
 
@@ -8,8 +9,8 @@ import { Axis, type Shapes, type Vec } from "./Shapes";
 const line = new Axis([-1587.5, -195], [-1623, -101]);
 const MIDDLE = line.length / 2;
 
-export const stadiumClearings = [{ from: line.at(-20, 0, 0).slice(0, 2) as Flat, to: line.at(105, 0, 0).slice(0, 2) as Flat, reach: 84 }];
-export const stadiumMiddle = line.at(MIDDLE, 0, 0).slice(0, 2) as Flat;
+const clearings: Landmark["clearings"] = [{ from: line.at(-20, 0, 0).slice(0, 2) as Flat, to: line.at(105, 0, 0).slice(0, 2) as Flat, reach: 84 }];
+const replaces: Landmark["replaces"] = [{ at: line.at(MIDDLE, 0, 0).slice(0, 2) as Flat, reach: 84 }];
 
 // The stands wrap around three sides of the field like a horseshoe, open to the
 // south. "Out" is 0 at the front row and 1 at the outside wall.
@@ -37,7 +38,7 @@ function band(shapes: Shapes, low: Vec[], high: Vec[], from = 0, to = low.length
   for (let i = from; i < to; i++) shapes.polygon([low[i], low[i + 1], high[i + 1], high[i]]);
 }
 
-export function addStadium(shapes: Shapes) {
+function addStadium(shapes: Shapes) {
   addField(shapes, { line, wide: 66, greens: ["#7cbd58", "#69ab4c"] });
   shapes.color = rgb("#2f7350");
   band(shapes, horseshoe(0, 1.2), horseshoe(0.42, 7.5));
@@ -86,3 +87,5 @@ export function addStadium(shapes: Shapes) {
   shapes.turned([x, y], [[3, 1.8], [1.6, 1.85]], 14);
   shapes.turned([x, y], [[1.6, 1.85], [0.01, 1.9]], 14);
 }
+
+export const stadium: Landmark = { add: addStadium, replaces, clearings };

@@ -1,6 +1,7 @@
 // The rose gardens in Ladd's Addition and Washington Park, and Lone Fir Cemetery.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import type { Shapes } from "./Shapes";
 
 /** The middle of each diamond garden. All four are the same size. */
@@ -47,7 +48,7 @@ const testBeds: [number, number, number, number][] = [
 const SHAKESPEARE: Flat = [-2638, 184];
 const STAGE: Flat = [-2627, 52];
 
-export const gardenClearings: { from: Flat; to?: Flat; reach: number }[] = [
+const clearings: Landmark["clearings"] = [
   { from: [-2660, 60], to: [-2650, 185], reach: 38 },
   { from: [-2628, 60], to: [-2612, 200], reach: 34 },
   // Each garden, and the trees on the near side that would hide it.
@@ -195,7 +196,7 @@ function addHeadstones(shapes: Shapes) {
   }
 }
 
-export function addGardens(shapes: Shapes) {
+function addGardens(shapes: Shapes) {
   // Black outlines on this many small things would turn into a smudge.
   shapes.ownInk = true;
   for (const [i, garden] of roseGardens.entries()) addRoseGarden(shapes, garden, i);
@@ -205,3 +206,5 @@ export function addGardens(shapes: Shapes) {
   addAmphitheater(shapes);
   addHeadstones(shapes);
 }
+
+export const gardens: Landmark = { add: addGardens, clearings };

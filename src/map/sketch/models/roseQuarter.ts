@@ -1,6 +1,7 @@
 // The Rose Quarter: the Moda Center, the Coliseum, and the grain silos by the river.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
+import type { Landmark } from "./landmark";
 import { Axis, type Shapes, type Vec, outline, pane } from "./Shapes";
 
 const flat = (line: Axis, t: number, side: number) => line.at(t, side, 0).slice(0, 2) as Flat;
@@ -12,14 +13,14 @@ const box: Flat[] = [[62.7, -1337.7], [148.8, -1405.4], [217, -1318.9], [131, -1
 // The row of silos, from the tall end down.
 const silos = new Axis([108, -1039], [179, -962]);
 
-export const roseQuarterReplaces: { at: Flat; reach: number }[] = [
+const replaces: Landmark["replaces"] = [
   { at: [340, -1265.4], reach: 14 },
   { at: [140, -1328], reach: 14 },
   { at: [138, -997.5], reach: 9 },
   { at: [141.3, -1038.7], reach: 7 },
   { at: [154, -1008.8], reach: 7 },
 ];
-export const roseQuarterClearings: { from: Flat; to?: Flat; reach: number }[] = [
+const clearings: Landmark["clearings"] = [
   { from: [336, -1300], to: [352, -1185], reach: 72 },
   { from: [140, -1328], to: [152, -1300], reach: 60 },
   { from: [100, -1045], to: [200, -935], reach: 28 },
@@ -219,10 +220,18 @@ function addSilos(shapes: Shapes) {
   shapes.beam(silos.at(2, out, 28), silos.at(78, out, 28), 2);
 }
 
-export function addRoseQuarter(shapes: Shapes) {
+function addRoseQuarter(shapes: Shapes) {
   addArena(shapes);
   addFountain(shapes, [274, -1192]);
   addForSale(shapes, [382, -1172]);
   addColiseum(shapes);
   addSilos(shapes);
 }
+
+const facades: Landmark["facades"] = [
+  // The exhibition hall between the Coliseum and the Moda Center.
+  { at: [211.5, -1224], reach: 6, look: 0, tall: 11, over: 4 },
+  { at: [241.4, -1246], reach: 6, look: 0, tall: 13, over: 4 },
+];
+
+export const roseQuarter: Landmark = { add: addRoseQuarter, replaces, clearings, facades };
