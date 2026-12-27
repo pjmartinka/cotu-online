@@ -4,15 +4,17 @@ import { Quads } from "../map/Quads";
 import { insideBy } from "../map/cityEdge";
 import { View, byZoom } from "../map/View";
 import { INK, type Pen, inside, shape } from "../people/draw/pen";
-import { LENGTHS, MOVING, drawVehicle, onWheels } from "./drawVehicle";
+import { BIG_BOATS, LENGTHS, MOVING, UPRIGHTS, drawVehicle, lengthOf, onWheels } from "./drawVehicle";
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
-type Picture = "vehicle" | "tag" | "card" | "sign" | "loaf";
+type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "loaf";
 
+const VEHICLE = { left: -88, top: -78, width: 176, height: 134 };
 const CELLS: Record<Picture, Cell> = {
-  vehicle: { left: -88, top: -78, width: 176, height: 134, detail: 1.25, count: 126 },
+  vehicle: { ...VEHICLE, detail: 1.25, count: 126 },
+  bigBoat: { ...VEHICLE, detail: 3, count: 14 },
   tag: { left: -170, top: -30, width: 340, height: 60, detail: 0.9, count: 40 },
   card: { left: -230, top: -10, width: 460, height: 130, detail: 1, count: 2 },
   sign: SIGN_CELL,
@@ -88,7 +90,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const long = byZoom(LONG, this.map.getZoom());
     if (this.map.getZoom() < FROM) return undefined;
     return this.placed
-      .map(({ vehicle, ...at }) => ({ vehicle, gap: Math.hypot(at.x - x, at.y - y) - long * LENGTHS[vehicle.model] * 0.45 }))
+      .map(({ vehicle, ...at }) => ({ vehicle, gap: Math.hypot(at.x - x, at.y - y) - long * lengthOf(vehicle.model) * 0.45 }))
       .filter(({ vehicle, gap }) => gap < 12 && lineName(vehicle))
       .sort((a, b) => a.gap - b.gap)[0]?.vehicle;
   }
@@ -99,22 +101,24 @@ export class TrafficLayer implements CustomLayerInterface {
     const nth = ((Math.round(turn / PART) % HEADINGS) + HEADINGS) % HEADINGS;
     const frames = MOVING[model] ?? 1;
     const frame = Math.floor((now / LOOP) * frames) % frames;
-    const scale = (meters ? meters / view.size : long * LENGTHS[model]) / 100;
+    const scale = (meters ? meters / view.size : long * lengthOf(model)) / 100;
     // The one someone tapped shows faintly through buildings, so it doesn't get lost.
     const picked = trip === this.traffic.picked;
     // How far its near end sticks out toward us, or a bridge would hide its own buses. Boats go under bridges.
-    const reach = onWheels(model) ? long * LENGTHS[model] * view.size * (0.5 * Math.abs(Math.sin(turn)) + 0.1) : 0;
-    const show = { depth: model === "mast" ? view.standingAt(at.x, at.y, 0) : view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3) * (at.up > NEAR_GROUND ? 1 : clamp(insideBy([at.x, at.y]) / 500 + 0.8)), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
-    const { vehicle, tag } = CELLS;
+    const reach = onWheels(model) ? long * lengthOf(model) * view.size * (0.5 * Math.abs(Math.sin(turn)) + 0.1) : 0;
+    const show = { depth: UPRIGHTS.includes(model) ? view.standingAt(at.x, at.y, at.up) : view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3) * (at.up > NEAR_GROUND ? 1 : clamp(insideBy([at.x, at.y]) / 500 + 0.8)), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
+    const { tag } = CELLS;
+    const vehicle = VEHICLE;
     if (model === "plane") {
       // Its shadow, down on the ground.
       const ground = view.place(at.x, at.y, 0);
       const wide = 60 * scale;
       quads.addBox(view, sheet.get("tag", "shadow", drawShadow), ground.x - wide, ground.y - wide * 0.4, ground.x + wide, ground.y + wide * 0.4, { ...show, hides: 0 });
     }
-    // Boats bob, and everything else rattles a little. A ship is too big for either.
-    const bob = model === "mast" || model === "tallShip" ? 0 : Math.sin(now * (MOVING[model] ? 2 : 9) + at.x) * (MOVING[model] ? 1.6 : 0.6) * scale;
-    const picture = sheet.get("vehicle", `${model} ${color} ${nth} ${frame}`, (pen) => drawVehicle(pen, model, color, nth * PART, frame));
+    // Boats bob, and everything else rattles a little. Big boats are too big for either.
+    const isBig = BIG_BOATS.includes(model);
+    const bob = isBig || UPRIGHTS.includes(model) ? 0 : Math.sin(now * (MOVING[model] ? 2 : 9) + at.x) * (MOVING[model] ? 1.6 : 0.6) * scale;
+    const picture = sheet.get(isBig ? "bigBoat" : "vehicle", `${model} ${color} ${nth} ${frame}`, (pen) => drawVehicle(pen, model, color, nth * PART, frame));
     // There's a drawing for every few degrees. In between, the closest one is tipped to match.
     const lean = (way: number) => Math.atan2(Math.sin(way) * Math.cos(view.pitch), Math.cos(way));
     const tip = lean(turn) - lean(nth * PART);
@@ -134,7 +138,7 @@ export class TrafficLayer implements CustomLayerInterface {
   }
 
   private addGlow(view: View, { vehicle: { model }, x, y }: Placed, long: number) {
-    const wide = long * LENGTHS[model] * 0.85;
+    const wide = long * lengthOf(model) * 0.85;
     this.quads.addBox(view, this.sheet.get("tag", "glow", drawGlow), x - wide, y - wide * 0.5, x + wide, y + wide * 0.5, { depth: -1, solid: 0.8, hides: 0 });
   }
 
@@ -144,7 +148,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const [title, under] = [lineName(vehicle) ?? "", vehicle.sign ?? "Just pretend"];
     const box = this.sheet.get("card", `${title} ${under}`, (pen) => drawCard(pen, title, under, vehicle.color));
     const size = 0.5;
-    const top = y + (long * LENGTHS[vehicle.model] * 0.3 + 6);
+    const top = y + (long * lengthOf(vehicle.model) * 0.3 + 6);
     this.quads.addBox(view, box, x + card.left * size, top, x - card.left * size, top + card.height * size, { depth: -1, hides: 0 });
   }
 

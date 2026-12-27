@@ -4,10 +4,17 @@
 import { START } from "../map/camera";
 import { INK, type Pen, type Spot, darker, line, mix, outline, shape } from "../people/draw/pen";
 
-export type Model = "bus" | "max" | "streetcar" | "plane" | "paddleWheeler" | "tug" | "dragonBoat" | "sailboat" | "tallShip" | "mast";
+export type Model = "bus" | "max" | "streetcar" | "plane" | Boat;
+export type Boat = "tug" | "dragonBoat" | "sailboat" | BigBoat | Upright;
+export type BigBoat = "paddleWheeler" | "spirit" | "barge" | "tallShip";
+/** Tall things that stand on a big boat. They're drawn by themselves, so a raised bridge can be in front of one and behind the next. */
+export type Upright = "mast" | "containers" | "wheelhouse";
+export const BIG_BOATS: Model[] = ["paddleWheeler", "spirit", "barge", "tallShip"];
+export const UPRIGHTS: Model[] = ["mast", "containers", "wheelhouse"];
 
-/** How long each is, compared with a bus. Trains are measured by the car. */
-export const LENGTHS: Record<Model, number> = { bus: 1, max: 1.55, streetcar: 1.4, plane: 1.9, paddleWheeler: 2.3, tug: 1.3, dragonBoat: 1.7, sailboat: 1, tallShip: 3, mast: 1 };
+/** How long each is, compared with a bus. Trains are measured by the car. Boats have a length of their own. */
+export const LENGTHS = { bus: 1, max: 1.55, streetcar: 1.4, plane: 1.9 };
+export const lengthOf = (model: Model) => (LENGTHS as Partial<Record<Model, number>>)[model] ?? 1;
 export const onWheels = (model: Model) => model === "bus" || model === "max" || model === "streetcar";
 /** Pictures in the loop, for the ones with moving parts. */
 export const MOVING: Partial<Record<Model, number>> = { paddleWheeler: 4, dragonBoat: 4 };
@@ -199,7 +206,60 @@ const MODELS: Record<Model, (s: Solids, color: string, frame: number) => void> =
     s.flat(WHITE, [[1, 0, 79], [1, 0, 17], [-42, 0, 17]]);
     s.flat(mix("#d63a3f", WHITE, 0.15), [[7, 0, 70], [7, 0, 15], [45, 0, 12]]);
   },
-  // Its masts are drawn one by one, so a raised bridge can pass between them.
+  // Three decks, white and green, with a party on top.
+  spirit(s, color) {
+    wake(s, 12);
+    s.block(hull(12), 0, 8, WHITE, "#d9b98a");
+    s.side(-48, 17, 11, 4.6, 6.6, color);
+    s.box(-46, 30, 10.4, 8, 14.5, WHITE);
+    s.side(-43, 28, 10.4, 9.4, 13, GLASS);
+    s.box(-46, 21, 9.6, 14.5, 21, WHITE, "#d9b98a");
+    s.side(-43, 19, 9.6, 16, 19.6, GLASS);
+    for (let along = -36; along < 28; along += 8) s.side(along, along + 1.4, 10.4, 9, 13.4, WHITE);
+    for (let along = -36; along < 19; along += 8) s.side(along, along + 1.4, 9.6, 15.6, 20, WHITE);
+    s.side(-46, 21, 9.6, 20.4, 21.6, color);
+    for (const along of [-42, -14]) for (const side of [-8, 8]) s.line(INK, 1.6, [along, side, 21], [along, side, 27]);
+    s.box(-44, -12, 9, 27, 28.4, color);
+    s.box(4, 15, 6, 21, 27.5, WHITE, color);
+    s.side(5.5, 13.5, 6, 23.4, 26.4, GLASS);
+    s.end(15, 5, 23.4, 26.4, GLASS);
+    for (const side of [-8.6, 8.6]) s.line(AMBER, 1.4, [-12, side, 27], [-4, side, 25], [6, side, 27]);
+  },
+  // Two barges lashed together, pushed from behind.
+  barge(s, color) {
+    wake(s, 12);
+    const back = () => s.box(-50, -27, 8, 0, 7, color, "#c98a5a");
+    const front = () => {
+      s.block([[50, -8], [50, 8], [45, 11], [-26, 11], [-26, -11], [45, -11]], 0, 6, "#8c4a3c", "#b0a89c");
+      s.line(INK, 1.6, [12, -11, 6], [12, 11, 6]);
+      s.side(-25, 44, 11, 1.2, 2.6, WHITE);
+    };
+    for (const part of s.faces(1, 0) ? [back, front] : [front, back]) part();
+  },
+  containers(s, color) {
+    const paints = ["#d9603f", "#3c78c3", "#e9b93a", "#5aa27a", "#e6dfd0", "#8a5a8c"];
+    const ends = s.faces(1, 0) ? [-26, 0] : [0, -26];
+    for (let i = 0; i < 6; i++) {
+      const [low, back] = [Math.floor(i / 2) * 10, ends[i % 2]];
+      const paint = paints[(paints.indexOf(color) + i * 5) % paints.length];
+      s.box(back, back + 26, 22, low, low + 10, paint, mix(paint, WHITE, 0.25));
+      for (let rib = 5; rib < 26; rib += 5) s.side(back + rib, back + rib + 1, 22, low + 1.5, low + 8.5, darker(paint, 0.2));
+    }
+  },
+  wheelhouse(s, color) {
+    s.box(-34, 34, 24, 0, 20, WHITE);
+    s.side(-28, 28, 24, 6, 14, GLASS, 2);
+    for (const side of [-15, 15]) {
+      s.line(INK, 11, [-26, side, 20], [-26, side, 56]);
+      s.line(color, 7, [-26, side, 21], [-26, side, 55]);
+    }
+    s.box(-14, 24, 17, 20, 50, WHITE);
+    s.side(-9, 19, 17, 28, 38, GLASS, 2);
+    s.box(-10, 24, 19, 50, 72, WHITE, color);
+    s.side(-6, 20, 19, 55, 67, GLASS, 2);
+    s.end(24, 16, 55, 67, GLASS, 2);
+    s.line(INK, 3, [0, 0, 72], [0, 0, 88]);
+  },
   tallShip(s, color) {
     wake(s, 11);
     s.line(INK, 4.4, [44, 0, 9], [62, 0, 16]);

@@ -54,7 +54,7 @@ Every change to the `main` branch is published automatically by
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
 | Soccer balls, and heading and kicking them | `src/people/Ball.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
-| Tall ships, opening bridges, and who waits for whom | `src/traffic/Drawbridges.ts` |
+| Big boats, opening bridges, and who waits for whom | `src/traffic/Drawbridges.ts` |
 | PDX, its gates and its made-up planes | `src/traffic/airport.ts` |
 | The made-up events | `src/events/events.ts` |
 | The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
@@ -165,10 +165,12 @@ Worth reading:
   and Morrison tip up in two halves. The Hawthorne, the [Steel](https://en.wikipedia.org/wiki/Steel_Bridge)
   (its lower deck slides up into the upper one), the
   [Interstate](https://en.wikipedia.org/wiki/Interstate_Bridge) and the railroad
-  bridge lift straight up. Only the two made-up tall ships need that, one on each
-  river. They sail by the clock, so each bridge opens a couple of times an hour or
-  less, for about a minute. A ship waits while a train or bus is on the bridge or
-  close to it. Once a bridge starts to open, buses and trains stop short of it,
+  bridge lift straight up. They only do it for the big made-up boats: the Portland
+  Spirit, a sternwheeler, a barge on the Columbia, and a ship with masts that
+  shows up a few times a day. Real tugs and barges are also
+  [most of what lifts I-5](https://www.interstatebridge.org/media/y05hopo3/chapter-3-02-navigation.pdf).
+  They go by the clock, so each bridge opens a few times an hour, for about a
+  minute. A boat waits while a train or bus is on the bridge or close to it. Once a bridge starts to open, buses and trains stop short of it,
   real ones too, and make up the time afterwards.
 - **Bridge colors** follow the real paint: [Hawthorne](https://en.wikipedia.org/wiki/Hawthorne_Bridge),
   [St. Johns](https://www.opb.org/news/article/oregon-bridges-green-paint-history),

@@ -97,20 +97,19 @@ function pretend(kind: keyof typeof FLEET, seconds: number, carLength: number, r
   });
 }
 
-/** Boats go up and down the river. The free ship feeds need a contact address sent with
- * each request, so these are all made up. */
+/** Small boats go up and down the river. The big ones are in `Drawbridges.ts`. The free ship
+ * feeds need a contact address sent with each request, so these are all made up. */
 function boats(seconds: number): Vehicle[] {
-  const fleet: [Model, string, number, number, number][] = [
-    // The kind, its color, its speed, where it starts, and which side it keeps to.
-    ["paddleWheeler", "#cf3a3f", 5, 5200, 34],
-    ["tug", "#2f5d46", 3.4, 9800, 62],
-    ["dragonBoat", "#d63a3f", 6, 7100, 20],
-    ["dragonBoat", "#f3cf4a", 6.3, 7000, 48],
-    ["sailboat", "#fbfaf5", 2.6, 2600, 50],
-    ["sailboat", "#fbfaf5", 2.9, 6300, 74],
-    ["sailboat", "#fbfaf5", 2.4, 13800, 56],
+  const fleet: [Model, string, number, number, number, number][] = [
+    // The kind, its color, its length, its speed, where it starts, and which side it keeps to. All a bit bigger than life.
+    ["tug", "#2f5d46", 42, 3.4, 9800, 66],
+    ["dragonBoat", "#d63a3f", 38, 6, 7100, 44],
+    ["dragonBoat", "#f3cf4a", 38, 6.3, 7000, 64],
+    ["sailboat", "#fbfaf5", 32, 2.6, 2600, 54],
+    ["sailboat", "#fbfaf5", 32, 2.9, 6300, 74],
+    ["sailboat", "#fbfaf5", 32, 2.4, 13800, 60],
   ];
-  return fleet.map(([model, color, speed, start, side], i) => ({ id: `boat ${i}`, trip: `boat ${i}`, model, color, up: 0, ...shuttle(river, start + seconds * speed, side, 40) }));
+  return fleet.map(([model, color, long, speed, start, side], i) => ({ id: `boat ${i}`, trip: `boat ${i}`, model, color, long, up: 0, ...shuttle(river, start + seconds * speed, side, 40) }));
 }
 
 /** A real one, gliding from where it was drawn to where it was last seen. */

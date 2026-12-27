@@ -1,25 +1,49 @@
-// The drawbridges, the tall ships they open for, and everything that has to
+// The drawbridges, the big boats they open for, and everything that has to
 // wait: a ship until no train is near, and buses and trains until the bridge
 // is down again.
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { type Drawbridge, drawbridges } from "../map/sketch/models/bridges";
 import { Path, mix, shuttle, turnBetween } from "./Path";
 import type { Vehicle } from "./Traffic";
-import { onWheels } from "./drawVehicle";
+import { type BigBoat, type Upright, onWheels } from "./drawVehicle";
 
 const MOVING_FOR = 9; // Seconds to open or close a bridge.
 
-// A ship, in meters and seconds.
-const LONG = 90;
+// Big boats, in meters and seconds. They all go equally fast, or they'd run into each other.
 const SPEED = 6;
 const SPEED_UP = 0.25;
 const BRAKE = 0.3;
-const WAIT_AT = LONG / 2 + 40; // Where it stops, this far from the middle of the bridge.
-const TURN = 80; // How wide it turns around.
-const PAST = LONG / 2 + 25;
-const ASK_AT = WAIT_AT + SPEED * MOVING_FOR + SPEED ** 2 / (2 * BRAKE) + 5; // Any later, and it would have to slow down.
+const NOTICE = SPEED * MOVING_FOR + SPEED ** 2 / (2 * BRAKE) + 5; // How much sooner it asks than it would have to stop.
 const LOST = 4000; // This far behind its timetable, it starts over.
-const MASTS: [number, number][] = [[-27, 29], [-1, 33], [25, 30]]; // Along the ship, and how tall.
+
+type Kind = {
+  model: BigBoat;
+  color: string;
+  long: number;
+  /** How far it keeps to the right, and how far into its loop it starts, from 0 to 1. */
+  side: number;
+  start: number;
+  /** It only turns up once in this many loops. */
+  rare?: number;
+  /** What stands on it: how far along, how long and how high up. */
+  parts?: { model: Upright; color: string; along: number; long: number; up: number }[];
+};
+
+// Masts start just above the water, so they're drawn after the hull.
+const mast = (along: number, tall: number) => ({ model: "mast", color: "#d63a3f", along, long: tall / 0.92, up: 0.01 }) as const;
+const containers = (along: number, color: string) => ({ model: "containers", color, along, long: 50, up: 8 }) as const;
+
+const ON_THE_WILLAMETTE: Kind[] = [
+  { model: "spirit", color: "#2f7d5b", long: 85, side: 16, start: 0 },
+  { model: "paddleWheeler", color: "#cf3a3f", long: 74, side: 16, start: 1 / 3 },
+  { model: "tallShip", color: "#2c5a7a", long: 90, side: 16, start: 2 / 3, rare: 6, parts: [mast(-27, 29), mast(-1, 33), mast(25, 30)] },
+];
+const ON_THE_COLUMBIA: Kind[] = [
+  {
+    model: "barge", color: "#2f5d8a", long: 130, side: 0, start: 0,
+    parts: [{ model: "wheelhouse", color: "#d63a3f", along: -50, long: 32, up: 9 }, containers(-19, "#3c78c3"), containers(11, "#d9603f"), containers(41, "#5aa27a")],
+  },
+];
 
 // Buses and trains.
 const STOP_AT = 14; // Meters between them and the part that opens.
@@ -28,10 +52,11 @@ const BRAKE_FROM = 18; // Meters.
 const CATCH_UP = 0.6; // How much faster they go afterwards.
 const CLEAR = { bus: 70, train: 260 }; // One coming this close, and the ship waits.
 
-// From the railroad bridge past I-5 to the airport.
+// Both rivers start in the clouds, so that's where boats come from.
+const PAST_ST_JOHNS: LngLat[] = [[-122.7785, 45.6015], [-122.7752, 45.596]];
 const COLUMBIA: LngLat[] = [
-  [-122.6866, 45.6224], [-122.68, 45.6213], [-122.6737, 45.6206], [-122.665, 45.6166], [-122.655, 45.6135], [-122.64, 45.6088],
-  [-122.62, 45.6075], [-122.6, 45.6047], [-122.58, 45.6012],
+  [-122.558, 45.5982], [-122.58, 45.6012], [-122.6, 45.6047], [-122.62, 45.6075], [-122.64, 45.6088], [-122.655, 45.6135],
+  [-122.665, 45.6166], [-122.6737, 45.6206], [-122.68, 45.6213], [-122.6866, 45.6224],
 ];
 const TURNS_AT = 1080; // South of the Hawthorne Bridge, in meters. The bridges past that are too low, and don't open.
 
@@ -60,59 +85,69 @@ class Ship {
   private speed = 0;
   private readonly path: Path;
   private readonly crossings: Crossing[];
+  private readonly loop: number;
+  /** Where it stops, this far from the middle of the bridge, and where it's all the way through. */
+  private readonly waitAt: number;
+  private readonly past: number;
 
   constructor(
-    readonly id: string,
-    private readonly color: string,
+    private readonly kind: Kind,
     river: Path,
   ) {
+    this.waitAt = kind.long / 2 + 40;
+    this.past = kind.long / 2 + 25;
     const bridges = drawbridges.filter((bridge) => river.nearest(middleOf(bridge)).away < 150);
     this.path = through(river, bridges);
+    this.loop = this.path.length * 2;
     // Once on the way there, and once on the way back.
     this.crossings = bridges.flatMap((bridge) => {
       const { along } = this.path.nearest(middleOf(bridge));
-      return [along, this.path.length * 2 - along].map((at) => ({ bridge, at }));
+      return [along, this.loop - along].map((at) => ({ bridge, at }));
     });
   }
 
   /** From here to there along its loop, either way around. */
-  private ahead(at: number, from = this.along) {
-    const loop = this.path.length * 2;
-    return ((((at - from + loop / 2) % loop) + loop) % loop) - loop / 2;
+  private ahead(at: number) {
+    const { loop } = this;
+    return ((((at - this.along + loop / 2) % loop) + loop) % loop) - loop / 2;
+  }
+
+  private get isAway() {
+    return Math.floor(this.along / this.loop) % (this.kind.rare ?? 1) !== 0;
   }
 
   /** Which bridges it needs open right now. */
   needs() {
-    return this.crossings.filter(({ at }) => this.ahead(at) < ASK_AT && this.ahead(at) > -PAST).map(({ bridge }) => bridge.name);
+    if (this.isAway) return [];
+    return this.crossings.filter(({ at }) => this.ahead(at) < this.waitAt + NOTICE && this.ahead(at) > -this.past).map(({ bridge }) => bridge.name);
   }
 
   move(seconds: number, passed: number, isOpen: (bridge: string) => boolean) {
-    const due = seconds * SPEED;
-    let late = this.ahead(due);
+    const due = seconds * SPEED + this.kind.start * this.loop;
+    const late = due - this.along;
     if (Math.abs(late) > LOST || passed === Infinity) {
       this.along = due;
-      late = 0;
       // Never start out halfway under a bridge.
-      const under = this.crossings.find(({ at }) => this.ahead(at) < WAIT_AT && this.ahead(at) > -PAST);
-      if (under) this.along = under.at - WAIT_AT;
+      const under = this.crossings.find(({ at }) => this.ahead(at) < this.waitAt && this.ahead(at) > -this.past);
+      if (under) this.along += this.ahead(under.at) - this.waitAt;
       this.speed = under ? 0 : SPEED;
       return;
     }
     const limits = this.crossings
-      .filter(({ bridge, at }) => this.ahead(at) > 0 && !isOpen(bridge.name))
-      .map(({ at }) => Math.sqrt(2 * BRAKE * Math.max(0, this.ahead(at) - WAIT_AT)));
+      .filter(({ bridge, at }) => this.ahead(at) > 0 && !this.isAway && !isOpen(bridge.name))
+      .map(({ at }) => Math.sqrt(2 * BRAKE * Math.max(0, this.ahead(at) - this.waitAt)));
     this.speed = Math.min(SPEED * (late > 20 ? 1.25 : late < -20 ? 0.8 : 1), this.speed + SPEED_UP * passed, ...limits);
     this.along += this.speed * passed;
   }
 
   vehicles(): Vehicle[] {
-    const loop = this.path.length * 2;
-    const { x, y, heading } = shuttle(this.path, ((this.along % loop) + loop) % loop, 0, TURN);
-    const part = { trip: this.id, color: this.color, heading };
+    if (this.isAway) return [];
+    const { model, color, long, side, parts = [] } = this.kind;
+    const { x, y, heading } = shuttle(this.path, this.along % this.loop, side, long * 0.9);
+    const [cos, sin] = [Math.cos(heading), Math.sin(heading)];
     return [
-      { ...part, id: this.id, model: "tallShip", long: LONG, x, y, up: 0 },
-      // Just above the water, so they're drawn after the hull.
-      ...MASTS.map(([along, tall], i): Vehicle => ({ ...part, id: `${this.id} ${i}`, model: "mast", long: tall / 0.92, x: x + Math.cos(heading) * along, y: y + Math.sin(heading) * along, up: 0.01 })),
+      { id: model, trip: model, model, color, long, heading, x, y, up: 0 },
+      ...parts.map(({ along, ...part }, i): Vehicle => ({ id: `${model} ${i}`, trip: model, heading, x: x + cos * along, y: y + sin * along, ...part })),
     ];
   }
 }
@@ -136,10 +171,9 @@ export class Drawbridges {
 
   constructor(willamette: Path) {
     const from = willamette.points.findIndex(([, y]) => y < TURNS_AT);
-    this.fleet = [
-      new Ship("ship 0", "#2c5a7a", new Path(willamette.points.slice(from - 1))),
-      new Ship("ship 1", "#a8423a", new Path(COLUMBIA.map((at) => toMeters(...at)))),
-    ];
+    const river = new Path([...PAST_ST_JOHNS.map((at) => toMeters(...at)), ...willamette.points.slice(from - 1).reverse()]);
+    const columbia = new Path(COLUMBIA.map((at) => toMeters(...at)));
+    this.fleet = [...ON_THE_WILLAMETTE.map((kind) => new Ship(kind, river)), ...ON_THE_COLUMBIA.map((kind) => new Ship(kind, columbia))];
   }
 
   /** From 0 to 1. */
@@ -184,7 +218,7 @@ export class Drawbridges {
       const step = passed === Infinity ? 0 : passed / MOVING_FOR;
       this.open.set(name, Math.min(1, Math.max(0, open + (goesUp ? step : -step))));
     }
-    for (const ship of this.fleet) ship.move(now % 86400, passed, (name) => this.openness(name) === 1);
+    for (const ship of this.fleet) ship.move(now, passed, (name) => this.openness(name) === 1);
     if (passed === Infinity) return;
 
     // Whoever is first in line stops at the bridge, and the rest behind them.
