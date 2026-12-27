@@ -52,6 +52,9 @@ const BALL_SIZE = 0.24; // In heights of a person.
 const COUNT_FROM = 3; // Taps in a row before anyone starts counting.
 const COUNT_FOR = 0.8; // Seconds.
 
+/** What each person looks like when they're lost in thought. */
+const MUSINGS = ["wonder", "glum", "focus"] as const;
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 /** Where someone is on the screen. */
@@ -468,10 +471,10 @@ export class PeopleLayer implements CustomLayerInterface {
         if (high) {
           pen.rotate([-0.16, 0.2, 0.1][frame]);
           const reach = [-30, 8, 0][frame];
-          drawPerson(pen, look, { mood: frame === 1 ? "blink" : "happy", arms: [[[-34, 0], [-50, reach]], [[34, 0], [50, reach]]], feet: [[[-4, 0], [-10, -8], [-4, -2]][frame] as Spot, [[4, 0], [-4, -14], [2, 0]][frame] as Spot] });
+          drawPerson(pen, look, { mood: frame === 1 ? "blink" : "focus", arms: [[[-34, 0], [-50, reach]], [[34, 0], [50, reach]]], feet: [[[-4, 0], [-10, -8], [-4, -2]][frame] as Spot, [[4, 0], [-4, -14], [2, 0]][frame] as Spot] });
         } else {
           pen.rotate([0.08, -0.12, -0.2][frame]);
-          drawPerson(pen, look, { mood: "happy", arms: [[[-32, 4], [-50, [14, -14, -18][frame]]], [[32, 4], [48, [-12, 12, 16][frame]]]], feet: [[-2, 0], [[-20, -14], [18, -12], [30, -30]][frame] as Spot] });
+          drawPerson(pen, look, { mood: "focus", arms: [[[-32, 4], [-50, [14, -14, -18][frame]]], [[32, 4], [48, [-12, 12, 16][frame]]]], feet: [[-2, 0], [[-20, -14], [18, -12], [30, -30]][frame] as Spot] });
         }
       });
     }
@@ -484,7 +487,8 @@ export class PeopleLayer implements CustomLayerInterface {
       const frame = Math.floor((steps % 1) * WALK_FRAMES);
       return picture(`walk ${frame} ${held}`, (pen) => drawPerson(pen, look, { step: frame / WALK_FRAMES, holding: held }));
     }
-    const mood = time % 3.4 < 0.13 ? "blink" : "calm";
+    // Now and then something crosses their mind.
+    const mood = time % 3.4 < 0.13 ? "blink" : time % 19 < 5 ? MUSINGS[this.crowd.walkers.indexOf(walker) % MUSINGS.length] : "calm";
     return picture(`still ${mood} ${held}`, (pen) => drawPerson(pen, look, { mood, holding: held }));
   }
 }

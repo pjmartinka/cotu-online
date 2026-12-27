@@ -2,7 +2,7 @@
 // it, in four pictures like those in acts.ts: (0, 0) is the ground in the
 // middle, and people heading somewhere face right.
 import { type Look, SKINS } from "../look";
-import { type Beat, type Placed, WOOD, ball, beatOf, own, person, shoulderOf } from "./acts";
+import { type Beat, type Placed, ball, beatOf, own, person, shoulderOf } from "./acts";
 import { frameOf } from "./body";
 import { INK, type Pen, type Spot, cloud, darker, dot, inside, limb, line, outline, shape, star } from "./pen";
 
@@ -17,8 +17,6 @@ type Together = {
   lasts: [number, number];
   /** How often it ends with everyone on the ground. */
   falls?: number;
-  /** What it always ends with. That's never started on its own. */
-  then?: "makeUp";
   /** What it says underneath, instead of their names. */
   alias?: string;
   draw: (pen: Pen, looks: Look[], beat: Beat) => void;
@@ -78,8 +76,8 @@ const LIST = {
       pen.translate(0, -12); // Room for big hair on the ground.
       const wobble = beat.at(-0.09, 0.09);
       const hip: Spot = [-34 + beat.at(-3, 3), -112];
-      tipped(pen, a, { hip: [-34, -32], turn: Math.PI / 2, nod: -0.5, hands: [[20 + beat.at(-3, 3), -92], [6, -8]], feet: [[hip[0] - 7, -96], [hip[0] + 8, -96]] });
-      tipped(pen, b, { hip, turn: 1.25 + wobble, nod: -1.05, mood: beat.up > 0.8 ? "alarmed" : "happy", hands: [[-14, -168 + beat.then(-10, 10)], [22 + beat.at(-3, 3), -94]], feet: [[-86, -126 + beat.at(-8, 4)], [-84, -106 + beat.at(6, -8)]] });
+      tipped(pen, a, { hip: [-34, -32], turn: Math.PI / 2, nod: -0.5, mood: "glum", hands: [[20 + beat.at(-3, 3), -92], [6, -8]], feet: [[hip[0] - 7, -96], [hip[0] + 8, -96]] });
+      tipped(pen, b, { hip, turn: 1.25 + wobble, nod: -1.05, mood: beat.up > 0.8 ? "alarmed" : "focus", hands: [[-14, -168 + beat.then(-10, 10)], [22 + beat.at(-3, 3), -94]], feet: [[-86, -126 + beat.at(-8, 4)], [-84, -106 + beat.at(6, -8)]] });
     },
   },
   dapUp: {
@@ -91,20 +89,20 @@ const LIST = {
       const apart = n === 3 ? 26 : 5;
       const free = n === 2 ? -88 : -46;
       const lean = [0.03, 0.12, 0.06, -0.1][n];
-      person(pen, a, { x: -56, tilt: lean, mood: n === 3 ? "happy" : "calm", hands: [[-94, free], [at[0] - apart, at[1]]] });
-      person(pen, b, { x: 56, tilt: -lean, mood: n === 3 ? "happy" : "calm", hands: [[at[0] + apart, at[1]], [94, free]] });
+      person(pen, a, { x: -56, tilt: lean, mood: n === 3 ? "blink" : "focus", hands: [[-94, free], [at[0] - apart, at[1]]] });
+      person(pen, b, { x: 56, tilt: -lean, mood: n === 3 ? "blink" : "focus", hands: [[at[0] + apart, at[1]], [94, free]] });
       if (n === 3) for (const s of [-1, 1]) for (const up of [-10, 0, 10]) line(pen, INK, 3, [s * 14, at[1] + up * 0.6], [s * 5, at[1] + up * 1.4]);
       else bang(pen, at[0], at[1] - 2, 13);
     },
   },
   scuffle: {
-    spots: [[-34], [34]], loop: 0.6, lasts: [6, 10], then: "makeUp",
+    spots: [[-34], [34]], loop: 0.6, lasts: [6, 10],
     draw: (pen, [a, b], beat) => {
       const n = beat.turn * 4;
       const spin = n * 1.57;
       // Whoever pops out of the cloud, for a moment.
-      tipped(pen, a, { hip: [-20, -50], turn: [-0.6, -0.9, -0.3, -0.75][n], mood: n % 2 ? "alarmed" : "dizzy", hands: [[-98, -70 + beat.at(-30, 20)], [-10, -130]], feet: [[-70, -8], [-30, 0]] });
-      tipped(pen, b, { hip: [20, -50], turn: [0.8, 0.4, 0.9, 0.5][n], mood: n % 2 ? "dizzy" : "alarmed", hands: [[10, -128], [100, -74 + beat.then(-30, 20)]], feet: [[34, 0], [78, -10 - beat.up * 26]] });
+      tipped(pen, a, { hip: [-20, -50], turn: [-0.6, -0.9, -0.3, -0.75][n], mood: n % 2 ? "alarmed" : "yell", hands: [[-98, -70 + beat.at(-30, 20)], [-10, -130]], feet: [[-70, -8], [-30, 0]] });
+      tipped(pen, b, { hip: [20, -50], turn: [0.8, 0.4, 0.9, 0.5][n], mood: n % 2 ? "yell" : "dizzy", hands: [[10, -128], [100, -74 + beat.then(-30, 20)]], feet: [[34, 0], [78, -10 - beat.up * 26]] });
       const puffs = Array.from({ length: 9 }, (_, i): Spot => {
         const t = (i / 9) * Math.PI * 2 + spin / 6;
         return [Math.cos(t) * 48, -34 + Math.sin(t) * 19];
@@ -121,27 +119,12 @@ const LIST = {
       }
     },
   },
-  makeUp: {
-    spots: [[-52], [52]], loop: 0.8, lasts: [3, 4],
-    draw: (pen, [a, b], beat) => {
-      const y = beat.at(-60, -48);
-      person(pen, a, { x: -52, tilt: 0.05, mood: "happy", hands: [undefined, [-4, y]] });
-      person(pen, b, { x: 52, tilt: -0.05, mood: "happy", hands: [[4, y], undefined] });
-      // One bandage each.
-      for (const [x, look, turn] of [[-64, a, 0.5], [64, b, -0.5]] as const) {
-        pen.save();
-        pen.translate(x, frameOf(look).faceY + 9);
-        pen.rotate(turn);
-        shape(pen, "#f2c9a0", () => pen.roundRect(-10, -4, 20, 8, 4), 2.6);
-        pen.restore();
-      }
-    },
-  },
   leash: {
     spots: [[-84], [74]], speed: 0.9, loop: 0.8, lasts: [18, 40],
     draw: (pen, [a, b], beat) => {
-      person(pen, a, { x: -88, step: beat.turn, hands: [undefined, [-52, -54]] });
-      crawl(pen, b, 74, beat.at(-7, 7), { mood: "happy" });
+      pen.translate(-8, 0); // Room for a big hat in front.
+      person(pen, a, { x: -88, mood: "focus", step: beat.turn, hands: [undefined, [-52, -54]] });
+      crawl(pen, b, 74, beat.at(-7, 7), { mood: "wonder" });
       const neck: Spot = [84, -64];
       line(pen, "#d63a3f", 3.6, [-51, -54], [14, beat.at(-36, -44)], neck);
       line(pen, INK, 9, [76, -74], [82, -60], [93, -52]);
@@ -153,8 +136,8 @@ const LIST = {
     spots: [[0], [-12, 78]], speed: 1.5, loop: 0.7, lasts: [15, 35], falls: 0.25,
     draw: (pen, [a, b], beat) => {
       const up = beat.at(0, 7);
-      person(pen, b, { x: -10, hip: -102 - up, mood: "happy", tilt: beat.then(-0.05, 0.05), hands: [[-50, -186 - up], [50, -204 - up]], feet: [[-36, -40 - up], [36, -40 - up]] });
-      person(pen, a, { step: beat.turn, tilt: 0.06, mood: beat.up > 0.8 ? "alarmed" : "calm", hands: [[-31, -46 - up], [31, -46 - up]] });
+      person(pen, b, { x: -10, hip: -102 - up, mood: "yell", tilt: beat.then(-0.05, 0.05), hands: [[-50, -186 - up], [50, -204 - up]], feet: [[-36, -40 - up], [36, -40 - up]] });
+      person(pen, a, { step: beat.turn, tilt: 0.06, mood: beat.up > 0.8 ? "alarmed" : "glum", hands: [[-31, -46 - up], [31, -46 - up]] });
     },
   },
   fistBump: {
@@ -163,7 +146,7 @@ const LIST = {
     draw: (pen, [a, b], beat) => {
       const n = beat.turn * 4;
       const y = -62;
-      const mood = n === 3 ? "blink" : n === 1 ? "alarmed" : "calm";
+      const mood = n === 3 ? "glum" : n === 1 ? "alarmed" : "focus";
       person(pen, a, { x: -54, tilt: n === 3 ? -0.06 : 0.04, mood, hands: [undefined, [n === 3 ? -22 : -12, y]] });
       person(pen, b, { x: 54, tilt: n === 3 ? 0.06 : -0.04, mood, hands: [[n === 3 ? 22 : 12, y], undefined] });
       if (n === 0 || n === 3) palm(pen, a, n === 3 ? -24 : -14, y, 1);
@@ -177,9 +160,9 @@ const LIST = {
     spots: [[-56], [56]], loop: 1.7, lasts: [12, 28],
     draw: (pen, [a, b], beat) => {
       const n = beat.turn * 4;
-      person(pen, a, { x: -56, mood: n === 3 ? "blink" : "calm", tilt: n === 0 ? -0.1 : 0, hands: [[-92, -64], [-20, -60]], feet: [[-64, -6], n === 0 ? [-26, -34] : [-48, -6]] });
+      person(pen, a, { x: -56, mood: n === 3 ? "glum" : "focus", tilt: n === 0 ? -0.1 : 0, hands: [[-92, -64], [-20, -60]], feet: [[-64, -6], n === 0 ? [-26, -34] : [-48, -6]] });
       // It never does come back.
-      person(pen, b, { x: 56, mood: n === 2 ? "alarmed" : "calm", tilt: n === 2 ? 0.14 : 0, hands: [[24, n === 2 ? -92 : -54], [92, n === 2 ? -96 : -60]], feet: [n === 3 ? [18, -30] : [48, -6], [64, -6]] });
+      person(pen, b, { x: 56, mood: n === 2 ? "alarmed" : n === 1 ? "wonder" : "focus", tilt: n === 2 ? 0.14 : 0, hands: [[24, n === 2 ? -92 : -54], [92, n === 2 ? -96 : -60]], feet: [n === 3 ? [18, -30] : [48, -6], [64, -6]] });
       const [x, y] = [[-16, -50], [2, -156], [52, -110], [10, -5]][n];
       ball(pen, "#7d55ab", x, y, 7.4);
       line(pen, "#f3cf4a", 3, [x - 5, y], [x + 5, y]);
@@ -190,8 +173,8 @@ const LIST = {
     spots: [[-48], [52]], loop: 0.6, lasts: [14, 30],
     draw: (pen, [a, b], beat) => {
       shape(pen, SKY, () => pen.ellipse(52, 0, 44, 8, 0, 0, Math.PI * 2), 3, "#3c78a8");
-      person(pen, a, { x: -48, mood: "happy", hands: [undefined, [-8, -82]] });
-      person(pen, b, { x: 52, mood: "blink", hands: [[32, -40], [72, -40]], tilt: beat.at(-0.03, 0.03) });
+      person(pen, a, { x: -48, mood: "wonder", hands: [undefined, [-8, -82]] });
+      person(pen, b, { x: 52, mood: "glum", hands: [[32, -40], [72, -40]], tilt: beat.at(-0.03, 0.03) });
       line(pen, INK, 4.4, [-8, -72], [-14, -176]);
       shape(pen, own(a), () => outline(pen, [[-58, -160], [-42, -186], [-16, -196], [12, -188], [30, -164]], [[30, -164], [16, -169], [1, -163], [-14, -170], [-28, -163], [-43, -168], [-58, -160]]), 4);
       cloud(pen, "#8b8a90", [[22, -232], [46, -242], [72, -238], [90, -226], [48, -226]], 15, 3.4);
@@ -209,9 +192,9 @@ const LIST = {
       const turn = [-0.12, -0.42, -0.2, 0.26][n];
       const grip = (s: number): Spot => [s * 56 * Math.cos(turn), -54 + s * 56 * Math.sin(turn)];
       const [left, right] = [grip(-1), grip(1)];
-      const mood = n === 3 ? "alarmed" : "calm";
+      const mood = n === 3 ? "alarmed" : "focus";
       person(pen, a, { x: -94, tilt: -0.08, mood, hands: [[left[0] - 6, left[1] - 8], [left[0] + 4, left[1] + 6]] });
-      person(pen, b, { x: 94, tilt: 0.08, mood: n === 1 ? "alarmed" : "blink", hands: [[right[0] - 4, right[1] + 6], [right[0] + 6, right[1] - 8]] });
+      person(pen, b, { x: 94, tilt: 0.08, mood: n === 1 ? "alarmed" : n === 3 ? "yell" : "glum", hands: [[right[0] - 4, right[1] + 6], [right[0] + 6, right[1] - 8]] });
       pen.save();
       pen.translate(0, -54);
       pen.rotate(turn);
@@ -229,7 +212,7 @@ const LIST = {
     draw: (pen, [a, b], beat) => {
       const n = beat.turn * 4;
       person(pen, a, { x: -48, tilt: 0.05, mood: "happy", hands: [undefined, [2, -72]] });
-      person(pen, b, { x: 50, tilt: -0.03, mood: n % 2 ? "blink" : "calm", nod: n === 3 ? 0.14 : -0.04, hands: [undefined, undefined] });
+      person(pen, b, { x: 50, tilt: -0.03, mood: n === 1 ? "blink" : "glum", nod: n === 3 ? 0.14 : -0.04, hands: [undefined, undefined] });
       shape(pen, INK, () => pen.roundRect(-7, -92, 15, 25, 3), 3);
       shape(pen, "#cfeaf7", () => pen.rect(-3.6, -88, 8, 17), 0);
       // What's on it, and how much of it is left.
@@ -244,26 +227,12 @@ const LIST = {
       pen.fillText(`-14:${59 - n}`, 43, -190);
     },
   },
-  afterYou: {
-    spots: [[-70], [70]], loop: 3, lasts: [12, 26],
-    draw: (pen, [a, b], beat) => {
-      const n = beat.turn * 4;
-      // A door that isn't attached to anything.
-      shape(pen, WOOD, () => pen.rect(-34, -176, 68, 176), 4);
-      shape(pen, "#cfeaf7", () => pen.rect(-25, -167, 50, 165), 3);
-      shape(pen, "#2f5d46", () => outline(pen, [[-25, -167], [-7, -158]], [[-7, 6], [-25, -2]]), 3.4);
-      ball(pen, "#f3cf4a", -12, -76, 3.4);
-      const yours = n < 2;
-      person(pen, a, { x: -74 + (n === 2 ? 12 : 0), tilt: yours ? -0.07 : 0.05, mood: yours ? "happy" : "calm", hands: [undefined, yours ? [-34, -84] : [-52, -46]] });
-      person(pen, b, { x: 74 - (n === 0 ? 12 : 0), tilt: yours ? -0.05 : 0.07, mood: yours ? "calm" : "happy", hands: [yours ? [52, -46] : [34, -84], undefined] });
-    },
-  },
   slowDance: {
     spots: [[-28], [28]], loop: 3.2, lasts: [16, 34],
     draw: (pen, [a, b], beat) => {
       pen.rotate(beat.at(-0.05, 0.05));
       person(pen, a, { x: -33, tilt: 0.05, nod: 0.1, mood: "blink", feet: [[-42, beat.at(-5, -13)], [-24, -5]] });
-      person(pen, b, { x: 33, tilt: -0.05, nod: -0.1, mood: beat.late > 0.8 ? "happy" : "blink", hands: [[-20, -66], [14, -52]], feet: [[24, -5], [42, beat.at(-13, -5)]] });
+      person(pen, b, { x: 33, tilt: -0.05, nod: -0.1, mood: beat.late > 0.8 ? "wonder" : "blink", hands: [[-20, -66], [14, -52]], feet: [[24, -5], [42, beat.at(-13, -5)]] });
       // An arm around the waist, in front.
       const y = shoulderOf(a);
       limb(pen, SKINS[a.skin], 5.6, [-18, y + 12], [2, y + 34], [24, y + 34]);
@@ -275,8 +244,8 @@ const LIST = {
     draw: (pen, [a, b, c], beat) => {
       const shake = beat.at(-3, 3);
       const top = -118;
-      for (const [look, x, s] of [[a, -48, 1], [c, 48, -1]] as const) person(pen, look, { x: x + shake * 0.4 * s, hip: -13, mood: beat.up > 0.8 ? "alarmed" : "blink", hands: [[x - 27, -5], [x + 27, -5]], feet: [[x - 17, -5], [x + 17, -5]] });
-      person(pen, b, { x: shake, hip: top - 30, tilt: beat.then(-0.08, 0.08), mood: "happy", hands: [[-50, top - 100 + shake * 3], [50, top - 100 - shake * 3]], feet: [[-40, top], [40, top]] });
+      for (const [look, x, s] of [[a, -48, 1], [c, 48, -1]] as const) person(pen, look, { x: x + shake * 0.4 * s, hip: -13, mood: beat.up > 0.8 ? "alarmed" : "glum", hands: [[x - 27, -5], [x + 27, -5]], feet: [[x - 17, -5], [x + 17, -5]] });
+      person(pen, b, { x: shake, hip: top - 30, tilt: beat.then(-0.08, 0.08), mood: "yell", hands: [[-50, top - 100 + shake * 3], [50, top - 100 - shake * 3]], feet: [[-40, top], [40, top]] });
     },
   },
   swing: {
@@ -286,8 +255,8 @@ const LIST = {
       const [up, turn] = [[6, 0], [22, -0.35], [48, -0.75], [22, 0.3]][n];
       const hold = (s: number): Spot => [s * 47, -74 - up * 0.5];
       tipped(pen, b, { hip: [n === 2 ? 14 : 0, -26 - up], turn, nod: -turn * 0.7, mood: "happy", hands: [hold(-1), hold(1)] });
-      person(pen, a, { x: -90, step: beat.turn, hands: [undefined, hold(-1)] });
-      person(pen, c, { x: 90, step: (beat.turn + 0.5) % 1, hands: [hold(1), undefined] });
+      person(pen, a, { x: -90, mood: "focus", step: beat.turn, hands: [undefined, hold(-1)] });
+      person(pen, c, { x: 90, mood: "glum", step: (beat.turn + 0.5) % 1, hands: [hold(1), undefined] });
     },
   },
   trenchCoat: {
@@ -298,7 +267,7 @@ const LIST = {
       pen.rotate(sway);
       const neck = -190;
       // The one on top does the talking.
-      person(pen, c, { x: beat.then(-3, 3), hip: neck - shoulderOf(c) + frameOf(c).hip, legless: true });
+      person(pen, c, { x: beat.then(-3, 3), mood: "focus", hip: neck - shoulderOf(c) + frameOf(c).hip, legless: true });
       const coat = () => outline(pen, [[-17, neck - 2], [-38, neck + 16], [-44, -96], [-56, -13]], [[-56, -13], [0, -9], [56, -13]], [[56, -13], [44, -96], [38, neck + 16], [17, neck - 2]], [[0, neck + 12]]);
       shape(pen, COAT, coat, 0);
       line(pen, darker(COAT, 0.35), 3, [0, neck + 12], [0, -10]);
@@ -329,11 +298,11 @@ const LIST = {
     draw: (pen, [a, b, c], beat) => {
       const n = beat.turn * 4;
       const first = n < 2;
-      person(pen, a, { x: -98, tilt: first ? 0.09 : -0.04, mood: first ? "alarmed" : "blink", hands: first ? [[-136, -98 - beat.up * 12], [-56, -70]] : [[-118, -44], [-78, -44]] });
-      person(pen, b, { x: -16, tilt: first ? 0.04 : -0.09, mood: first ? "blink" : "alarmed", hands: first ? [[-36, -44], [4, -44]] : [[-54, -76], [26, -98 - beat.up * 12]] });
+      person(pen, a, { x: -98, tilt: first ? 0.09 : -0.04, mood: first ? "yell" : "glum", hands: first ? [[-136, -98 - beat.up * 12], [-56, -70]] : [[-118, -44], [-78, -44]] });
+      person(pen, b, { x: -16, tilt: first ? 0.04 : -0.09, mood: first ? "glum" : "yell", hands: first ? [[-36, -44], [4, -44]] : [[-54, -76], [26, -98 - beat.up * 12]] });
       scribble(pen, first ? -112 : -36, -178, 1);
       const y = beat.at(-44, frameOf(c).faceY + 24);
-      person(pen, c, { x: 92, mood: n % 2 ? "happy" : "calm", hands: [[70, -38], [100, y]] });
+      person(pen, c, { x: 92, mood: n % 2 ? "blink" : "wonder", hands: [[70, -38], [100, y]] });
       for (const [x, k] of [[60, -52], [68, -56], [77, -54], [84, -50]]) ball(pen, "#fbf3dc", x, k, 5);
       shape(pen, "#fbfaf5", () => outline(pen, [[53, -50], [59, -20]], [[84, -20], [90, -50]]), 3.6);
       for (const x of [62, 71, 80]) line(pen, "#d63a3f", 4, [x, -47], [x, -23]);
@@ -348,7 +317,7 @@ const LIST = {
       looks.forEach((look, i) => {
         const x = (i - 1) * 74;
         person(pen, look, {
-          x, tilt: (1 - i) * 0.07, mood: n === i + 1 ? "blink" : "happy",
+          x, tilt: (1 - i) * 0.07, mood: n === i + 1 ? "blink" : (["happy", "focus", "glum"] as const)[i],
           hands: i === 0 ? [[-124, -120], undefined] : i === 1 ? [[-20, -36], [26, -112 - (n % 2) * 5]] : [undefined, [112, -98 - (n % 2) * 6]],
         });
       });
@@ -368,7 +337,7 @@ const LIST = {
         const mine = n === i;
         // They only have eyes for the slice.
         person(pen, look, {
-          x, mood: mine ? "happy" : "calm", nod: mine ? 0 : Math.sign(at[0] - x) * 0.09,
+          x, mood: mine ? "blink" : "wonder", nod: mine ? 0 : Math.sign(at[0] - x) * 0.09,
           hands: mine ? [[at[0] - 9, at[1] + 2], [at[0] + 9, at[1] + 2]] : n === 3 && i !== 1 ? [[x - 24, -92], [x + 24, -92]] : undefined,
         });
       });
@@ -381,7 +350,7 @@ export type TogetherName = keyof typeof LIST;
 export const TOGETHER: Record<TogetherName, Together> = LIST;
 const NAMES = Object.keys(LIST) as TogetherName[];
 /** What this many people can start. */
-export const togetherFor = (people: number) => NAMES.filter((name) => TOGETHER[name].spots.length === people && name !== "makeUp");
+export const togetherFor = (people: number) => NAMES.filter((name) => TOGETHER[name].spots.length === people);
 
 /** Draws one of its pictures. */
 export function drawTogether(pen: Pen, name: TogetherName, looks: Look[], picture: number) {

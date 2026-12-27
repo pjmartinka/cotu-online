@@ -157,7 +157,7 @@ const LIST = {
     draw: (pen, look, beat) => {
       pen.rotate(beat.at(-0.04, 0.04));
       shape(pen, own(look), () => pen.ellipse(0, -8, 50, 15, 0, 0, Math.PI * 2), 4);
-      person(pen, look, { hip: -6, mood: "happy", legless: true, hands: [[-42, -18], [40, -34]] });
+      person(pen, look, { hip: -6, mood: "blink", legless: true, hands: [[-42, -18], [40, -34]] });
       shape(pen, own(look), () => outline(pen, [[-50, -8], [-34, 7], [0, 12], [34, 7], [50, -8]], [[50, -8], [30, -4], [0, -1], [-30, -4], [-50, -8]]), 4);
       for (const x of [-32, 0, 32]) line(pen, "#fbfaf5", 5, [x * 1.05, -2], [x, 8 - Math.abs(x) * 0.07]);
       shape(pen, "#ee8434", () => outline(pen, [[35, -42], [37, -29]], [[45, -29], [47, -42]]), 3);
@@ -192,7 +192,7 @@ const LIST = {
   fishing: {
     place: "water", loop: 3.2, lasts: [40, 90],
     draw: (pen, look, beat) => {
-      person(pen, look, { x: -14, hip: -10, legless: true, hands: [[14, -34], [22, -38]] });
+      person(pen, look, { x: -14, mood: "glum", hip: -10, legless: true, hands: [[14, -34], [22, -38]] });
       shape(pen, WOOD, () => outline(pen, [[-64, -22], [0, -12], [62, -24]], [[62, -24], [44, 9], [-46, 9]], [[-64, -22]]), 4);
       line(pen, darker(WOOD, 0.35), 2.8, [-54, -7], [0, 0], [52, -8]);
       line(pen, INK, 4, [16, -34], [54, -72], [86, beat.at(-82, -76)]);
@@ -210,7 +210,7 @@ const LIST = {
       shape(pen, "#ee8434", () => outline(pen, [[74, -62], [104, -52]], [[104, -52], [76, -42]]), 4);
       shape(pen, "#fffdf6", () => pen.arc(62, -65, 7, 0, Math.PI * 2), 3);
       dot(pen, INK, 64, -64, 3.4);
-      person(pen, look, { x: -14, hip: -30, mood: "happy", feet: [[-34, -14], [6, -14]], hands: [[-48, -104 - beat.up * 8], [30, -62]] });
+      person(pen, look, { x: -14, hip: -30, mood: "focus", feet: [[-34, -14], [6, -14]], hands: [[-48, -104 - beat.up * 8], [30, -62]] });
       line(pen, "#c79a3c", 4, [-48, -14], [-30, -2], [-8, -6]);
       ripples(pen, 64, beat);
     },
@@ -280,7 +280,7 @@ const LIST = {
       for (let x = -80; x < 100; x += 22) line(pen, "#d63a3f", 8, [x, 14], [x * 0.84, -16]);
       for (const y of [-8, 4]) line(pen, "#d63a3f", 4, [-90, y], [100, y]);
       pen.restore();
-      sit(pen, look, { x: -22, tilt: beat.then(-0.03, 0.03), mood: beat.up > 0.4 ? "happy" : "calm", hands: [undefined, [beat.at(10, 2), beat.at(-30, -52)]] });
+      sit(pen, look, { x: -22, tilt: beat.then(-0.03, 0.03), mood: beat.up > 0.4 ? "blink" : "calm", hands: [undefined, [beat.at(10, 2), beat.at(-30, -52)]] });
       const [sx, sy] = [beat.at(14, 4), beat.at(-33, -56)];
       shape(pen, "#e6b872", () => outline(pen, [[sx - 8, sy + 5], [sx, sy - 9]], [[sx + 10, sy + 5]]), 3);
       line(pen, "#5aa24a", 2.6, [sx - 7, sy + 3], [sx + 8, sy + 3]);
@@ -312,7 +312,7 @@ const LIST = {
     place: "grass", loop: 1.6, lasts: [35, 80],
     draw: (pen, look, beat) => {
       const [kx, ky] = [beat.at(76, 88), beat.then(-166, -180)];
-      person(pen, look, { x: -50, mood: "happy", hands: [undefined, [-14, -84]] });
+      person(pen, look, { x: -50, mood: "wonder", hands: [undefined, [-14, -84]] });
       line(pen, INK, 1.6, [-14, -84], [26, -112], [kx - 4, ky + 20]);
       shape(pen, own(look), () => outline(pen, [[kx, ky - 26], [kx + 20, ky]], [[kx - 6, ky + 30], [kx - 20, ky - 2]], [[kx, ky - 26]]), 3.6);
       line(pen, INK, 2.2, [kx, ky - 26], [kx - 6, ky + 30]);
@@ -358,13 +358,13 @@ const LIST = {
       line(pen, "#fbfaf5", 5, [18, -112], [28, -134], [40, -142]);
       line(pen, "#fbfaf5", 5, [66, -104], [62, -128], [48, -142]);
       pipe(pen, WOOD, [-48, 0], [-34, -16], [30, -16], [44, 0]);
-      person(pen, look, { x: -10, hip: -20, mood: beat.up > 0.4 ? "happy" : "blink", tilt: -0.1, feet: [[16, beat.then(-20, -26)], [34, -20]] });
+      person(pen, look, { x: -10, hip: -20, mood: beat.up > 0.4 ? "calm" : "blink", tilt: -0.1, feet: [[16, beat.then(-20, -26)], [34, -20]] });
     },
   },
   telescope: {
     place: "roof", loop: 3, lasts: [25, 60],
     draw: (pen, look, beat) => {
-      person(pen, look, { x: -34, mood: beat.up > 0.4 ? "happy" : "calm", hands: [undefined, [2, -62]] });
+      person(pen, look, { x: -34, mood: "wonder", hands: [undefined, [2, -62]] });
       for (const x of [14, 28, 44]) line(pen, INK, 4.4, [28, -58], [x, 0]);
       line(pen, INK, 19, [4, -58], [58, -98]);
       line(pen, own(look), 13, [4, -58], [58, -98]);
@@ -377,7 +377,7 @@ const LIST = {
     place: "anywhere", loop: 0.7, lasts: [25, 60],
     draw: (pen, look, beat) => {
       const y = frameOf(look).hip - 16;
-      person(pen, look, { mood: beat.up > 0.4 ? "happy" : "calm", tilt: beat.at(-0.04, 0.04) });
+      person(pen, look, { mood: beat.up > 0.4 ? "blink" : "focus", tilt: beat.at(-0.04, 0.04) });
       drawGuitar(pen, "#dba04f", 0, y);
       dot(pen, INK, beat.at(2, 6), y + beat.at(-4, 3), 4.4);
       note(pen, 58, -84 - beat.up * 8, "#3c78c3");
@@ -390,7 +390,7 @@ const LIST = {
     place: "anywhere", loop: 0.56, lasts: [15, 40],
     draw: (pen, look, beat) => {
       const s = shoulderOf(look);
-      person(pen, look, { hands: [[-40, s + beat.at(28, 18)], [40, s + beat.at(18, 28)]] });
+      person(pen, look, { mood: "wonder", hands: [[-40, s + beat.at(28, 18)], [40, s + beat.at(18, 28)]] });
       // Over the top from hand to hand, then back along the bottom.
       const spots = [0, 1, 2, 3].map((i): Spot => {
         const t = (i + beat.turn) / 4;
@@ -409,7 +409,7 @@ const LIST = {
         shape(pen, null, () => pen.ellipse(beat.at(-8, 8), y, 54, 13, lean, from, to), 4, own(look));
       };
       hoop(Math.PI, Math.PI * 2);
-      person(pen, look, { mood: "happy", tilt: beat.then(0.08, -0.08), hands: [[-34, beat.then(-94, -102)], [34, beat.then(-102, -94)]] });
+      person(pen, look, { mood: "focus", tilt: beat.then(0.08, -0.08), hands: [[-34, beat.then(-94, -102)], [34, beat.then(-102, -94)]] });
       hoop(0, Math.PI);
     },
   },
@@ -421,13 +421,13 @@ const LIST = {
       for (const x of [65, 91]) ball(pen, METAL, x, -14, beat.at(6.6, 8));
       line(pen, INK, 3.4, [62, -30], [66, -38], [90, -38], [94, -30]);
       note(pen, 82, -58 - beat.up * 10, "#7d55ab");
-      person(pen, look, { x: -16, mood: "happy", tilt: s * 0.11, hands: [[-54, beat.then(-50, -118)], [22, beat.then(-118, -50)]], feet: [[-26 - beat.at(8, 0), beat.at(-14, -6)], [-4 + beat.at(0, 8), beat.at(-6, -14)]] });
+      person(pen, look, { x: -16, mood: "blink", tilt: s * 0.11, hands: [[-54, beat.then(-50, -118)], [22, beat.then(-118, -50)]], feet: [[-26 - beat.at(8, 0), beat.at(-14, -6)], [-4 + beat.at(0, 8), beat.at(-6, -14)]] });
     },
   },
   read: {
     place: "anywhere", loop: 4.8, lasts: [30, 70],
     draw: (pen, look, beat) => {
-      sit(pen, look, { mood: beat.up > 0.4 ? "happy" : "calm", hands: [[-17, -30], [17, -30]] });
+      sit(pen, look, { mood: beat.up > 0.8 ? "wonder" : "focus", hands: [[-17, -30], [17, -30]] });
       for (const s of [-1, 1]) shape(pen, own(look), () => outline(pen, [[0, -20], [s * 22, -25]], [[s * 22, -45], [0, -40]]), 3.6);
       // One page on its way over.
       line(pen, INK, 5, [0, -41], [Math.cos(beat.turn * Math.PI) * 19, -44 - Math.sin(beat.turn * Math.PI) * 12]);
@@ -438,7 +438,7 @@ const LIST = {
     place: "anywhere", loop: 1.8, lasts: [20, 45],
     draw: (pen, look, beat) => {
       const y = beat.at(-40, frameOf(look).faceY - frameOf(look).hip - 9 + 24);
-      sit(pen, look, { x: -16, tilt: beat.then(-0.03, 0.04), mood: beat.up > 0.4 ? "happy" : "calm", hands: [undefined, [12, y]] });
+      sit(pen, look, { x: -16, tilt: beat.then(-0.03, 0.04), mood: beat.up > 0.4 ? "blink" : "calm", hands: [undefined, [12, y]] });
       shape(pen, "#e9a0bd", () => ring(pen, 17, y - 4, 9), 3);
       shape(pen, "#f2a7c3", () => outline(pen, [[32, 0], [32, -14]], [[78, -14], [78, 0]]), 3.6);
       shape(pen, "#f2a7c3", () => outline(pen, [[32, -14], [38, -44]], [[84, -44], [78, -14]]), 3.6);
@@ -480,7 +480,7 @@ const LIST = {
       shape(pen, "#8fb0cf", () => outline(pen, [[34, -48], [58, -80]], [[82, -48]]), 2.8);
       shape(pen, "#fbfaf5", () => outline(pen, [[50, -69], [58, -80]], [[66, -69], [58, -66]]), 2.2);
       ball(pen, "#f3cf4a", 77, -80, 4.4);
-      person(pen, look, { x: -32, tilt: beat.then(-0.03, 0.03), hands: [undefined, [beat.at(18, 20), beat.at(-58, -76)]] });
+      person(pen, look, { x: -32, mood: "focus", tilt: beat.then(-0.03, 0.03), hands: [undefined, [beat.at(18, 20), beat.at(-58, -76)]] });
       const y = beat.at(-58, -78);
       line(pen, INK, 4, [16, y], [34, y - 6]);
       dot(pen, "#d63a3f", 35, y - 6, 4);
@@ -494,7 +494,7 @@ const LIST = {
       pen.translate(0, faceY - 52 * FACE_SCALE + 2);
       pen.rotate(Math.PI + beat.at(-0.05, 0.05));
       const s = shoulderOf(look);
-      person(pen, look, { mood: "happy", hands: [[-44, s - 50], [44, s - 50]], feet: [[-12, beat.at(-3, -10)], [12, beat.then(-12, -1)]] });
+      person(pen, look, { mood: "focus", hands: [[-44, s - 50], [44, s - 50]], feet: [[-12, beat.at(-3, -10)], [12, beat.then(-12, -1)]] });
       pen.restore();
     },
   },
@@ -525,7 +525,7 @@ const LIST = {
     place: "anywhere", loop: 1.6, lasts: [25, 60], words: true,
     draw: (pen, look, beat, which) => {
       const up = beat.at(0, -10);
-      person(pen, look, { x: -18, mood: "calm", tilt: beat.then(-0.03, 0.03), hands: [undefined, [40, -76 + up]] });
+      person(pen, look, { x: -18, mood: beat.up > 0.4 ? "yell" : "glum", tilt: beat.then(-0.03, 0.03), hands: [undefined, [40, -76 + up]] });
       pen.translate(44, up);
       pen.rotate(beat.then(-0.04, 0.04));
       line(pen, INK, 8, [0, -40], [0, -130]);
@@ -547,7 +547,7 @@ const LIST = {
   love: {
     place: "anywhere", loop: 1, lasts: [3, 4],
     draw: (pen, look, beat) => {
-      person(pen, look, { mood: "happy", tilt: beat.at(-0.05, 0.05), hands: [undefined, [40, beat.at(-100, -112)]] });
+      person(pen, look, { mood: "calm", tilt: beat.at(-0.05, 0.05), hands: [undefined, [40, beat.at(-100, -112)]] });
       shape(pen, "#e84a5f", () => heart(pen, 0, -184 - beat.late * 8, 11), 3);
     },
   },

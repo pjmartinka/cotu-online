@@ -90,7 +90,7 @@ export const facesLeft = ({ dx, dy }: Walker, { sight: { right } }: Crowd) => dx
 /** Moves a group on. Says whether they're still at it. */
 export function carryOnTogether(crowd: Crowd, group: Group, seconds: number, awake: (walker: Walker) => boolean): boolean {
   const { members, name } = group;
-  const { speed, lasts, falls = 0, then } = TOGETHER[name];
+  const { speed, lasts, falls = 0 } = TOGETHER[name];
   // Someone was poked, picked up or called away.
   if (members.some((w) => w.together !== group || !crowd.walkers.includes(w))) return part(crowd, group, falls > 0 && !group.meeting);
   if (group.meeting) {
@@ -101,11 +101,7 @@ export function carryOnTogether(crowd: Crowd, group: Group, seconds: number, awa
     group.meeting = false;
     begin(crowd, group, lasts);
   }
-  if (crowd.time > group.until) {
-    if (!then) return part(crowd, group, Math.random() < falls);
-    group.name = then;
-    begin(crowd, group, TOGETHER[then].lasts);
-  }
+  if (crowd.time > group.until) return part(crowd, group, Math.random() < falls);
   const [first] = members;
   if (speed && awake(first)) {
     [first.x, first.y] = group.at;
@@ -115,7 +111,7 @@ export function carryOnTogether(crowd: Crowd, group: Group, seconds: number, awa
   const { tall, steep } = crowd.sight;
   members.forEach((w, i) => {
     [w.x, w.y] = spotOf(crowd, group, i);
-    w.up = ((TOGETHER[group.name].spots[i][1] ?? 0) * tall) / PERSON / steep;
+    w.up = ((TOGETHER[name].spots[i][1] ?? 0) * tall) / PERSON / steep;
   });
   return true;
 }

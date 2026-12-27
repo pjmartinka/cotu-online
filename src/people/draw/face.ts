@@ -2,7 +2,8 @@
 import { EYE_COLORS, FRAME_COLORS, HAIR_COLORS, LIP_COLORS, type Look, SKINS, slide } from "../look";
 import { INK, type Pen, type Spot, both, brightness, darker, dot, heart, inside, line, mix, outline, shape, star, through } from "./pen";
 
-export type Mood = "calm" | "blink" | "alarmed" | "dizzy" | "happy";
+/** "calm" is the face they were given. Go easy on "happy": a town where everyone grins has no charm. */
+export type Mood = "calm" | "blink" | "alarmed" | "dizzy" | "happy" | "yell" | "glum" | "wonder" | "focus";
 
 // Half-widths at the temples, cheeks, jaw and chin, then how low the chin is.
 const FACES = [
@@ -170,7 +171,12 @@ export function drawEyes(pen: Pen, look: Look, mood: Mood) {
     else if (mood === "alarmed") {
       shape(pen, "#fffdf6", () => pen.ellipse(0, 0, 13, 15, 0, 0, Math.PI * 2), 3.6);
       dot(pen, INK, 0, 0, 3.2);
-    } else if (mood === "blink" && eye.plain !== "smile") line(pen, INK, 4, [-9, 0], [0, 3], [9, 0]);
+    } else if (mood === "wonder") {
+      // Looking up at nothing in particular.
+      shape(pen, "#fffdf6", () => pen.ellipse(0, 0, 10, 12, 0, 0, Math.PI * 2), 3.6);
+      dot(pen, INK, side * 3, -6, 4);
+    } else if (mood === "yell") line(pen, INK, 4.4, [8, -6], [-7, 0], [8, 5]);
+    else if (mood === "blink" && eye.plain !== "smile") line(pen, INK, 4, [-9, 0], [0, 3], [9, 0]);
     else if (mood === "happy") line(pen, INK, 4.4, [-9, 4], [0, -5], [9, 4]);
     else drawEye(pen, eye, look, side);
     pen.restore();
@@ -234,14 +240,15 @@ const BROWS = [
 ];
 
 export function drawBrows(pen: Pen, look: Look, mood: Mood) {
-  const [inner, arch, outer, thick] = BROWS[look.brows];
+  const [inner, arch, outer] = mood === "yell" ? BROWS[2] : mood === "glum" ? BROWS[3] : BROWS[look.brows];
+  const thick = BROWS[look.brows][3];
   if (!thick) return;
   const { x, y } = eyeSpot(look);
   const hair = HAIR_COLORS[look.browColor ? look.browColor - 1 : look.hairColor];
   // Pale brows still have to show up against the skin.
   const color = brightness(hair) > 0.5 && !look.browColor ? mix(hair, darker(SKINS[look.skin], 0.6), 0.45) : mix(hair, INK, 0.12);
   const heavy = Math.max(2, thick * (1 + slide(look, "browThickness") * 0.6));
-  const lift = y - 20 - slide(look, "browHeight") * 6 - (mood === "alarmed" ? 7 : 0);
+  const lift = y - 20 - slide(look, "browHeight") * 6 - (mood === "alarmed" || mood === "wonder" ? 7 : 0);
   for (const side of [-1, 1]) {
     pen.save();
     pen.translate(side * x, lift);
@@ -315,6 +322,15 @@ export function drawMouth(pen: Pen, look: Look, mood: Mood) {
   if (mood === "alarmed") shape(pen, MOUTH, () => pen.ellipse(0, 2, 8, 10, 0, 0, Math.PI * 2), 3.4);
   else if (mood === "dizzy") line(pen, INK, 3.6, [-13, 2], [-6, -3], [0, 3], [6, -3], [13, 2]);
   else if (mood === "happy") openMouth(pen, 15, 14, true);
+  else if (mood === "yell") {
+    // Mostly mouth.
+    const edge = () => outline(pen, [[-9, -9], [0, -11], [9, -9]], [[9, -9], [21, 12], [0, 17], [-21, 12], [-9, -9]]);
+    shape(pen, MOUTH, edge, 0);
+    inside(pen, edge, () => dot(pen, "#e8707c", 0, 16, 11, 9));
+    shape(pen, null, edge, 3.6);
+  } else if (mood === "glum") line(pen, INK, 3.6, [-10, 6], [0, -1], [10, 6]);
+  else if (mood === "wonder") line(pen, INK, 3.6, [-3, 1], [4, 0], [9, 2]);
+  else if (mood === "focus") line(pen, INK, 3.6, [-8, 1], [8, 1]);
   else MOUTHS[look.mouth](pen, lip || mix(SKINS[look.skin], "#c23b46", 0.5), 1 + slide(look, "lips") * 0.6, Boolean(lip));
   pen.restore();
 }

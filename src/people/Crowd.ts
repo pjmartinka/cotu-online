@@ -232,7 +232,7 @@ export class Crowd {
   }
 
   /** After being played with, they carry on wherever they ended up. */
-  recover(w: Walker, eager = 0.75) {
+  recover(w: Walker, eager = 0.5) {
     w.play = undefined;
     w.leaveAt = this.time + between(240, 600);
     w.actAt = this.time + between(8, 30);
@@ -311,6 +311,11 @@ export class Crowd {
     w.actAt = this.time + between(12, 45);
     if (Math.random() < 0.5 && meet(this, w, 180)) return;
     if (Math.random() < 0.25 && invite(this, w)) return;
+    // Half the time, they just stop for a bit.
+    if (Math.random() < 0.5) {
+      w.restUntil = this.time + between(2, 6);
+      return;
+    }
     const chance = Math.random();
     // Nobody can walk past a loose ball.
     const ball = this.balls.find(({ x, y }) => Math.hypot(x - w.x, y - w.y) < 180 && this.clearWay(w, x, y));
@@ -379,6 +384,10 @@ export class Crowd {
     }
     if (Math.hypot(x - w.x, y - w.y) > 1) return this.launch(w, [x, y], undefined, 9);
     if (this.time < w.actAt) return;
+    if (Math.random() < 0.5) {
+      w.actAt = this.time + between(12, 45);
+      return;
+    }
     this.begin(w, any(["dance", "dance", "guitar", "juggle", "hula", "headstand", "donuts", "bubbles", "kickups"]));
   }
 
