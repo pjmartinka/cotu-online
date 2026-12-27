@@ -10,7 +10,7 @@ import { GRASS, GROUND_CELLS, WATER } from "./buildGround";
 import { STREET_ZOOM, type Streets } from "./buildStreets";
 import type { Person } from "./crew";
 import { type Pile, type Sight, balance, nudge } from "./piles";
-import { type Group, carryOnTogether, meet } from "./mingle";
+import { type Group, carryOnTogether, invite, meet } from "./mingle";
 import { type Play, type Puff, knockOver, moveAlong, poke, popUp, shore } from "./play";
 import type { Road } from "../street/buildRoads";
 import type { StreetsReply, StreetsRequest } from "./streets.worker";
@@ -309,7 +309,8 @@ export class Crowd {
   // Now and then, someone notices something fun nearby and goes to do it.
   private findSomething(w: Walker) {
     w.actAt = this.time + between(12, 45);
-    if (Math.random() < 0.4 && meet(this, w, 180)) return;
+    if (Math.random() < 0.5 && meet(this, w, 180)) return;
+    if (Math.random() < 0.25 && invite(this, w)) return;
     const chance = Math.random();
     // Nobody can walk past a loose ball.
     const ball = this.balls.find(({ x, y }) => Math.hypot(x - w.x, y - w.y) < 180 && this.clearWay(w, x, y));

@@ -12,7 +12,7 @@ export type Group = {
   members: Walker[];
   /** The middle of it, on the ground. */
   at: Flat;
-  /** When they gave up waiting for each other, or when they started. */
+  /** When they give up waiting for each other. Later, when they started. */
   start: number;
   until: number;
   /** Still walking up to each other. */
@@ -29,19 +29,49 @@ const any = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.leng
 
 const lately: TogetherName[] = [];
 
+const isReady = (crowd: Crowd, w: Walker) => crowd.groups.length < MOST && crowd.isFree(w);
+
+/** Everyone else who's free, closest first. */
+function others(crowd: Crowd, w: Walker) {
+  const away = (o: Walker) => Math.hypot(o.x - w.x, o.y - w.y);
+  return crowd.walkers.filter((o) => o !== w && crowd.isFree(o)).sort((a, b) => away(a) - away(b)).map((o) => ({ o, far: away(o) }));
+}
+
 /** Finds someone with a like mind, or two, within this many meters. Says whether it worked. */
 export function meet(crowd: Crowd, w: Walker, reach: number): boolean {
-  if (crowd.groups.length >= MOST || !crowd.isFree(w)) return false;
-  const away = (o: Walker) => Math.hypot(o.x - w.x, o.y - w.y);
-  const near = crowd.walkers.filter((o) => o !== w && crowd.isFree(o) && away(o) < reach).sort((a, b) => away(a) - away(b));
+  if (!isReady(crowd, w)) return false;
+  const near = others(crowd, w).filter(({ far }) => far < reach);
   if (!near.length) return false;
-  const members = [w, ...near.slice(0, Math.random() < 0.6 ? 2 : 1)];
+  const members = [w, ...near.slice(0, howMany()).map(({ o }) => o)];
   const middle = (axis: "x" | "y") => members.reduce((sum, o) => sum + o[axis], 0) / members.length;
   const at: Flat = [middle("x"), middle("y")];
   if (!members.every((o) => crowd.clearWay(o, ...at))) return false;
   // Whoever is furthest left on the screen goes there.
   const { right } = crowd.sight;
   members.sort((a, b) => (a.x - b.x) * right[0] + (a.y - b.y) * right[1]);
+  gather(crowd, members, at);
+  return true;
+}
+
+/** Has a friend or two come over by balloon. Says whether anyone could. */
+export function invite(crowd: Crowd, w: Walker): boolean {
+  if (!isReady(crowd, w) || !crowd.clearWay(w, w.x, w.y)) return false;
+  const guests = others(crowd, w).map(({ o }) => o).filter((o) => !o.gathering).slice(0, 5).sort(() => Math.random() - 0.5).slice(0, howMany());
+  if (!guests.length) return false;
+  const group = gather(crowd, [w, ...guests], [w.x, w.y]);
+  guests.forEach((guest, i) => {
+    const spot = spotOf(crowd, group, i + 1);
+    crowd.launch(guest, crowd.groundAt(...spot) === 0 ? spot : group.at, undefined, 12);
+    // Taking off means dropping everything, this included.
+    guest.together = group;
+    group.start = Math.max(group.start, crowd.time + guest.flight!.length + PATIENCE);
+  });
+  return true;
+}
+
+const howMany = () => (Math.random() < 0.45 ? 2 : 1);
+
+function gather(crowd: Crowd, members: Walker[], at: Flat): Group {
   const name = any(togetherFor(members.length).filter((option) => !lately.includes(option)));
   lately.push(name);
   if (lately.length > 5) lately.shift();
@@ -51,7 +81,7 @@ export function meet(crowd: Crowd, w: Walker, reach: number): boolean {
     member.streets = undefined;
   }
   crowd.groups.push(group);
-  return true;
+  return group;
 }
 
 /** Whether everyone faces left, on the screen. */
@@ -110,6 +140,7 @@ function spotOf(crowd: Crowd, { name, members, at, meeting }: Group, i: number):
 
 /** Walks them there. Says whether they've made it. */
 function approach(w: Walker, [x, y]: Flat, seconds: number): boolean {
+  if (w.flight) return false;
   const gap = Math.hypot(x - w.x, y - w.y);
   const step = STEP_UP * seconds;
   w.moving = gap > step;
@@ -131,6 +162,8 @@ function part(crowd: Crowd, group: Group, tumble: boolean): false {
     w.mingleAt = crowd.time + between(30, 80);
     if (w.together !== group) continue;
     w.together = undefined;
+    // Still on the way here? They'll land and carry on from there.
+    if (w.flight) continue;
     w.actAt = crowd.time + between(8, 30);
     w.moving = false;
     if (tumble) {

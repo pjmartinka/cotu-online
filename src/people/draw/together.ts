@@ -75,6 +75,7 @@ const LIST = {
   acroyoga: {
     spots: [[0], [0, 62]], loop: 1.6, lasts: [14, 30], falls: 0.4,
     draw: (pen, [a, b], beat) => {
+      pen.translate(0, -12); // Room for big hair on the ground.
       const wobble = beat.at(-0.09, 0.09);
       const hip: Spot = [-34 + beat.at(-3, 3), -112];
       tipped(pen, a, { hip: [-34, -32], turn: Math.PI / 2, nod: -0.5, hands: [[20 + beat.at(-3, 3), -92], [6, -8]], feet: [[hip[0] - 7, -96], [hip[0] + 8, -96]] });
