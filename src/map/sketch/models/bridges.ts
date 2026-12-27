@@ -6,6 +6,7 @@ import { ink, rgb } from "../../palette";
 import riverBridges from "../../riverBridges.json";
 import { type Flat, toMeters } from "../../ground";
 import { ease } from "../../../traffic/Path";
+import { type RaisedRoad, addRaisedRoads, heightOn, jointed, listedRoads, sameWay } from "./raisedRoads";
 import { Axis, type Color, type Shapes, type Vec } from "./Shapes";
 
 type Bridge = {
@@ -590,29 +591,25 @@ const distance = (a: Flat, b: Flat) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /**
  * Where a bridge's roads run, and how high. The ones leading up to it follow
- * the real ones, and climb from the street to the height of the bridge.
+ * the real ones, and climb from the street to the height of the bridge. Where
+ * raisedRoads.json has them, those take the place of the ones on that bank.
  */
 function roadsOf(bridge: Bridge) {
   const axis = new Axis(toMeters(...bridge.from), toMeters(...bridge.to));
-  // The railroad bridge has no roads.
-  const real = riverBridges.features.find((f) => f.properties.name === bridge.name)?.geometry.coordinates ?? [];
   const [t0, t1] = bridge.span;
-  const lines = real.map((line) => {
-    const points = line.map(([longitude, latitude]) => toMeters(longitude, latitude));
-    return points.flatMap((p, i): Flat[] => {
-      if (i === 0) return [p];
-      const q = points[i - 1];
-      const steps = Math.max(1, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 9));
-      return range(0, 1, steps).slice(1).map((k): Flat => [q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k]);
-    });
-  });
   const onBridge = (p: Flat) => {
     const [t, side] = axis.measure(p);
     return t > t0 && t < t1 && Math.abs(side) < bridge.width / 2 + 14;
   };
+  const listed = listedRoads.filter((road) => road.bridge === bridge.name).map((road) => ({ ...road, line: jointed(road.line) }));
+  // The railroad bridge has no roads.
+  const real = riverBridges.features.find((f) => f.properties.name === bridge.name)?.geometry.coordinates ?? [];
+  const lines = real
+    .map((line) => jointed(line.map(([longitude, latitude]): Vec => [...toMeters(longitude, latitude), 0])).map(([x, y]): Flat => [x, y]))
+    .map((line) => (listed.length ? line.filter((p) => axis.measure(p)[0] > t0) : line));
   // Where a road really ends, not just where one square of map data stops.
   const streetEnds = lines.flatMap((line, i) =>
-    [line[0], line[line.length - 1]].filter(
+    (line.length ? [line[0], line[line.length - 1]] : []).filter(
       (end) => !onBridge(end) && !lines.some((other, j) => j !== i && other.some((p) => distance(p, end) < 9)),
     ),
   );
@@ -623,50 +620,33 @@ function roadsOf(bridge: Bridge) {
   };
   const heightAt = (p: Flat) =>
     bridge.deck * Math.min(1, ...streetEnds.map((end) => ease(distance(p, end) / Math.max(20, distance(end, gateway(end)) - 12))));
-  return { axis, lines, onBridge, heightAt };
+  const ramps: RaisedRoad[] = [...listed];
+  for (const line of lines) {
+    // Only the parts before and after the bridge itself.
+    let part: Vec[] = [];
+    line.forEach((p, i) => {
+      const next = line[i + 1];
+      part.push([...p, heightAt(p)]);
+      if (next && !onBridge([(p[0] + next[0]) / 2, (p[1] + next[1]) / 2])) return;
+      if (part.length > 1) ramps.push({ width: bridge.rampWidth, line: part });
+      part = [];
+    });
+  }
+  return { bridge, axis, onBridge, ramps };
 }
 
-type Roads = ReturnType<typeof roadsOf>;
-const roads = bridges.map((bridge) => ({ bridge, ...roadsOf(bridge) }));
+const roads = bridges.map(roadsOf);
 
-/** How high the road is here: 0 on the ground, more on a bridge or its ramps. */
-export function roadHeight(p: Flat): number {
-  for (const { bridge, axis, lines, onBridge, heightAt } of roads) {
+/** How high the road under some wheels is: 0 on the ground, more on a bridge or its ramps. */
+export function roadHeight(p: Flat, heading: number): number {
+  for (const { bridge, axis, onBridge, ramps } of roads) {
     const [t] = axis.measure(p);
-    if (t < -700 || t > axis.length + 700) continue;
-    if (onBridge(p)) return bridge.deck;
-    if (lines.some((line) => line.some((q) => Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12))) return heightAt(p);
+    if (t < -1100 || t > axis.length + 700) continue;
+    if (onBridge(p) && sameWay(axis.heading, heading)) return bridge.deck;
+    const up = heightOn(ramps, p, heading);
+    if (up !== undefined) return up;
   }
   return 0;
-}
-
-function addRamps(shapes: Shapes, bridge: Bridge, { lines, onBridge, heightAt }: Roads, roadColor: Color) {
-  const steel = shapes.color;
-  shapes.newPart();
-  const half = bridge.rampWidth / 2;
-  for (const line of lines) {
-    const edges = line.map((p, i) => {
-      const a = line[Math.max(0, i - 1)];
-      const b = line[Math.min(line.length - 1, i + 1)];
-      const length = distance(a, b) || 1;
-      const nx = (-(b[1] - a[1]) / length) * half;
-      const ny = ((b[0] - a[0]) / length) * half;
-      const z = heightAt(p) + 0.3;
-      return { left: [p[0] - nx, p[1] - ny, z] as Vec, right: [p[0] + nx, p[1] + ny, z] as Vec, z, p };
-    });
-    for (let i = 1; i < edges.length; i++) {
-      const a = edges[i - 1];
-      const b = edges[i];
-      if (onBridge([(a.p[0] + b.p[0]) / 2, (a.p[1] + b.p[1]) / 2])) continue;
-      const lower = ([x, y, z]: Vec): Vec => [x, y, Math.max(0, z - 1.8)];
-      shapes.color = roadColor;
-      shapes.polygon([a.left, b.left, b.right, a.right]);
-      shapes.color = steel;
-      shapes.polygon([b.left, a.left, lower(a.left), lower(b.left)]);
-      shapes.polygon([a.right, b.right, lower(b.right), lower(a.right)]);
-      if (i % 4 === 0 && b.z > 6) shapes.beam([b.p[0], b.p[1], 0], [b.p[0], b.p[1], b.z - 1], 2);
-    }
-  }
 }
 
 /** The bridges that open, and which part of them does. */
@@ -675,13 +655,13 @@ export type Drawbridge = (typeof drawbridges)[number];
 
 export function addBridges(shapes: Shapes) {
   shapes.ownInk = true;
-  for (const { bridge, ...its } of roads) {
+  for (const { bridge, axis, ramps } of roads) {
     shapes.color = rgb(bridgeColors[bridge.name]);
     // Roadways are a much paler version, so the steelwork stands out.
     const roadColor = shapes.color.map((value, i) => value * 0.32 + ink.paper[i] * 0.62);
     shapes.newPart();
-    bridge.build(new Builder(bridge.name, shapes, its.axis, bridge.width / 2, bridge.deck, roadColor));
-    addRamps(shapes, bridge, its, roadColor);
+    bridge.build(new Builder(bridge.name, shapes, axis, bridge.width / 2, bridge.deck, roadColor));
+    addRaisedRoads(shapes, ramps, roadColor);
   }
   shapes.ownInk = false;
 }

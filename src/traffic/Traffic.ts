@@ -203,7 +203,7 @@ export class Traffic {
     }
     this.bridges.update(now, all, carLength);
     all.push(...this.bridges.ships());
-    for (const vehicle of all) if (onWheels(vehicle.model)) vehicle.up = roadHeight([vehicle.x, vehicle.y]);
+    for (const vehicle of all) if (onWheels(vehicle.model)) vehicle.up = roadHeight([vehicle.x, vehicle.y], vehicle.heading);
     this.vehicles = all;
   }
 }

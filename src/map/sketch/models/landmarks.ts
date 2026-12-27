@@ -10,6 +10,11 @@ import { addTram, topStation } from "./tram";
 import { addWallacePark, wallaceClearings } from "./wallace";
 import { addOmsi, omsiClearings, omsiReplaces } from "./omsi";
 import { addRoseQuarter, roseQuarterClearings, roseQuarterReplaces } from "./roseQuarter";
+import { addBunyan, bunyanClearings } from "./bunyan";
+import { addDroidBuilding, droid } from "./droidBuilding";
+import { addMuseumShip, shipReplaces } from "./museumShip";
+import { addUnionStation, stationClearings, stationReplaces } from "./unionStation";
+import { addWaterTowers, waterClearings, waterReplaces } from "./waterTowers";
 import { Axis, type Shapes, type Vec, outline, pane } from "./Shapes";
 
 /**
@@ -28,6 +33,8 @@ export const facades: Facade[] = [
   { at: [-122.67936, 45.51432], reach: 12, look: 3 }, // Wells Fargo Center
   { at: [-122.67761, 45.51317], reach: 14, look: 4 }, // KOIN Center
   { at: [-122.68384, 45.52223], reach: 10, look: 5 }, // Twelve West
+
+  { at: fromMeters(droid.at), reach: 6, look: GLASS, color: "#8f7e5e", tall: droid.tall, over: 40 }, // The R2-D2 building
 
   // Around the courthouse.
   { at: fromMeters([-302, 696]), reach: 13, look: 10, color: "#fbfaf6", tall: 94 }, // The courthouse
@@ -75,7 +82,7 @@ export const replaced: { at: LngLat; reach: number }[] = [
   { at: [-122.71629, 45.5252], reach: 8 }, // Pittock Mansion
   { at: fromMeters(stadiumMiddle), reach: 84 },
   { at: fromMeters(topStation), reach: 9 },
-  ...[...roseQuarterReplaces, ...omsiReplaces].map(({ at, reach }) => ({ at: fromMeters(at), reach })),
+  ...[...roseQuarterReplaces, ...omsiReplaces, ...shipReplaces, ...stationReplaces, ...waterReplaces].map(({ at, reach }) => ({ at: fromMeters(at), reach })),
 ];
 
 /** Where no trees go, so they don't hide a model: around a spot, or along a line. In meters. */
@@ -89,6 +96,9 @@ export const clearings: { from: Flat; to?: Flat; reach: number }[] = [
   ...dockClearings,
   ...roseQuarterClearings,
   ...omsiClearings,
+  ...stationClearings,
+  ...waterClearings,
+  ...bunyanClearings,
   { from: topStation, to: [-985, 2335], reach: 28 },
 ];
 
@@ -282,14 +292,6 @@ function addKoinCrown(shapes: Shapes) {
   shapes.prism(square(toMeters(-122.67762, 45.51316), 24, 20), 121, 155, 0.06);
 }
 
-function addUnionStation(shapes: Shapes) {
-  const at = toMeters(-122.67663, 45.5289);
-  shapes.color = rgb("#dfd0bd");
-  shapes.prism(square(at, 9, 27), 30, 37);
-  shapes.color = rgb("#c4715c");
-  shapes.prism(square(at, 11, 27), 37, 46, 0.05);
-}
-
 export function addLandmarks(shapes: Shapes) {
   addSandyJug(shapes);
   addPittockMansion(shapes);
@@ -307,4 +309,8 @@ export function addLandmarks(shapes: Shapes) {
   addRoosts(shapes);
   addRoseQuarter(shapes);
   addOmsi(shapes);
+  addMuseumShip(shapes);
+  addDroidBuilding(shapes);
+  addWaterTowers(shapes);
+  addBunyan(shapes);
 }

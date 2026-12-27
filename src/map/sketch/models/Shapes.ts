@@ -100,6 +100,8 @@ export class Shapes {
 /** Lets a model be described along a line on the ground instead of by compass. */
 export class Axis {
   readonly length: number;
+  /** Which way it runs, in turns of the map: 0 is east, a quarter turn is south. */
+  readonly heading: number;
   private readonly along: Flat;
 
   constructor(
@@ -107,7 +109,8 @@ export class Axis {
     end: Flat,
   ) {
     this.length = Math.hypot(end[0] - start[0], end[1] - start[1]);
-    this.along = [(end[0] - start[0]) / this.length, (end[1] - start[1]) / this.length];
+    this.heading = Math.atan2(end[1] - start[1], end[0] - start[0]);
+    this.along = [Math.cos(this.heading), Math.sin(this.heading)];
   }
 
   /** `t` meters along, `side` meters to the right, `z` meters up. */

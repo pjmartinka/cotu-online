@@ -68,6 +68,11 @@ const buildings: Place[] = [
   { name: "OMSI", longitude: -122.66545, latitude: 45.50745, from: BUILDINGS_FROM },
   { name: "Pittock Mansion", longitude: -122.71617, latitude: 45.52495, from: BUILDINGS_FROM },
   { name: "KOIN Tower", longitude: -122.67761, latitude: 45.51317, from: BUILDINGS_FROM },
+  { name: "Maritime Museum", longitude: -122.66976, latitude: 45.52015, from: BUILDINGS_FROM },
+  { name: "R2-D2 Building", longitude: -122.67198, latitude: 45.52498, from: BUILDINGS_FROM },
+  { name: "Overlook Water Tower", longitude: -122.68714, latitude: 45.55674, from: BUILDINGS_FROM },
+  { name: "St. Johns Water Tower", longitude: -122.75135, latitude: 45.58626, from: BUILDINGS_FROM },
+  { name: "Paul Bunyan", longitude: -122.68660, latitude: 45.58382, from: BUILDINGS_FROM },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432, from: BUILDINGS_FROM },
 ];
 
@@ -76,7 +81,9 @@ export const OUR_NAMES: Record<string, string> = {
   "Chapman Elementary School": "Chapman School",
   "Holy Trinity Greek Orthodox Church": "Holy Trinity",
   "Ladd Circle": "Ladd’s Circle",
+  "Oregon Maritime Museum": "Maritime Museum",
   "Portland International Airport": "PDX",
+  "Portland Union Station": "Union Station",
   "Oregon Museum of Science and Industry": "OMSI",
   "Veterans Memorial Coliseum": "The Coliseum",
 };

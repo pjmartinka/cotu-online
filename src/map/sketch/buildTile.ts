@@ -6,6 +6,7 @@ import { PbfReader } from "pbf";
 import { type LngLat, fromMeters, toWorld } from "../ground";
 import { CHAPEL, CHURCH, HOUSE, RoofList, addRoof, areaInside, fitRoof } from "./roofs";
 import { clearings, facades, replaced } from "./models/landmarks";
+import { underRoads } from "./models/raisedRoads";
 
 export type TileAddress = { z: number; x: number; y: number };
 
@@ -427,19 +428,25 @@ function keepDry(tile: VectorTile, trees: number[]): number[] {
   return trees.filter((_, i) => !wet[i >> 2]);
 }
 
-// Takes out trees that would hide a landmark or grow through it.
+// Takes out trees that would hide a landmark, or grow through it or a raised road.
 function clear(trees: number[], address: TileAddress, unit: number): number[] {
-  const spots = clearings.map(({ from, to = from, reach }) => {
+  const spots = [...clearings.map((spot) => ({ below: 0, ...spot })), ...underRoads].flatMap(({ from, to = from, reach, below }) => {
     const a = inTile(fromMeters(from), address);
     const b = inTile(fromMeters(to), address);
-    return { a, dx: b.x - a.x, dy: b.y - a.y, reach: reach / unit };
+    const near = reach / unit;
+    const outside = (p: number, q: number) => Math.max(p, q) < -near || Math.min(p, q) > EXTENT + near;
+    return outside(a.x, b.x) || outside(a.y, b.y) ? [] : [{ a, dx: b.x - a.x, dy: b.y - a.y, reach: near, below: below * 10 }];
   });
-  const inWay = (x: number, y: number) =>
-    spots.some(({ a, dx, dy, reach }) => {
+  const inWay = (x: number, y: number, high: number) =>
+    spots.some(({ a, dx, dy, reach, below }) => {
+      if (high < below) return false;
       const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
       return Math.hypot(x - a.x - dx * t, y - a.y - dy * t) < reach;
     });
-  return trees.filter((_, i) => !inWay(trees[i - (i % 4)], trees[i - (i % 4) + 1]));
+  return trees.filter((_, i) => {
+    const tree = i - (i % 4);
+    return !inWay(trees[tree], trees[tree + 1], trees[tree + 2]);
+  });
 }
 
 function addTrees(tile: VectorTile, address: TileAddress, listed?: Uint32Array): number[] {

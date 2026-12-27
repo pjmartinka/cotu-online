@@ -1,0 +1,113 @@
+// Roads that run above the ground: the ramps up to the bridges, and tangles
+// like the one west of the Fremont Bridge. To raise another odd road, add its
+// line to raisedRoads.json as longitude, latitude and meters up.
+import listed from "../../raisedRoads.json";
+import { type Flat, toMeters } from "../../ground";
+import { rgb } from "../../palette";
+import type { Color, Shapes, Vec } from "./Shapes";
+
+export type RaisedRoad = { width: number; line: Vec[]; concrete?: boolean };
+
+const STEP = 9; // Meters between the joints of a road, so curves and slopes come out smooth.
+const THICK = 1.8;
+const PIERS_EVERY = 4; // Joints.
+const WALLS_BELOW = 5; // Where a road is this close to the ground, it runs on walls.
+const CONCRETE = rgb("#b9b8b3");
+const PAVEMENT = rgb("#ebeae4");
+const STRIPE = rgb("#e6b944");
+const LANE = 12; // How far from the middle of a road something can be and still be on it.
+
+const far = (a: Vec, b: Vec) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+
+/** The same line, with a joint every few meters. */
+export function jointed(line: Vec[]): Vec[] {
+  return line.flatMap((b, i) => {
+    if (i === 0) return [b];
+    const a = line[i - 1];
+    const steps = Math.max(1, Math.ceil(far(a, b) / STEP));
+    return Array.from({ length: steps }, (_, k) => a.map((v, axis) => v + ((b[axis] - v) * (k + 1)) / steps) as Vec);
+  });
+}
+
+/** The ones in raisedRoads.json, by the bridge they lead to. */
+export const listedRoads = listed.map(({ bridge, width, line }) => ({
+  bridge,
+  width,
+  concrete: true,
+  line: line.map(([longitude, latitude, up]): Vec => [...toMeters(longitude, latitude), up]),
+}));
+
+/** Where trees have to be shorter than a road that runs over them. */
+export const underRoads = listedRoads.flatMap(({ width, line }) =>
+  line.slice(1).map((b, i) => ({
+    from: line[i].slice(0, 2) as Flat,
+    to: b.slice(0, 2) as Flat,
+    reach: width / 2 + 4,
+    below: Math.min(line[i][2], b[2]) - THICK - 1,
+  })),
+);
+
+/**
+ * How high the road under some wheels is, or nothing if they're not on one of
+ * these. `heading` tells a road from the streets that cross below it.
+ */
+export function heightOn(roads: RaisedRoad[], [x, y]: Flat, heading: number): number | undefined {
+  let best = LANE;
+  let up: number | undefined;
+  for (const { line } of roads) {
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]];
+      if (Math.abs(a[0] - x) > 40 || Math.abs(a[1] - y) > 40) continue;
+      const [dx, dy, long] = [b[0] - a[0], b[1] - a[1], far(a, b)];
+      if (!long || !sameWay(Math.atan2(dy, dx), heading)) continue;
+      const t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / long ** 2));
+      const away = Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y);
+      if (away < best) [best, up] = [away, a[2] + (b[2] - a[2]) * t];
+    }
+  }
+  return up;
+}
+
+/** Whether two headings run along each other, either way round. */
+export const sameWay = (a: number, b: number) => Math.abs(Math.cos(a - b)) > 0.64;
+
+/** Draws the roads in the bridge's paint or in concrete, on piers that stay clear of any road below. */
+export function addRaisedRoads(shapes: Shapes, roads: RaisedRoad[], bridgeSurface: Color) {
+  const bridgePaint = shapes.color;
+  shapes.newPart();
+  for (const road of roads) {
+    const { line, width, concrete } = road;
+    const [paint, surface] = concrete ? [CONCRETE, PAVEMENT] : [bridgePaint, bridgeSurface];
+    const joints = line.map((p, i) => {
+      const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]];
+      const long = far(a, b) || 1;
+      const out: Flat = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
+      const at = (side: number, z: number): Vec => [p[0] + out[0] * side, p[1] + out[1] * side, z];
+      return { p, at, left: at(-width / 2, p[2] + 0.3), right: at(width / 2, p[2] + 0.3) };
+    });
+    const lower = ([x, y, z]: Vec): Vec => [x, y, z < WALLS_BELOW ? 0 : z - THICK];
+    for (let i = 1; i < joints.length; i++) {
+      const [a, b] = [joints[i - 1], joints[i]];
+      shapes.color = surface;
+      shapes.polygon([a.left, b.left, b.right, a.right]);
+      shapes.color = paint;
+      shapes.polygon([b.left, a.left, lower(a.left), lower(b.left)]);
+      shapes.polygon([a.right, b.right, lower(b.right), lower(a.right)]);
+      if (concrete && i % 2) {
+        shapes.color = STRIPE;
+        shapes.beam(a.at(0, a.p[2] + 0.35), b.at(0, b.p[2] + 0.35), 0.5);
+        shapes.color = paint;
+      }
+      const top = b.p[2] - THICK;
+      if (i % PIERS_EVERY || top < WALLS_BELOW) continue;
+      const below = roads.filter((other) => other !== road && other.line.some((q) => q[2] < top - 3 && far(q, b.p) < (other.width + width) / 2));
+      if (!below.length) shapes.beam([b.p[0], b.p[1], 0], [b.p[0], b.p[1], top], 2);
+      else if (below.every((other) => other.line.some((q) => far(q, b.p) < 5))) {
+        // Right on top of another road, so it stands with a leg on either side.
+        const side = Math.max(width, ...below.map((other) => other.width)) / 2 + 1.5;
+        for (const s of [-side, side]) shapes.beam(b.at(s, 0), b.at(s, top), 1.8);
+        shapes.beam(b.at(-side, top), b.at(side, top), 2);
+      }
+    }
+  }
+}

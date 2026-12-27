@@ -31,6 +31,7 @@ Every change to the `main` branch is published automatically by
 | Where the map is clear, and where the clouds start | `src/map/clearArea.json` |
 | Bridge colors | `src/map/bridgeColors.ts` |
 | Bridge models | `src/map/sketch/models/bridges.ts` |
+| Ramps and other roads above the ground | `src/map/raisedRoads.json`, drawn by `src/map/sketch/models/raisedRoads.ts` |
 | Landmarks with their own look | `src/map/sketch/models/landmarks.ts` |
 | How buildings and trees spring up | `src/map/sketch/Spring.ts` |
 | House roofs, and their steepness | `src/map/sketch/roofs.ts` |
@@ -161,6 +162,14 @@ Worth reading:
   and the ramps have to reach it. Ramps follow `riverBridges.json`, a copy of 13
   crossings from the map data (December 2026). Zoomed far out, bridges are plain
   lines, and I-205 always is.
+- **Raised roads:** the ramps by Union Station and the freeway tangle west of the
+  Fremont Bridge are listed in `raisedRoads.json`: which bridge they belong to, how
+  wide they are, and their line as longitude, latitude and meters up. Two roads can
+  run on top of each other. Piers, walls near the ground, shorter trees underneath
+  and the height of buses and trains all follow from that line, so any other odd
+  road can be added there. Lines are the map data's own, and heights are guesses.
+  Something with wheels is only on a road that runs its way, so traffic on the
+  streets below stays down there.
 - **Drawbridges** open the way the
   [real ones](https://multco.us/info/movable-bridges) do. The Broadway, Burnside
   and Morrison tip up in two halves. The Hawthorne, the [Steel](https://en.wikipedia.org/wiki/Steel_Bridge)
@@ -190,7 +199,14 @@ Worth reading:
   submarine, the Washington Park rose beds, the playing fields and the tram's
   towers are models too, and so are the roofs around the courthouse
   (`courthouse.ts`). The federal building's solar roof is tipped up more than in
-  life. Courthouse, South Waterfront and hospital
+  life. Union Station and its platforms (`unionStation.ts`) and the maritime museum's
+  sternwheeler (`museumShip.ts`) are models as well. The building at 220 NW 2nd has a lens and
+  a red light (`droidBuilding.ts`) that only its nickname can explain. The green water
+  tanks (`waterTowers.ts`) are in St. Johns and by Beach School. The map data doesn't
+  have the second one, so its spot comes from an aerial photo, right to about 10
+  meters. Paul Bunyan (`bunyan.ts`) is over twice his real 31 feet, and faces south
+  here. In life [he looks north](https://npgallery.nps.gov/NRHP/GetAsset/NRHP/08001393_text),
+  and we'd only see his back. Courthouse, South Waterfront and hospital
   buildings get their walls from the `facades` list. The hill under the hospital
   is missing, since the ground is flat, so the buildings up there are taller.
 - **The tram and the swifts** move, in `src/traffic/SkyLayer.ts`. The two cars,
