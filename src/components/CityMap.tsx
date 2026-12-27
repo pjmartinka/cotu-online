@@ -292,7 +292,7 @@ export function CityMap() {
     if (!walker) return;
     setToFollow(false);
     setSaying("shown");
-    world.current?.camera.follow(walker);
+    world.current?.camera.followWalker(walker);
   }, [toFollow, everyone]);
 
   const finishMaker = (name: string, look: Look) => {
@@ -313,7 +313,7 @@ export function CityMap() {
     if (!walker) return;
     setHere(undefined);
     if (walker.isMe) setSaying("shown");
-    world.current?.camera.follow(walker);
+    world.current?.camera.followWalker(walker);
   };
   const findMe = () => goTo(MY_ID);
 

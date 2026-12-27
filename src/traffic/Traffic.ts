@@ -1,7 +1,7 @@
 // Buses, trains, boats and planes: real ones where a live feed has them, and
 // made-up ones that keep to a timetable where it doesn't.
 import { type Flat, type LngLat, toMeters } from "../map/ground";
-import { roadHeight } from "../map/sketch/models/bridges";
+import { roadUnder } from "../map/sketch/models/bridges";
 import { Path, ease, mix, shuttle, turnBetween } from "./Path";
 import { airport } from "./airport";
 import { Drawbridges } from "./Drawbridges";
@@ -22,6 +22,8 @@ export type Vehicle = {
   x: number;
   y: number;
   up: number;
+  /** Meters up for every meter ahead. */
+  rise?: number;
   /** How many meters long it's drawn, if that's not up to the zoom level. */
   long?: number;
   /** Which way it points, in turns of the map: 0 is east, a quarter turn is south. */
@@ -203,7 +205,7 @@ export class Traffic {
     }
     this.bridges.update(now, all, carLength);
     all.push(...this.bridges.ships());
-    for (const vehicle of all) if (onWheels(vehicle.model)) vehicle.up = roadHeight([vehicle.x, vehicle.y], vehicle.heading);
+    for (const vehicle of all) if (onWheels(vehicle.model)) Object.assign(vehicle, roadUnder([vehicle.x, vehicle.y], vehicle.heading, carLength / 2));
     this.vehicles = all;
   }
 }

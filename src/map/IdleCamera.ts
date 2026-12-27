@@ -5,6 +5,7 @@ import type { Walker } from "../people/Crowd";
 const WAIT = 12; // Seconds without a touch before the camera wanders off.
 const DRIFT = 16;
 const TRAVEL = 8;
+const HOP = 2.2; // The same, for going to something right here.
 const FOLLOW = 28;
 const CLOSE_UP = 17.6;
 const FLIGHT_ZOOM = 16.2;
@@ -12,10 +13,20 @@ const FLIGHT_ZOOM = 16.2;
 const GIVE_UP = 10 * 60;
 
 type View = { at: Flat; zoom: number };
-type Shot = { kind: "drift" | "approach" | "follow" | "return"; start: number; from: View; walker?: Walker };
+/** Something to follow. */
+export type Star = {
+  who: unknown;
+  /** Set if it's one of the townspeople, whose name gets shown. */
+  walker?: Walker;
+  /** Where it is right now, or nothing once it's gone. */
+  now: () => { x: number; y: number } | undefined;
+  zoom: () => number;
+};
+type Shot = { kind: "drift" | "approach" | "follow" | "return"; start: number; from: View; star?: Star };
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const starring = (walker: Walker): Star => ({ who: walker, walker, now: () => walker, zoom: () => (walker.flying ? FLIGHT_ZOOM : CLOSE_UP) });
 
 /**
  * Drifts slowly when nobody is touching the map, then zooms in to follow
@@ -49,6 +60,11 @@ export class IdleCamera {
     return this.shot !== undefined;
   }
 
+  /** Who or what it's staying with. */
+  get following() {
+    return this.shot?.star?.who;
+  }
+
   remove() {
     cancelAnimationFrame(this.request);
     for (const type of ["pointerdown", "wheel", "keydown", "touchstart"]) window.removeEventListener(type, this.touch, { capture: true });
@@ -72,14 +88,21 @@ export class IdleCamera {
   }
 
   /** Goes to one person and stays with them until the map is touched. */
-  follow(walker: Walker) {
+  followWalker(walker: Walker) {
+    this.follow(starring(walker));
+  }
+
+  /** The same, for anything that moves. */
+  follow(star: Star) {
+    const spot = star.now();
+    if (!spot) return;
     if (this.calm) {
-      this.map.jumpTo({ center: fromMeters([walker.x, walker.y]), zoom: CLOSE_UP });
+      this.map.jumpTo({ center: fromMeters([spot.x, spot.y]), zoom: star.zoom() });
       return;
     }
     this.began = performance.now() / 1000;
     this.wide = undefined;
-    this.start("approach", walker);
+    this.start("approach", star);
   }
 
   private touch = () => {
@@ -102,9 +125,9 @@ export class IdleCamera {
     return { at: toMeters(lng, lat), zoom: this.map.getZoom() };
   }
 
-  private start(kind: Shot["kind"], walker?: Walker) {
-    this.shot = { kind, walker, start: performance.now() / 1000, from: this.view() };
-    this.onFollow(walker);
+  private start(kind: Shot["kind"], star?: Star) {
+    this.shot = { kind, star, start: performance.now() / 1000, from: this.view() };
+    this.onFollow(star?.walker);
   }
 
   private frame = () => {
@@ -128,7 +151,12 @@ export class IdleCamera {
       this.resting = true;
       return;
     }
-    const { from, walker } = shot;
+    const { from, star } = shot;
+    const spot = star?.now();
+    if (star && !spot) {
+      this.stop();
+      return;
+    }
     if (shot.kind === "drift") {
       // Eases into a slow sideways slide, creeping closer.
       const eased = time < 3 ? (time * time) / 6 : time - 1.5;
@@ -138,31 +166,29 @@ export class IdleCamera {
       this.look({ at: [from.at[0] + Math.cos(bearing) * slide, from.at[1] + Math.sin(bearing) * slide], zoom: from.zoom + eased * 0.012 });
       if (time < DRIFT) return;
       const next = this.pickSomeone(from.at);
-      if (next) this.start("approach", next);
+      if (next) this.start("approach", starring(next));
       else this.stop();
-    } else if (shot.kind === "approach" && walker) {
-      this.travel(from, { at: [walker.x, walker.y], zoom: this.closeUp(walker) }, time / TRAVEL);
-      if (time >= TRAVEL) this.start("follow", walker);
-    } else if (shot.kind === "follow" && walker) {
+    } else if (shot.kind === "approach" && star && spot) {
+      // Something that was tapped is close by, so there's no need to take long.
+      const long = this.wide ? TRAVEL : Math.min(TRAVEL, HOP + Math.hypot(spot.x - from.at[0], spot.y - from.at[1]) / 300);
+      this.travel(from, { at: [spot.x, spot.y], zoom: star.zoom() }, time / long);
+      if (time >= long) this.start("follow", star);
+    } else if (shot.kind === "follow" && star && spot) {
       const view = this.view();
       const ease = 1 - Math.exp(-seconds * 1.6);
       const zoomEase = 1 - Math.exp(-seconds * 0.5);
       this.look({
-        at: [mix(view.at[0], walker.x, ease), mix(view.at[1], walker.y, ease)],
-        zoom: mix(view.zoom, this.closeUp(walker) + Math.min(0.25, time * 0.01), zoomEase),
+        at: [mix(view.at[0], spot.x, ease), mix(view.at[1], spot.y, ease)],
+        zoom: mix(view.zoom, star.zoom() + Math.min(0.25, time * 0.01), zoomEase),
       });
       // Someone picked by hand is followed until the map is touched.
-      if (this.wide && time > FOLLOW && !walker.flying) this.start("return");
+      if (this.wide && time > FOLLOW && star.zoom() !== FLIGHT_ZOOM) this.start("return");
     } else if (this.wide) {
       this.travel(from, this.wide, time / TRAVEL);
       if (time < TRAVEL) return;
       this.direction *= -1;
       this.start("drift");
     }
-  }
-
-  private closeUp(walker: Walker) {
-    return walker.flying ? FLIGHT_ZOOM : CLOSE_UP;
   }
 
   // Slides across town while zooming, pulling back first on a long trip.

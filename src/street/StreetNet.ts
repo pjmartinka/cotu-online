@@ -13,6 +13,7 @@ const TURN = Math.PI * 2;
 const LIGHT_REACH = 25;
 const STOP_REACH = 24;
 const BIKEWAY_REACH = 24;
+const ON_PATH = 2.3; // Meters from the middle of a path to whoever is walking there.
 
 export type Kind = "car" | "bike" | "walk";
 export type Control = "light" | "stop" | "yield" | undefined;
@@ -75,9 +76,9 @@ export class Link {
 /** How far to the right of the middle someone keeps. */
 export function offsetOf(kind: Kind, { link: { half, road }, side }: Lane) {
   if (kind === "car") return road.oneWay ? 0 : [0, 1.6, 1.9, 2.3, 2.3][road.rank];
-  if (kind === "bike") return road.rank ? Math.min(half - 0.8, road.isRaised ? 4.4 : Infinity) : 0.5;
+  if (kind === "bike") return road.rank ? Math.min(half - 0.3, road.isRaised ? 4.4 : Infinity) : 0.9;
   // A bit to their own right, so they can pass each other.
-  return road.rank ? side * (half + SIDEWALK) + 0.4 : 1.6;
+  return road.rank ? side * (half + SIDEWALK) + 0.4 : ON_PATH;
 }
 
 /** A spot on a lane, this many meters along in its own direction. */
@@ -217,7 +218,7 @@ function setUp(junction: Junction, { stops, lights }: Signs) {
   const isPlain = ends.length < 2 || (ends.length === 2 && Math.cos(ways[0] - ways[1]) < -0.8);
   junction.isPlain = isPlain;
   const widest = Math.max(...ends.map(({ link }) => link.half));
-  const sidewalkOf = ({ link: { half, road } }: End) => (road.rank ? half + SIDEWALK : 1.6);
+  const sidewalkOf = ({ link: { half, road } }: End) => (road.rank ? half + SIDEWALK : ON_PATH);
   ends.forEach((end, i) => {
     const { link, at } = end;
     const room = link.path.length * 0.42;

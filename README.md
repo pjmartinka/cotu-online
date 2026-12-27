@@ -68,7 +68,7 @@ Every change to the `main` branch is published automatically by
 | Little cars, bikes and walkers: how many, how fast, and who goes first | `src/street/StreetLife.ts`, and the drawings in `src/street/drawStreetLife.ts` |
 | The Portland sign, and the order it lights up in | `src/traffic/stagSign.ts` |
 | Weather: the corner, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
-| The camera that wanders when nobody touches the map | `src/map/IdleCamera.ts` |
+| The camera that wanders when nobody touches the map, or follows whatever was tapped | `src/map/IdleCamera.ts` |
 | What the "?" button says, which lists every data source | `src/components/AboutBox.tsx` |
 | Buttons and messages | `src/components/` |
 | The picture and words when the link is shared, and the icon | `src/app/`: `opengraph-image.jpg`, `layout.tsx`, `icon.png` and `apple-icon.png` |
@@ -180,8 +180,8 @@ Worth reading:
   road can be added there. Lines are the map data's own, and heights are guesses.
   Something with wheels is only on a road that runs its way, so traffic on the
   streets below stays down there.
-- **Little traffic:** cars, bikes and walkers are set dressing, close to true size
-  and all made up. They only exist around what's on screen, and only once you're
+- **Little traffic:** cars, bikes and walkers are set dressing, and all made up.
+  Cars are close to true size, and people about twice as big, or they'd be specks. They only exist around what's on screen, and only once you're
   zoomed in. Stop signs, traffic lights and bikeways are the city's own, from its
   [open data](https://gis-pdx.opendata.arcgis.com/) (December 2026). Cars stop at
   signs, line up at lights, wait for whoever is crossing and leave room for buses.

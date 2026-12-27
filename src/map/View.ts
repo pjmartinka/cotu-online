@@ -34,6 +34,11 @@ export class View {
     return { x: (across * 0.5 + 0.5) * this.width, y: (0.5 - high * 0.5) * this.height, depth };
   }
 
+  /** Which way something points on the screen when it's turned this far from our right, and climbs this many meters for every meter ahead. */
+  slant(turn: number, rise = 0) {
+    return Math.atan2(Math.sin(turn) * Math.cos(this.pitch) - rise * Math.sin(this.pitch), Math.cos(turn));
+  }
+
   /**
    * How deep something standing here counts as. It's judged from a few pixels
    * closer, or it would be hidden by whatever it stands next to. From far away,
@@ -48,9 +53,9 @@ export class View {
    * it is. The camera looks down at them, so their head is closer than their
    * feet. Without that, the wall behind them would cut their head off.
    */
-  standingAt(x: number, y: number, up: number): (screenY: number) => number {
-    const low = this.placeCloser(x, y, up);
-    const high = this.placeCloser(x, y, up + 100);
+  standingAt(x: number, y: number, up: number, long = 0): (screenY: number) => number {
+    const low = this.placeCloser(x, y, up, long);
+    const high = this.placeCloser(x, y, up + 100, long);
     const slope = (high.depth - low.depth) / (high.y - low.y);
     return (screenY) => low.depth + (screenY - low.y) * slope;
   }

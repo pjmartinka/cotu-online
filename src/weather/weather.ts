@@ -4,6 +4,8 @@ export type Sky = "clear" | "breaks" | "cloudy" | "fog" | "drizzle" | "rain" | "
 
 export type Weather = {
   sky: Sky;
+  /** Is the sun down in Portland? */
+  night: boolean;
   /** Fahrenheit. */
   now: number;
   high: number;
@@ -17,7 +19,7 @@ export type Weather = {
 const ADDRESS = `https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
   latitude: "45.52",
   longitude: "-122.67",
-  current: "temperature_2m,weather_code,wind_speed_10m,wind_direction_10m",
+  current: "temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m",
   daily: "temperature_2m_max,temperature_2m_min",
   temperature_unit: "fahrenheit",
   wind_speed_unit: "mph",
@@ -25,8 +27,8 @@ const ADDRESS = `https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
   forecast_days: "1",
 })}`;
 
-/** What people here would call it. */
-export const SKY_NAMES: Record<Sky, string> = {
+/** What people here would call it. There are no sun breaks at night. */
+const SKY_NAMES: Record<Sky, string> = {
   clear: "Clear",
   breaks: "Sun breaks",
   cloudy: "Gray",
@@ -36,6 +38,8 @@ export const SKY_NAMES: Record<Sky, string> = {
   snow: "Snow",
   storm: "Thunder",
 };
+
+export const skyName = ({ sky, night }: Weather) => (sky === "breaks" && night ? "Some clouds" : SKY_NAMES[sky]);
 
 // The numbers are the weather service's own codes, from 0 to 99.
 function readSky(code: number): Pick<Weather, "sky" | "heavy"> {
@@ -56,11 +60,12 @@ export async function askWeather(): Promise<Weather> {
   const { current, daily } = await response.json();
   const weather = {
     ...readSky(current.weather_code),
+    night: current.is_day === 0,
     now: Math.round(current.temperature_2m),
     high: Math.round(daily.temperature_2m_max[0]),
     low: Math.round(daily.temperature_2m_min[0]),
     wind: -Math.sin((current.wind_direction_10m * Math.PI) / 180) * current.wind_speed_10m,
   };
-  if (!Object.values(weather).every((value) => typeof value === "string" || Number.isFinite(value))) throw new Error("The weather made no sense");
+  if (!Object.values(weather).every((value) => typeof value !== "number" || Number.isFinite(value))) throw new Error("The weather made no sense");
   return weather;
 }

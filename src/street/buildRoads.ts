@@ -18,6 +18,8 @@ export type Road = {
   busy: number;
   /** On a bridge or a ramp. Bridges without a model are flat on the ground here, like any road. */
   isRaised: boolean;
+  /** Part of it runs below a raised one. */
+  isUnder: boolean;
   /** Whether there's a sidewalk on its left and right. Not between two halves of one big road. */
   sidewalks: [boolean, boolean];
 };
@@ -116,7 +118,7 @@ export function buildRoads(data: ArrayBuffer, x: number, y: number): Road[] {
     grow(() => chain[chain.length - 1], (corner) => chain.push(corner), true);
     grow(() => chain[0], (corner) => chain.unshift(corner), false);
     const line = chain.map((corner) => inMeters(corners[corner]));
-    roads.push({ line, ...start.kind, isRaised: start.isRaised, busy: countAlong(line, shops), sidewalks: [true, true] });
+    roads.push({ line, ...start.kind, isRaised: start.isRaised, isUnder: !start.isRaised && goesUnder(line), busy: countAlong(line, shops), sidewalks: [true, true] });
   }
   return roads.filter((road) => !isDouble(road, roads)).map((road) => (road.rank ? { ...road, sidewalks: [-1, 1].map((side) => !runsInto(road, side * (HALF_WIDTH[road.rank] + SIDEWALK), roads, (other) => HALF_WIDTH[other.rank])) as [boolean, boolean] } : road));
 }
@@ -126,6 +128,15 @@ const isUp = (a: Flat, b: Flat) => {
   const middle: Flat = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   return roadHeight(middle, heading) > 0 || roadHeight(middle, heading + Math.PI) > 0;
 };
+
+/** Whether a raised road crosses above this one somewhere. */
+const goesUnder = (line: Flat[]) =>
+  line.slice(1).some(([bx, by], i) => {
+    const [ax, ay] = line[i];
+    const steps = Math.ceil(Math.hypot(bx - ax, by - ay) / 6);
+    const across = Math.atan2(by - ay, bx - ax) + Math.PI / 2;
+    return Array.from({ length: steps }, (_, k) => (k + 0.5) / steps).some((t) => roadHeight([ax + (bx - ax) * t, ay + (by - ay) * t], across) > 0);
+  });
 
 /** A road drawn on top of a bigger one, or a bike path right along one, which has its own place for bikes. */
 const isDouble = (road: Road, roads: Road[]) =>

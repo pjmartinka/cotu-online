@@ -1,28 +1,27 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl";
 import { type Cell, PictureSheet } from "../map/PictureSheet";
-import { type Corners, Quads } from "../map/Quads";
-import { View } from "../map/View";
+import { type Corners, Quads, type Show } from "../map/Quads";
+import { View, metersPerPixel } from "../map/View";
 import { insideBy } from "../map/cityEdge";
 import { type Flat, toMeters } from "../map/ground";
-import { LOOKS, SIDES, STEPS, type SignLook, drawBike, drawCar, drawSign, drawWalk, slant } from "./drawStreetLife";
+import { LOOKS, SIDES, STEPS, type SignLook, drawBike, drawCar, drawSign, drawWalk } from "./drawStreetLife";
 import { type Big, type Mover, StreetLife } from "./StreetLife";
 import { lightFor, onLane, reachOf } from "./StreetNet";
 
 type Picture = "car" | "bike" | "walk" | "sign";
 const CELLS: Record<Picture, Cell> = {
   car: { left: -68, top: -66, width: 136, height: 108, detail: 0.85, count: 130 },
-  bike: { left: -64, top: -124, width: 128, height: 152, detail: 0.5, count: 110 },
-  walk: { left: -56, top: -146, width: 112, height: 156, detail: 0.5, count: 44 },
+  bike: { left: -64, top: -124, width: 128, height: 152, detail: 0.75, count: 90 },
+  walk: { left: -56, top: -146, width: 112, height: 156, detail: 0.8, count: 44 },
   sign: { left: -30, top: -104, width: 60, height: 110, detail: 0.7, count: 4 },
 };
 
 const FROM = 16.6; // The zoom level where they start to show.
 const ON_FOOT_FROM = 16.9;
-// True to scale, give or take. Any smaller and they'd be specks.
 const LARGER = 1.2;
-const TALL = { walk: 1.75, sign: 3.1 }; // Meters.
-const STRIDE = 0.45; // Meters for each picture of a walk.
-const PEDAL = 1.1;
+const TALL = { walk: 3.5, sign: 3.1 }; // Meters.
+const STRIDE = 0.8; // Meters for each picture of a walk.
+const PEDAL = 1.6;
 const PART = (Math.PI * 2) / SIDES;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -38,11 +37,14 @@ export class StreetLifeLayer implements CustomLayerInterface {
   private sheet!: PictureSheet<Picture>;
   private calm = false;
   private last = 0;
+  private placed: { mover: Mover; x: number; y: number }[] = [];
 
   constructor(
     readonly life: StreetLife,
     private readonly depth: () => WebGLTexture,
     private readonly bigOnes: () => Big[],
+    /** Whoever the camera is with. They show faintly through buildings, so they don't get lost. */
+    private readonly followed: () => unknown,
   ) {}
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
@@ -61,6 +63,7 @@ export class StreetLifeLayer implements CustomLayerInterface {
     const view = new View(this.map, args);
     if (view.zoom < FROM) {
       if (this.life.movers.length) this.life.clear();
+      this.placed = [];
       return;
     }
     const now = Date.now() / 1000;
@@ -77,31 +80,48 @@ export class StreetLifeLayer implements CustomLayerInterface {
     };
     this.life.update(seconds, now, { middle, reach, sees }, this.bigOnes());
 
+    this.placed = [];
     const drawings: { y: number; draw: () => void }[] = [];
     for (const mover of this.life.movers) {
       const spot = view.place(mover.x, mover.y, mover.up);
       const solid = mover.solid * clamp((view.zoom - (mover.kind === "walk" ? ON_FOOT_FROM : FROM)) * 3) * clamp(insideBy([mover.x, mover.y]) / 3000 + 1);
       if (this.calm ? false : solid <= 0) continue;
+      this.placed.push({ mover, x: spot.x, y: spot.y });
       drawings.push({ y: spot.y, draw: () => this.addMover(view, mover, spot, this.calm ? 1 : solid) });
     }
     this.eachSign(view, now, (x, y, look) => {
       const spot = view.place(x, y, 0);
-      drawings.push({ y: spot.y, draw: () => this.addUpright(view, "sign", look, (pen) => drawSign(pen, look), { x, y, up: 0 }, spot, TALL.sign, clamp((view.zoom - ON_FOOT_FROM) * 3)) });
+      drawings.push({ y: spot.y, draw: () => this.addUpright(view, "sign", look, (pen) => drawSign(pen, look), { x, y, up: 0 }, spot, TALL.sign, { solid: clamp((view.zoom - ON_FOOT_FROM) * 3) }) });
     });
     for (const { draw } of drawings.sort((a, b) => a.y - b.y)) draw();
     this.quads.draw(this.sheet);
   }
 
+  /** Whoever is drawn at this spot on the screen, or this many pixels from it. */
+  moverAt(x: number, y: number, near: number): Mover | undefined {
+    const size = metersPerPixel(this.map.getZoom());
+    return this.placed
+      .map(({ mover, ...at }) => {
+        const half = (mover.kind === "car" ? mover.long * 0.8 : TALL.walk * mover.size) * LARGER * 0.4 / size;
+        // Everyone but a car stands up from their spot.
+        return { mover, gap: Math.hypot(at.x - x, at.y - (mover.kind === "car" ? 0 : half) - y) - half };
+      })
+      .filter(({ gap }) => gap < near)
+      .sort((a, b) => a.gap - b.gap)[0]?.mover;
+  }
+
   private addMover(view: View, mover: Mover, spot: { x: number; y: number }, solid: number) {
-    const { kind, look, long, heading, far, x, y, up, size, mate } = mover;
+    const { kind, look, long, wide, heading, far, x, y, up, rise, size, mate, isUnder } = mover;
+    const hides = mover === this.followed() ? 0.6 : 1;
+    // Below a low bridge, everyone counts as no closer than their feet, or their heads would poke through it.
     if (kind === "walk") {
       const right: Flat = [Math.cos(view.bearing), Math.sin(view.bearing)];
       const flip = Math.cos(heading - view.bearing) < 0;
       for (const [i, who] of [look, ...(mate === undefined ? [] : [mate])].entries()) {
         const step = mover.speed > 0.1 ? Math.floor(far / STRIDE + i * 1.6) % STEPS : 1;
-        const beside = i * 0.95;
+        const beside = i * 1.8;
         const at = { x: x + right[0] * beside, y: y + right[1] * beside, up };
-        this.addUpright(view, "walk", `${who} ${step}`, (pen) => drawWalk(pen, LOOKS.walk[who], step), at, i ? view.place(at.x, at.y, up) : spot, TALL.walk * size * (i ? 0.93 : 1), solid, flip);
+        this.addUpright(view, "walk", `${who} ${step}`, (pen) => drawWalk(pen, LOOKS.walk[who], step), at, i ? view.place(at.x, at.y, up) : spot, TALL.walk * size * (i ? 0.93 : 1), { solid, hides, flip, ...(isUnder && { depth: view.depthAt(at.x, at.y, up) }) });
       }
       return;
     }
@@ -110,19 +130,21 @@ export class StreetLifeLayer implements CustomLayerInterface {
     const step = kind === "bike" ? Math.floor(far / PEDAL) % STEPS : 0;
     const picture = this.sheet.get(kind, `${look} ${nth} ${step}`, (pen) => (kind === "car" ? drawCar(pen, LOOKS.car[look], nth * PART) : drawBike(pen, LOOKS.bike[look], nth * PART, step)));
     const scale = (long * LARGER) / view.size / 100;
-    // In between two drawings, the closest one is tipped to match.
-    const tip = slant(turn) - slant(nth * PART);
+    // In between two drawings, the closest one is tipped to match. On a slope, too.
+    const tip = view.slant(turn, rise) - view.slant(nth * PART);
     const [cos, sin] = [Math.cos(tip) * scale, Math.sin(tip) * scale];
     const { left, top, width, height } = CELLS[kind];
     const corners = [[left, top], [left + width, top], [left + width, top + height], [left, top + height]].map(([a, b]) => [spot.x + a * cos - b * sin, spot.y + a * sin + b * cos]) as Corners;
-    this.quads.add(view, picture, corners, { depth: kind === "car" ? view.depthAt(x, y, up) : view.standingAt(x, y, up), solid });
+    // How far its near end sticks out toward us, or the road on a bridge would hide its wheels.
+    const reach = isUnder ? 0 : 0.65 * LARGER * (long * Math.abs(Math.sin(turn)) + wide * Math.abs(Math.cos(turn))) + 0.6;
+    this.quads.add(view, picture, corners, { depth: kind === "car" || isUnder ? view.depthAt(x, y, up, reach) : view.standingAt(x, y, up, reach), solid, hides });
   }
 
   /** Something flat that faces us. */
-  private addUpright(view: View, kind: "walk" | "sign", name: string, draw: Parameters<PictureSheet<Picture>["get"]>[2], at: { x: number; y: number; up: number }, { x, y }: { x: number; y: number }, tall: number, solid: number, flip = false) {
+  private addUpright(view: View, kind: "walk" | "sign", name: string, draw: Parameters<PictureSheet<Picture>["get"]>[2], at: { x: number; y: number; up: number }, { x, y }: { x: number; y: number }, tall: number, show: Partial<Show>) {
     const scale = (tall * LARGER * Math.sin(view.pitch)) / view.size / 100;
     const { left, top, width, height } = CELLS[kind];
-    this.quads.addBox(view, this.sheet.get(kind, name, draw), x + left * scale, y + top * scale, x + (left + width) * scale, y + (top + height) * scale, { depth: view.standingAt(at.x, at.y, at.up), solid, flip });
+    this.quads.addBox(view, this.sheet.get(kind, name, draw), x + left * scale, y + top * scale, x + (left + width) * scale, y + (top + height) * scale, { depth: view.standingAt(at.x, at.y, at.up), ...show });
   }
 
   /** The stop signs and lights around here, each where the cars stop for it. */

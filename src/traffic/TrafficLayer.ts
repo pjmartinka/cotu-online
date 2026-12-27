@@ -101,7 +101,7 @@ export class TrafficLayer implements CustomLayerInterface {
       .sort((a, b) => a.gap - b.gap)[0]?.vehicle;
   }
 
-  private addVehicle(view: View, { vehicle: { id, trip, model, color, heading, sign, long: meters, ...at }, x, y }: Placed, long: number, now: number) {
+  private addVehicle(view: View, { vehicle: { id, trip, model, color, heading, rise, sign, long: meters, ...at }, x, y }: Placed, long: number, now: number) {
     const { quads, sheet } = this;
     const turn = heading - view.bearing;
     const nth = ((Math.round(turn / PART) % HEADINGS) + HEADINGS) % HEADINGS;
@@ -111,7 +111,7 @@ export class TrafficLayer implements CustomLayerInterface {
     // The one someone tapped shows faintly through buildings, so it doesn't get lost.
     const picked = trip === this.traffic.picked;
     // How far its near end sticks out toward us, or a bridge would hide its own buses. Boats go under bridges.
-    const reach = onWheels(model) ? long * lengthOf(model) * view.size * (0.5 * Math.abs(Math.sin(turn)) + 0.1) : 0;
+    const reach = onWheels(model) ? long * lengthOf(model) * view.size * (0.6 * Math.abs(Math.sin(turn)) + 0.15) : 0;
     const show = { depth: UPRIGHTS.includes(model) ? view.standingAt(at.x, at.y, at.up) : view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3) * (at.up > NEAR_GROUND ? 1 : clamp(insideBy([at.x, at.y]) / 3000 + 1)), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
     const { tag } = CELLS;
     const vehicle = VEHICLE;
@@ -125,9 +125,8 @@ export class TrafficLayer implements CustomLayerInterface {
     const isBig = BIG_BOATS.includes(model);
     const bob = isBig || UPRIGHTS.includes(model) ? 0 : Math.sin(now * (MOVING[model] ? 2 : 9) + at.x) * (MOVING[model] ? 1.6 : 0.6) * scale;
     const picture = sheet.get(isBig ? "bigBoat" : "vehicle", `${model} ${color} ${nth} ${frame}`, (pen) => drawVehicle(pen, model, color, nth * PART, frame));
-    // There's a drawing for every few degrees. In between, the closest one is tipped to match.
-    const lean = (way: number) => Math.atan2(Math.sin(way) * Math.cos(view.pitch), Math.cos(way));
-    const tip = lean(turn) - lean(nth * PART);
+    // There's a drawing for every few degrees. In between, and on a slope, the closest one is tipped to match.
+    const tip = view.slant(turn, rise) - view.slant(nth * PART);
     const [cos, sin] = [Math.cos(tip) * scale, Math.sin(tip) * scale];
     const right = vehicle.left + vehicle.width;
     const bottom = vehicle.top + vehicle.height;
