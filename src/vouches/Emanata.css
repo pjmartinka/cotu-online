@@ -17,8 +17,8 @@
 
 .emanata svg {
   display: block;
-  width: 46px;
-  margin: auto;
+  width: 50px;
+  margin: 0 -3px;
   overflow: visible;
   fill: none;
   stroke: var(--ink);
@@ -27,10 +27,9 @@
   stroke-linejoin: round;
   /* Paper around the ink, so it shows up against anything. */
   filter: drop-shadow(1.2px 0 var(--paper)) drop-shadow(-1.2px 0 var(--paper)) drop-shadow(0 1.2px var(--paper)) drop-shadow(0 -1.2px var(--paper));
+  scale: var(--emanata);
   transform-origin: 50% 100%;
   transition: scale 0.15s;
-  animation: hop 2.4s ease-out infinite;
-  animation-delay: var(--late);
 }
 
 /* Faint behind a building, the way your own character is. */
@@ -39,7 +38,7 @@
 }
 
 .emanata:hover svg {
-  scale: 1.25;
+  scale: calc(var(--emanata) * 1.25);
 }
 
 .emanata .picture {
@@ -56,55 +55,6 @@
   animation-delay: calc(var(--late) - 0.4s);
 }
 
-.emanata .surprise {
-  transform-origin: 30px 16px;
-  animation: surprise 2.4s ease-out infinite;
-  animation-delay: var(--late);
-}
-
-/* A small squash and hop, then a rest. */
-@keyframes hop {
-  0%,
-  36%,
-  100% {
-    transform: none;
-  }
-
-  6% {
-    transform: scale(1.12, 0.86);
-  }
-
-  16% {
-    transform: translateY(-7px) scale(0.95, 1.08);
-  }
-
-  27% {
-    transform: scale(1.06, 0.94);
-  }
-}
-
-/* The lines shoot out as it hops, and pull back in. */
-@keyframes surprise {
-  0%,
-  6% {
-    transform: translateY(9px) scale(0);
-  }
-
-  16% {
-    transform: translateY(-3px) scale(1.15);
-  }
-
-  27%,
-  70% {
-    transform: none;
-  }
-
-  82%,
-  100% {
-    transform: translateY(9px) scale(0);
-  }
-}
-
 @keyframes emanate {
   0% {
     opacity: 1;
@@ -116,7 +66,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .emanata :is(svg, .picture, .surprise) {
+  .emanata .picture {
     animation: none;
   }
 
