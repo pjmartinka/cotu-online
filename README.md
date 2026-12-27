@@ -66,6 +66,7 @@ Every change to the `main` branch is published automatically by
 | The Portland sign, and the order it lights up in | `src/traffic/stagSign.ts` |
 | Weather: the corner, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map | `src/map/IdleCamera.ts` |
+| What the "?" button says | `src/components/AboutBox.tsx` |
 | Buttons and messages | `src/components/` |
 | The picture and words when the link is shared, and the icon | `src/app/`: `opengraph-image.jpg`, `layout.tsx`, `icon.png` and `apple-icon.png` |
 
@@ -330,8 +331,8 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   where its number falls along the block, usually within 100 meters, going by the
   city's street list. That's refreshed with `node scripts/update-addresses.mjs`. There are no zoom buttons: pinch,
   scroll, or press + and - on a keyboard.
-- **Speech bubbles:** tap your own character, "Find me" or the chat button to give
-  them something to say. It pops up for a few seconds whenever anyone gets close, one person at a
+- **Speech bubbles:** tap your own character, your name in the corner or the chat
+  button to give them something to say. The pencil beside it opens the character maker. It pops up for a few seconds whenever anyone gets close, one person at a
   time. In the real town it's kept in the People tab, in the Says column.
 - **Size:** people are drawn many times larger than life, or they'd be specks.
 - **Reduced motion:** for visitors whose device asks for less movement, people

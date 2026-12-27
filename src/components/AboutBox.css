@@ -1,0 +1,14 @@
+.city .about {
+  width: min(440px, calc(100vw - 24px));
+}
+
+/* Scrolls if there's ever more to say than fits. */
+.about-text {
+  overflow-y: auto;
+}
+
+.about p {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}

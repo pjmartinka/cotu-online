@@ -20,6 +20,7 @@ import { HOME_RADIUS, MY_ID, blurHome } from "../people/me";
 import { useTown } from "../town/useTown";
 import type { Emanata } from "../vouches/Emanata";
 import { watchTraffic } from "../traffic/feed";
+import { AboutBox } from "./AboutBox";
 import { EventsPanel } from "./EventsPanel";
 import { HomeScreenTip } from "./HomeScreenTip";
 import { Logo } from "./Logo";
@@ -85,7 +86,8 @@ export function CityMap() {
   const [panel, setPanel] = useState(false);
   const [pickedId, setPickedId] = useState<string>();
   const [spotKey, setSpotKey] = useState<string>();
-  const [requesting, setRequesting] = useState(false);
+  /** The box in the middle of the screen, when one is open. */
+  const [box, setBox] = useState<"request" | "about">();
   /** The box for giving my character something to say, when it's open. */
   const [saying, setSaying] = useState<"shown" | "typing">();
   const [typing, setTyping] = useState(false);
@@ -181,10 +183,10 @@ export function CityMap() {
   useEffect(() => {
     const camera = world.current?.camera;
     if (!ready || !camera) return;
-    camera.allow(stage === "welcome" || (stage === "play" && !panel && !requesting && !typing && !searching && !here));
+    camera.allow(stage === "welcome" || (stage === "play" && !panel && !box && !typing && !searching && !here));
     if (stage === "welcome") camera.begin();
     else if (stage !== "play") camera.stop();
-  }, [ready, stage, panel, requesting, typing, searching, here]);
+  }, [ready, stage, panel, box, typing, searching, here]);
 
   const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
 
@@ -323,6 +325,7 @@ export function CityMap() {
   };
 
   const closeCard = useCallback(() => setHere(undefined), []);
+  const closeBox = useCallback(() => setBox(undefined), []);
 
   const favoriteName = draft.favorite && namedPlace(draft.favorite)?.name;
 
@@ -400,7 +403,7 @@ export function CityMap() {
             onPlace={({ name, at, zoom }) => world.current?.visit(name, at, zoom)}
           />
           {stage === "play" && (
-            <button type="button" className="round" aria-label="Request a feature" title="Request a feature" onClick={() => setRequesting(true)}>
+            <button type="button" className="round" aria-label="Request a feature" title="Request a feature" onClick={() => setBox("request")}>
               <svg className="bulb" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M9 17c0-2.4-3.4-3.6-3.4-7.6a6.4 6.4 0 0 1 12.8 0c0 4-3.4 5.2-3.4 7.6z" />
                 <path d="M9.4 20h5.2M10.6 22.6h2.8" />
@@ -415,19 +418,19 @@ export function CityMap() {
               </svg>
             </button>
           )}
-          {stage === "play" && me && <button type="button" disabled={!ready} onClick={findMe}>Find me</button>}
+          {stage === "play" && <button type="button" disabled={!ready} aria-expanded={panel} onClick={() => (panel ? setPanel(false) : showEvents())}>What’s on</button>}
         </div>
       )}
 
       {stage === "play" && !panel && (
         <div className="corner">
-          <button type="button" className="portrait" onClick={() => setStage(me || !invited ? "maker" : "who")}>
+          <button type="button" className="portrait" disabled={me && !ready} onClick={() => (me ? findMe() : setStage(invited ? "who" : "maker"))}>
             {me ? <PersonPicture look={me.look} width={56} height={58} crop="head" /> : null}
             <span>{me ? me.name : "Create your character"}</span>
           </button>
           <div className="corner-row">
+            <button type="button" className="round about-button" aria-label="About this place" title="About this place" onClick={() => setBox("about")}>?</button>
             {weather && <WeatherCorner weather={weather} />}
-            <button type="button" disabled={!ready} onClick={() => showEvents()}>What’s on</button>
           </div>
         </div>
       )}
@@ -468,21 +471,23 @@ export function CityMap() {
         />
       )}
 
-      {stage === "play" && requesting && <RequestBox invite={invite} from={me?.name} onClose={() => setRequesting(false)} />}
+      {stage === "play" && box === "request" && <RequestBox invite={invite} from={me?.name} onClose={closeBox} />}
+      {stage === "play" && box === "about" && <AboutBox onClose={closeBox} />}
 
-      {me && saying && !searching && stage === "play" && !panel && !requesting && (
+      {me && saying && !searching && stage === "play" && !panel && !box && (
         <SayBox
           key={me.says ?? ""}
           says={me.says}
           autoFocus={saying === "typing"}
           note={!invited ? "Without an invite link, only you can see this." : mute ? "Friends will see it once the Sheet’s script is updated." : undefined}
           onSay={say}
+          onEdit={() => setStage("maker")}
           onTyping={setTyping}
         />
       )}
 
       {/* Kept here all along, to catch Chrome's offer whenever it comes. */}
-      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !requesting && !searching && trouble === "ok"} />
+      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !box && !searching && trouble === "ok"} />
 
       {followed && !saying && !searching && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
 
