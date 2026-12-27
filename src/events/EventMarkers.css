@@ -12,8 +12,10 @@
   font-family: var(--font);
 }
 
-.city:not([data-stage="play"]) .event-marker {
-  display: none;
+.city:not([data-stage="play"]) .event-marker,
+.city .event-marker[data-hidden="true"] {
+  /* Still laid out, so its size can be measured. */
+  visibility: hidden;
 }
 
 .event-marker svg {
@@ -54,6 +56,10 @@
 
 .event-marker[data-going="true"] {
   z-index: 1;
+}
+
+.event-marker[data-picked="true"] {
+  z-index: 2;
 }
 
 /* Only what's on right now, with someone going, hops for attention. */
@@ -97,7 +103,8 @@
 }
 
 [data-event-names="false"] .event-marker:not(:hover, :focus-visible, [data-picked="true"]) span {
-  display: none;
+  position: absolute;
+  visibility: hidden;
 }
 
 @keyframes event-hop {

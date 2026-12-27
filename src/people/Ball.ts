@@ -16,6 +16,9 @@ const FAST = 130; // Slower than this, nobody makes a fuss.
 const NOTICE = 0.24; // Seconds they have to get ready.
 const MISS = 0.2; // How often it goes wrong.
 const PASS = 300; // How far away someone can be to get a pass, in pixels.
+const POP = 430; // How hard a tap sends it up.
+const HIGHEST = 230; // Pixels. Tapping early can't send it off the screen.
+const DRIFT = 45; // How far aside, at most, when it's tapped off its middle.
 
 export class Ball {
   x: number;
@@ -26,6 +29,9 @@ export class Ball {
   /** Meters a second: east, south, up. */
   speed: [number, number, number] = [0, 0, 0];
   held = false;
+  /** Taps in a row without it touching the ground, and where and when the last one was. */
+  juggles = 0;
+  tapped = { x: 0, y: 0, up: 0, at: -Infinity };
   private size = 1;
   private touched = -Infinity;
   /** Who's about to play it, and when. */
@@ -50,8 +56,21 @@ export class Ball {
     this.letGo([(wayX / length) * hard * size, (wayY / length) * hard * size, lift * size]);
   }
 
+  /** A tap from below. `aside` is which way along the ground it goes, no longer than 1. */
+  pop(aside: Flat) {
+    const { size, time } = this.crowd;
+    const count = this.juggles + 1;
+    const floor = this.floorAt(this.x, this.y);
+    const room = HIGHEST - (this.up - floor) / size;
+    const hard = Math.min(POP, Math.sqrt(2 * GRAVITY * Math.max(20, room)));
+    this.letGo([aside[0] * DRIFT * size, aside[1] * DRIFT * size, hard * size]);
+    this.juggles = count;
+    this.tapped = { x: this.x, y: this.y, up: this.up, at: time };
+  }
+
   carry([x, y]: Flat, up: number) {
     this.held = true;
+    this.juggles = 0;
     this.next = this.last = undefined;
     this.speed = [0, 0, 0];
     [this.x, this.y, this.up] = [x, y, up];
@@ -60,6 +79,7 @@ export class Ball {
   /** It keeps the speed of the hand that held it. */
   letGo([east, south, up]: [number, number, number]) {
     this.held = false;
+    this.juggles = 0;
     this.next = undefined;
     this.size = this.crowd.size;
     this.touched = this.crowd.time;
@@ -69,7 +89,9 @@ export class Ball {
 
   update(seconds: number) {
     if (!seconds || this.held) return;
-    if (this.next) this.hit(this.next);
+    // People leave it alone while someone is juggling.
+    if (this.juggles) this.next = undefined;
+    else if (this.next) this.hit(this.next);
     else if (!this.findPlayer()) this.meetPeople();
     // In small steps, so it can't slip through a wall.
     const steps = Math.ceil(seconds / 0.02);
@@ -162,6 +184,11 @@ export class Ball {
     }
   }
 
+  private floorAt(x: number, y: number) {
+    const under = this.crowd.groundAt(x, y) ?? 0;
+    return under === WATER ? 0 : under;
+  }
+
   private move(seconds: number) {
     const { speed, size, crowd } = this;
     speed[2] -= GRAVITY * size * seconds;
@@ -169,7 +196,7 @@ export class Ball {
     const y = this.y + speed[1] * seconds;
     const up = this.up + speed[2] * seconds;
     const under = crowd.groundAt(x, y) ?? 0;
-    const floor = under === WATER ? 0 : under;
+    const floor = this.floorAt(x, y);
     if (up < floor && this.up < floor - 1) {
       // Off the side of a building.
       speed[0] *= -0.6;
@@ -180,6 +207,7 @@ export class Ball {
     [this.x, this.y] = [x, y];
     this.up = Math.max(floor, up);
     if (up > floor) return;
+    this.juggles = 0;
     if (under === WATER && speed[2] < -90 * size) {
       puff(crowd, this, "ring", 1, 0, 0, 0.9);
       puff(crowd, this, "drop", 6, 70, 260);

@@ -53,7 +53,7 @@ Every change to the `main` branch is published automatically by
 | What the signs people hold up can say | `src/people/draw/placard.ts` |
 | How people walk, what they choose to do, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
-| Soccer balls, and heading and kicking them | `src/people/Ball.ts` |
+| Soccer balls, and heading, kicking and juggling them | `src/people/Ball.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
 | Big boats, opening bridges, and who waits for whom | `src/traffic/Drawbridges.ts` |
 | PDX, its gates and its made-up planes | `src/traffic/airport.ts` |
@@ -255,8 +255,11 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   `node scripts/update-routes.mjs`.
 - **Tapping a bus or train** shows its line and route. The names are TriMet's own,
   in `src/traffic/lineNames.json`.
-- **Building names** stay off the map until someone zooms in close or taps the
-  building. Only neighborhoods get big names.
+- **Events close together** share a "!!!" when their signs would cover each other.
+  Tapping it zooms in until each has room. It's in `src/events/EventMarkers.ts`.
+- **Building names** stay off the map until someone taps the building. Shops and
+  cafes from the map data show theirs up close, but landmarks with a look of their
+  own never do. Only neighborhoods get big names.
 - **Buildings with several businesses** list all of them when tapped. The building
   goes by its own name if we or the map data have one, and otherwise by its street
   address, so an office tower isn't named after the coffee shop downstairs.

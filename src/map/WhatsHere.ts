@@ -60,7 +60,8 @@ const loadAddresses = onDemand("buildings.json", (streets: [string, ...number[]]
   ),
 );
 
-const ourSpots: Spot[] = places.map((place) => ({ name: place.name, kind: spots.includes(place) ? "green" : "landmark", at: [place.longitude, place.latitude] }));
+const green = new Set(spots.map(({ name }) => name));
+const ourSpots: Spot[] = places.map(({ name, longitude, latitude }) => ({ name, kind: green.has(name) ? "green" : "landmark", at: [longitude, latitude] }));
 
 /** Works out what someone tapped on: a building and everything inside it, or a place without one. */
 export class WhatsHere {
@@ -76,7 +77,7 @@ export class WhatsHere {
     const here = toMeters(lng, lat);
     await this.arrival(here);
     // Lettering lies on top of everything else.
-    const [label] = this.map.queryRenderedFeatures(point, { layers: ["small-names", "building-names", "spot-names"] });
+    const [label] = this.map.queryRenderedFeatures(point, { layers: ["small-names", "spot-names"] });
     if (label?.geometry.type === "Point") {
       const name = String(label.properties.name);
       return this.around(label.geometry.coordinates as LngLat, OUR_NAMES[name] ?? name);

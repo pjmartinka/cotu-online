@@ -50,34 +50,33 @@ export const spots: Place[] = [
   { name: "Rose Garden", longitude: -122.7051, latitude: 45.5181, from: 14.8 },
 ];
 
-// Only named up close, or when tapped. Most other names come with the map data.
-const BUILDINGS_FROM = 16.8;
-const buildings: Place[] = [
-  { name: "Sandy Jug", longitude: -122.58651, latitude: 45.54925, from: BUILDINGS_FROM },
-  { name: "Big Pink", longitude: -122.67595, latitude: 45.52274, from: BUILDINGS_FROM },
-  { name: "ZGF", longitude: -122.68415, latitude: 45.52220, from: BUILDINGS_FROM },
-  { name: "11W", longitude: -122.68311, latitude: 45.52143, from: BUILDINGS_FROM },
-  { name: "State Office Building", longitude: -122.6575, latitude: 45.52835, from: BUILDINGS_FROM },
-  { name: "Bonneville Power", longitude: -122.65565, latitude: 45.52897, from: BUILDINGS_FROM },
-  { name: "Pantone Wall", longitude: -122.62640, latitude: 45.53430, from: BUILDINGS_FROM },
-  { name: "Portland Building", longitude: -122.67869, latitude: 45.51567, from: BUILDINGS_FROM },
-  { name: "Union Station", longitude: -122.67663, latitude: 45.5289, from: BUILDINGS_FROM },
-  { name: "Providence Park", longitude: -122.6921, latitude: 45.52085, from: BUILDINGS_FROM },
-  { name: "Chapman School", longitude: -122.7054, latitude: 45.5327, from: BUILDINGS_FROM },
-  { name: "Holy Trinity", longitude: -122.63205, latitude: 45.52625, from: BUILDINGS_FROM },
-  { name: "Courthouse", longitude: -122.67495, latitude: 45.51355, from: BUILDINGS_FROM },
-  { name: "OHSU", longitude: -122.6853, latitude: 45.4985, from: BUILDINGS_FROM },
-  { name: "Moda Center", longitude: -122.66665, latitude: 45.53045, from: BUILDINGS_FROM },
-  { name: "The Coliseum", longitude: -122.6697, latitude: 45.5312, from: BUILDINGS_FROM },
-  { name: "OMSI", longitude: -122.66545, latitude: 45.50745, from: BUILDINGS_FROM },
-  { name: "Pittock Mansion", longitude: -122.71617, latitude: 45.52495, from: BUILDINGS_FROM },
-  { name: "KOIN Tower", longitude: -122.67761, latitude: 45.51317, from: BUILDINGS_FROM },
-  { name: "Maritime Museum", longitude: -122.66976, latitude: 45.52015, from: BUILDINGS_FROM },
-  { name: "R2-D2 Building", longitude: -122.67198, latitude: 45.52498, from: BUILDINGS_FROM },
-  { name: "Overlook Water Tower", longitude: -122.68714, latitude: 45.55674, from: BUILDINGS_FROM },
-  { name: "St. Johns Water Tower", longitude: -122.75135, latitude: 45.58626, from: BUILDINGS_FROM },
-  { name: "Paul Bunyan", longitude: -122.68660, latitude: 45.58382, from: BUILDINGS_FROM },
-  { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432, from: BUILDINGS_FROM },
+// These have a look of their own, so their names stay off the map. Tapping one says what it is.
+const buildings: Omit<Place, "from">[] = [
+  { name: "Sandy Jug", longitude: -122.58651, latitude: 45.54925 },
+  { name: "Big Pink", longitude: -122.67595, latitude: 45.52274 },
+  { name: "ZGF", longitude: -122.68415, latitude: 45.52220 },
+  { name: "11W", longitude: -122.68311, latitude: 45.52143 },
+  { name: "State Office Building", longitude: -122.6575, latitude: 45.52835 },
+  { name: "Bonneville Power", longitude: -122.65565, latitude: 45.52897 },
+  { name: "Pantone Wall", longitude: -122.62640, latitude: 45.53430 },
+  { name: "Portland Building", longitude: -122.67869, latitude: 45.51567 },
+  { name: "Union Station", longitude: -122.67663, latitude: 45.5289 },
+  { name: "Providence Park", longitude: -122.6921, latitude: 45.52085 },
+  { name: "Chapman School", longitude: -122.7054, latitude: 45.5327 },
+  { name: "Holy Trinity", longitude: -122.63205, latitude: 45.52625 },
+  { name: "Courthouse", longitude: -122.67495, latitude: 45.51355 },
+  { name: "OHSU", longitude: -122.6853, latitude: 45.4985 },
+  { name: "Moda Center", longitude: -122.66665, latitude: 45.53045 },
+  { name: "The Coliseum", longitude: -122.6697, latitude: 45.5312 },
+  { name: "OMSI", longitude: -122.66545, latitude: 45.50745 },
+  { name: "Pittock Mansion", longitude: -122.71617, latitude: 45.52495 },
+  { name: "KOIN Tower", longitude: -122.67761, latitude: 45.51317 },
+  { name: "Maritime Museum", longitude: -122.66976, latitude: 45.52015 },
+  { name: "R2-D2 Building", longitude: -122.67198, latitude: 45.52498 },
+  { name: "Overlook Water Tower", longitude: -122.68714, latitude: 45.55674 },
+  { name: "St. Johns Water Tower", longitude: -122.75135, latitude: 45.58626 },
+  { name: "Paul Bunyan", longitude: -122.68660, latitude: 45.58382 },
+  { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
 /** What the map data calls some places above, so nothing gets named twice. */
@@ -95,7 +94,7 @@ export const OUR_NAMES: Record<string, string> = {
 /** Particular spots, for guessing what someone tapped on or is looking for. */
 export const places = [...spots, ...buildings];
 
-const toPoints = (list: Place[], kind: "area" | "spot" | "building") =>
+const toPoints = (list: Place[], kind: "area" | "spot") =>
   list.map(({ name, longitude, latitude, from, until = AREAS_UNTIL }) => ({
     type: "Feature" as const,
     properties: { name, from, until, kind },
@@ -104,5 +103,5 @@ const toPoints = (list: Place[], kind: "area" | "spot" | "building") =>
 
 export const placePoints: FeatureCollection = {
   type: "FeatureCollection",
-  features: [...toPoints(areas, "area"), ...toPoints(spots, "spot"), ...toPoints(buildings, "building")],
+  features: [...toPoints(areas, "area"), ...toPoints(spots, "spot")],
 };

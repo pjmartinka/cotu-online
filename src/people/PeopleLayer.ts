@@ -16,7 +16,7 @@ import { HAND, drawBalloon, drawPerson, drawPuff, headHeight } from "./drawPerso
 
 /** Hands back the picture with this name, drawing it if it's new. */
 type Draw = (name: string, draw: (pen: Pen) => void) => Box;
-type Picture = "person" | "act" | "name" | "puff" | "ball" | "cat";
+type Picture = "person" | "act" | "name" | "puff" | "ball" | "count" | "cat";
 
 // How much of the drawing each picture covers, in the units of drawPerson.ts.
 // What people are up to can take twice the width.
@@ -24,6 +24,7 @@ const CELL = { left: -60, top: -214, width: 120, height: 222, detail: 1.25 };
 const ACT = { ...CELL, left: -120, width: 240 };
 const NAME = { left: 0, top: -30, width: 340, height: 60, detail: 1 };
 const BALL = { left: -34, top: -34, width: 68, height: 68, detail: 1.5 };
+const COUNT = { left: -50, top: -34, width: 100, height: 68, detail: 1.25 };
 const CAT = { left: -44, top: -64, width: 88, height: 74, detail: 1.5 };
 const PUFF = { left: -56, top: -30, width: 112, height: 60, detail: 1 };
 
@@ -45,6 +46,8 @@ const BALLOON_SCALE = 0.5;
 const NAMES_FROM = 15.6;
 const BALL_FROM = 15;
 const BALL_SIZE = 0.24; // In heights of a person.
+const COUNT_FROM = 3; // Taps in a row before anyone starts counting.
+const COUNT_FOR = 0.8; // Seconds.
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -225,6 +228,7 @@ export class PeopleLayer implements CustomLayerInterface {
       name: { ...NAME, count: walkers.length + 1 },
       puff: { ...PUFF, count: Object.keys(PUFF_WIDTH).length + 2 },
       ball: { ...BALL, count: 1 },
+      count: { ...COUNT, count: 3 },
       cat: { ...CAT, count: 10 },
     };
     return (this.sheet = new PictureSheet(this.gl, cells));
@@ -246,6 +250,19 @@ export class PeopleLayer implements CustomLayerInterface {
     const [cos, sin] = [Math.cos(ball.turn), Math.sin(ball.turn)].map((v) => (v * r * -BALL.left) / 30);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * cos - b * sin, middle + a * sin + b * cos]) as Corners;
     this.quads.add(view, sheet.get("ball", "ball", drawBall), corners, { depth: view.standingAt(ball.x, ball.y, ball.up), solid });
+    this.addCount(sheet, view, ball);
+  }
+
+  /** How many taps in a row, popping up from where the last one was. */
+  private addCount(sheet: PictureSheet<Picture>, view: View, { juggles, tapped }: Ball) {
+    const t = (this.crowd.time - tapped.at) / COUNT_FOR;
+    if (juggles < COUNT_FROM || t > 1) return;
+    const { x, y } = view.place(tapped.x, tapped.y, tapped.up);
+    const size = (this.ballRadius / 15) * (t < 0.12 ? 0.5 + t * 6 : 1.22 - Math.min(0.22, (t - 0.12) * 1.5));
+    // Beside the ball, where a finger isn't in the way.
+    const [middleX, middleY] = [x + this.ballRadius * 3.4, y - this.ballRadius * (2.8 + t * 2)];
+    const box = sheet.get("count", `${juggles}`, (pen) => drawCount(pen, juggles));
+    this.quads.addBox(view, box, middleX + COUNT.left * size, middleY + COUNT.top * size, middleX - COUNT.left * size, middleY - COUNT.top * size, { depth: -1, solid: clamp((1 - t) * 3), hides: 0 });
   }
 
   private addCat(sheet: PictureSheet<Picture>, view: View, depth: number, time: number) {
@@ -463,6 +480,18 @@ function drawBall(pen: Pen) {
     }
   });
   shape(pen, null, round, 4.5);
+}
+
+function drawCount(pen: Pen, count: number) {
+  pen.font = '50px "Macondo Swash Caps", sans-serif';
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.lineJoin = "round";
+  pen.lineWidth = 11;
+  pen.strokeStyle = "#2b2a35";
+  pen.fillStyle = "#ffd55e";
+  pen.strokeText(`${count}`, 0, 2);
+  pen.fillText(`${count}`, 0, 2);
 }
 
 function drawString(pen: Pen) {
