@@ -19,6 +19,11 @@ import { type Here, WhatsHere } from "./WhatsHere";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 const SPOT_ZOOM = 15.5;
+// How close the camera gets to whatever was tapped, if it isn't closer already.
+const CHASE_ZOOM = { plane: 15.5, bus: 17.2, car: 17.8, person: 18.3 };
+const FINGER = window.matchMedia("(pointer: coarse)").matches ? 24 : 12; // Pixels a tap can miss by.
+
+type Raised = { x: number; y: number; up: number };
 
 export type World = {
   map: MapLibreMap;
@@ -72,7 +77,8 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
   const camera = new IdleCamera(map, () => crowd.walkers);
   const vehicles = new TrafficLayer(traffic, () => sketch.depth);
   const streetLife = new StreetLife((middle, reach) => crowd.roadsAround(middle, reach), (bridge) => traffic.bridges.openness(bridge));
-  const hands = new Hands(map, crowd, people, (x, y) => Boolean(vehicles.vehicleAt(x, y)), () => camera.stop());
+  const streets = new StreetLifeLayer(streetLife, () => sketch.depth, () => vehicles.onRoads(), () => camera.following);
+  const hands = new Hands(map, crowd, people, (x, y) => Boolean(vehicles.vehicleAt(x, y) ?? streets.moverAt(x, y, FINGER)), () => camera.stop());
   const whatsHere = new WhatsHere(map, (x, y) => crowd.groundAt(x, y));
   // Finding out can take a moment. Only the latest tap counts.
   let asked = 0;
@@ -81,15 +87,29 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
     onHere(undefined);
     finding?.then((here) => mine === asked && onHere(here)).catch((error) => console.error(error));
   };
-  // Tapping a bus or train shows its line, and tapping a building shows what's
-  // in it. Tapping anything else puts those away.
+  /** The spot on the ground that something this high up is in front of. */
+  const behind = ({ x, y, up }: Raised) => {
+    const [bearing, far] = [(map.getBearing() * Math.PI) / 180, up * Math.tan((map.getPitch() * Math.PI) / 180)];
+    return { x: x + Math.sin(bearing) * far, y: y - Math.cos(bearing) * far };
+  };
+  const chase = (who: unknown, find: () => Raised | undefined, zoom: number) => {
+    camera.follow({ who, zoom: () => zoom, now: () => { const found = find(); return found && behind(found); } });
+  };
+  // Tapping something that moves makes the camera follow it, and a bus or train
+  // shows its line too. Tapping a building shows what's in it. Tapping anything
+  // else puts those away.
   map.on("click", ({ point }) => {
     if (!hands.allowed) return;
     const nearby = vehicles.vehicleAt(point.x, point.y);
     // Not one that's out of sight behind a building.
-    const tapped = nearby && (nearby.up > 0 || !whatsHere.hides([nearby.x, nearby.y])) ? nearby : undefined;
+    const inSight = <One extends Raised>(one?: One) => (one && (one.up > 0 || !whatsHere.hides([one.x, one.y])) ? one : undefined);
+    const tapped = inSight(nearby);
+    const mover = tapped ? undefined : inSight(streets.moverAt(point.x, point.y, FINGER));
     traffic.picked = tapped?.trip;
-    show(tapped ? undefined : whatsHere.under(point));
+    show(tapped || mover ? undefined : whatsHere.under(point));
+    const zoom = map.getZoom();
+    if (tapped) chase(tapped.id, () => traffic.vehicles.find(({ id }) => id === tapped.id), tapped.model === "plane" ? CHASE_ZOOM.plane : Math.max(zoom, CHASE_ZOOM.bus));
+    else if (mover) chase(mover, () => (streetLife.movers.includes(mover) ? mover : undefined), Math.max(zoom, mover.kind === "car" ? CHASE_ZOOM.car : CHASE_ZOOM.person));
     const path = tapped && lineRoute(tapped);
     map.getSource<GeoJSONSource>(ROUTE)?.setData({
       type: "FeatureCollection",
@@ -99,7 +119,7 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
   keepAddress(map, () => !camera.running);
   const addCustomLayers = () => {
     if (!map.getLayer(sketch.id)) map.addLayer(sketch, FIRST_LABEL);
-    if (!map.getLayer("street-life")) map.addLayer(new StreetLifeLayer(streetLife, () => sketch.depth, () => vehicles.onRoads()));
+    if (!map.getLayer(streets.id)) map.addLayer(streets);
     if (!map.getLayer(vehicles.id)) map.addLayer(vehicles);
     if (!map.getLayer(people.id)) map.addLayer(people);
     if (!map.getLayer("sky")) map.addLayer(new SkyLayer(() => sketch.depth));

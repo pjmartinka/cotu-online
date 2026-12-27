@@ -2,7 +2,7 @@
 // looking up close. Everyone follows whoever is ahead of them, and has to be let
 // into a junction: two of them only get in together if they can't bump into each other.
 import type { Flat } from "../map/ground";
-import { roadHeight } from "../map/sketch/models/bridges";
+import { roadHeight, roadUnder } from "../map/sketch/models/bridges";
 import { LOOKS } from "./drawStreetLife";
 import type { Road } from "./buildRoads";
 import { type Junction, type Kind, type Lane, type Link, type Move, type Signs, buildNet, endOf, hasSidewalk, lightFor, loadSigns, movesFrom, onLane, reachOf } from "./StreetNet";
@@ -63,7 +63,11 @@ export type Mover = {
   x: number;
   y: number;
   up: number;
+  /** Meters up for every meter ahead. */
+  rise: number;
   heading: number;
+  /** There's a raised road above. */
+  isUnder: boolean;
 };
 
 /** Buses and trains, which everyone makes way for. */
@@ -157,7 +161,7 @@ export class StreetLife {
     const fast = kind === "car" ? [6, 7, 9, 10.5, 12][rank] * between(0.9, 1.1) : kind === "bike" ? between(4, 5.8) : between(0.9, 1.4);
     const mover: Mover = {
       kind, look, mate: kind === "walk" && Math.random() < IN_TWOS ? Math.floor(Math.random() * looks.length) : undefined, long, wide, fast, lane, along, size: kind === "walk" ? between(0.82, 1.12) : 1, isMoving: false, speed: fast * 0.8, isLetIn: false,
-      waited: 0, halted: 0, solid: 0, isLeaving: false, isCovered: false, far: Math.random() * 10, x: 0, y: 0, up: 0, heading: 0,
+      waited: 0, halted: 0, solid: 0, isLeaving: false, isCovered: false, far: Math.random() * 10, x: 0, y: 0, up: 0, rise: 0, heading: 0, isUnder: false,
     };
     this.choose(mover);
     this.settle(mover);
@@ -185,7 +189,9 @@ export class StreetLife {
       const { x, y } = move!.path.at(along);
       Object.assign(mover, { x, y, heading: move!.path.ride(along, 0.8).heading });
     } else Object.assign(mover, onLane(kind, lane, along));
-    mover.up = (isMoving ? move!.to.link.road.isRaised || move!.from.link.road.isRaised : lane.link.road.isRaised) ? roadHeight([mover.x, mover.y], mover.heading) : 0;
+    const isRaised = isMoving ? move!.to.link.road.isRaised || move!.from.link.road.isRaised : lane.link.road.isRaised;
+    Object.assign(mover, isRaised ? roadUnder([mover.x, mover.y], mover.heading, mover.long) : { up: 0, rise: 0 });
+    mover.isUnder = !isRaised && lane.link.road.isUnder && roadHeight([mover.x, mover.y], mover.heading + Math.PI / 2) > 0;
   }
 
   /** Whether it's on a part of a bridge that's opening, or this many meters before one. */

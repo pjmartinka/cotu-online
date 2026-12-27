@@ -1,19 +1,18 @@
 // The little traffic: cars, bikes and people on foot. All of them are only a few
 // pixels tall, so they're simple shapes with thick lines. Cars and bikes are
 // solids, 100 units long, drawn from any side.
-import { START } from "../map/camera";
 import { INK, type Pen, type Spot, darker, dot, line, mix, shape } from "../people/draw/pen";
 import { GLASS, type Point, Solids } from "../traffic/drawVehicle";
 
 type Body = "sedan" | "wagon" | "hatch" | "van" | "pickup" | "truck";
-/** Sizes are in meters. */
+/** Sizes are in meters. People, and bikes with them, are twice as big as life, or they'd be specks. */
 type CarLook = { long: number; wide: number; body: Body; color: string; extra?: "box" | "boat" | "bikes" | "taxi" };
 type BikeLook = { long: number; wide: number; color: string; pants: string; skin: string; helmet: string };
 type WalkLook = { long: number; wide: number; top: string; pants: string; skin: string; hair: string; extra?: "hat" | "bag" | "umbrella" | "dress" };
 
 const car = (body: Body, color: string, extra?: CarLook["extra"]): CarLook => ({ body, color, extra, wide: body === "truck" ? 2.2 : 1.9, long: { sedan: 4.7, wagon: 4.7, hatch: 3.9, van: 5, pickup: 5.4, truck: 7 }[body] });
-const bike = (color: string, pants: string, skin: string, helmet: string): BikeLook => ({ color, pants, skin, helmet, long: 1.9, wide: 0.7 });
-const walk = (top: string, pants: string, skin: string, hair: string, extra?: WalkLook["extra"]): WalkLook => ({ top, pants, skin, hair, extra, long: 0.6, wide: 0.7 });
+const bike = (color: string, pants: string, skin: string, helmet: string): BikeLook => ({ color, pants, skin, helmet, long: 3.8, wide: 1.4 });
+const walk = (top: string, pants: string, skin: string, hair: string, extra?: WalkLook["extra"]): WalkLook => ({ top, pants, skin, hair, extra, long: 1.2, wide: 1.4 });
 
 const [PALE, TAN, BROWN, DEEP] = ["#f6cdb0", "#e3a97c", "#a86e48", "#6b4430"];
 export const LOOKS = {
@@ -166,5 +165,3 @@ export function drawSign(pen: Pen, look: SignLook) {
   (["red", "yellow", "green"] as const).forEach((lamp, i) => dot(pen, lamp === look ? LAMPS[lamp] : "#23252c", 0, -86 + i * 19, 8));
 }
 
-/** How a solid's sideways slant on the screen follows from its turn. */
-export const slant = (turn: number) => Math.atan2(Math.sin(turn) * Math.cos((START.pitch * Math.PI) / 180), Math.cos(turn));

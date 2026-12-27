@@ -676,6 +676,7 @@ function roadsOf(bridge: Bridge) {
 }
 
 const roads = bridges.map(roadsOf);
+const STEEPEST_RAMP = 0.3;
 
 /** How high the road under some wheels is: 0 on the ground, more on a bridge or its ramps. */
 export function roadHeight(p: Flat, heading: number): number {
@@ -687,6 +688,16 @@ export function roadHeight(p: Flat, heading: number): number {
     if (up !== undefined) return up;
   }
   return 0;
+}
+
+/** The same, and how steep it is there: meters up for every meter ahead. */
+export function roadUnder([x, y]: Flat, heading: number, long: number): { up: number; rise: number } {
+  const up = roadHeight([x, y], heading);
+  if (!up) return { up, rise: 0 };
+  const [dx, dy] = [(Math.cos(heading) * long) / 2, (Math.sin(heading) * long) / 2];
+  const rise = (roadHeight([x + dx, y + dy], heading) - roadHeight([x - dx, y - dy], heading)) / long;
+  // Any steeper, and one end is past the end of the road.
+  return { up, rise: Math.abs(rise) < STEEPEST_RAMP ? rise : 0 };
 }
 
 const bikeBridge = roads.find(({ bridge }) => bridge.name === BIKE_BRIDGE.name)!;
