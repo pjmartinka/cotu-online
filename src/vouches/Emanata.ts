@@ -13,7 +13,7 @@ const SIZES: [number, number][] = [[SHOWN_FROM, 0.7], [17, 1]];
 
 // A colored line with an ink edge, for things too thin to fill in.
 const ribbon = (d: string, color: string, at = "") => `<g transform="${at}"><path d="${d}" stroke-width="11"/><path d="${d}" stroke="${color}" stroke-width="5.500"/></g>`;
-const steam = (sway: number) => [14, 30, 46].map((x, i) => ribbon(`M${x} 57q${-7 - sway} -7 0 -14t0 -13`, "#ff9a4d", `translate(0 ${i === 1 ? -4 + sway / 2 : -sway / 2})`)).join("");
+const steam = (sway: number) => [14, 30, 46].map((x, i) => ribbon(`M${x} 57q${-7 - sway} -7 0 -14t0 -13`, "#fff", `translate(0 ${i === 1 ? -4 + sway / 2 : -sway / 2})`)).join("");
 const bubble = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd55e"/><path d="M${x - r * 0.4} ${y - r * 0.3}l.1-.1" stroke="#fff"/>`;
 const heart = (x: number, y: number, size: number) => `<path transform="translate(${x} ${y}) scale(${size})" d="M0 9C-14-1-9-11-4-11q3 0 4 4 1-4 4-4c5 0 10 10-4 20Z" fill="#ef6b78"/>`;
 const note = (x: number, y: number, tilt: number) => `<g transform="translate(${x} ${y}) rotate(${tilt})"><path d="M6 0v-24q10 2 10 12"/><ellipse rx="7" ry="5.500" fill="#8f7fe0"/></g>`;
