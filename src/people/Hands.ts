@@ -92,12 +92,13 @@ export class Hands {
 
   private down = (event: PointerEvent) => {
     if (event.button !== 0) return;
-    // Tapping Raf makes him do a tiny happy hop.
+    // Tapping a cat gets a tiny hop or a pounce.
     if (this.allowed && event.target instanceof HTMLCanvasElement) {
       const here = this.at(event);
-      if (this.people.catAt(here.x, here.y, event.pointerType === "mouse" ? 10 : 20)) {
+      const cat = this.people.catAt(here.x, here.y, event.pointerType === "mouse" ? 10 : 20);
+      if (cat) {
         this.onTouch();
-        this.crowd.cat.poke();
+        cat.poke();
         this.lastPicked = performance.now();
         return;
       }

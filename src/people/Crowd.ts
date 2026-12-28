@@ -1,5 +1,5 @@
 import { Ball } from "./Ball";
-import { Cat } from "./Cat";
+import { CATS, Cat } from "./Cat";
 import { insideBy, isClear } from "../map/cityEdge";
 import { deckUnder } from "../map/sketch/models/bridges";
 import type { Flat, LngLat } from "../map/ground";
@@ -90,7 +90,7 @@ export class Crowd {
   groups: Group[] = [];
   /** On the grass at Wallace Park, and on the field at Providence Park. */
   readonly balls = [new Ball(this, [-2537, -1421]), new Ball(this, [-1605.25, -148])];
-  readonly cat = new Cat(this);
+  readonly cats = CATS.map((kind) => new Cat(this, kind));
   time = 0;
   /** How many meters one screen pixel covers. */
   size = 1;
@@ -192,13 +192,13 @@ export class Crowd {
     this.piles = this.piles.filter((pile) => balance(this, pile, seconds));
     this.groups = this.groups.filter((group) => carryOnTogether(this, group, seconds, awake));
     for (const ball of this.balls) ball.update(seconds);
-    this.cat.update(seconds);
+    for (const cat of this.cats) cat.update(seconds);
     if (seconds) this.greet();
   }
 
   /** Is anyone being played with right now? */
   get playing() {
-    return this.puffs.length > 0 || this.balls.some((ball) => ball.moving) || this.cat.hopping || this.walkers.some((w) => w.play || w.pop);
+    return this.puffs.length > 0 || this.balls.some((ball) => ball.moving) || this.cats.some((cat) => cat.hopping) || this.walkers.some((w) => w.play || w.pop);
   }
 
   /** A tap. It pops the balloon of anyone who's up in the air. */

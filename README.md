@@ -57,6 +57,7 @@ Every change to the `main` branch is published automatically by
 | How people walk, what they choose to do, and how big they're drawn | `src/people/Crowd.ts` and `src/people/PeopleLayer.ts` |
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
 | Soccer balls, and heading, kicking and juggling them | `src/people/Ball.ts` |
+| The cats, and where each one hangs around | `src/people/Cat.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
 | Big boats, opening bridges, and who waits for whom | `src/traffic/Drawbridges.ts` |
 | PDX, its gates and its made-up planes | `src/traffic/airport.ts` |
