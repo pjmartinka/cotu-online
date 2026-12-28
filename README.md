@@ -181,7 +181,8 @@ Worth reading:
   Bridge, the west end of the Marquam, the trains' way down at both ends of the Steel
   and Tilikum, both ends of the Morrison, I-5 and
   I-84 by the convention center, US-26 and I-405 in Goose Hollow, and the streets
-  that cross I-405 from Naito up to Glisan. Each has a width and a line as
+  that cross I-405 from Naito up to Glisan, the ones that cross I-5 by Broadway and
+  Weidler, the MLK viaduct, and I-205 at Gateway, 102nd, Killingsworth and Airport Way. Each has a width and a line as
   longitude, latitude and meters up. With a `bridge`, a road takes the place of that
   bridge's made-up ramps on its `from` bank, or on both for a
   bridge with `bothBanks`. Without one, it stands by itself.
@@ -272,6 +273,9 @@ Worth reading:
   edge-on to our camera, so it's turned to face it. The coaster keeps
   [the real one's](https://en.wikipedia.org/wiki/Adrenaline_Peak) tower, drop, loop and
   roll, but the track between them is made up. What moves is in `src/traffic/rides.ts`.
+- **MLK viaduct** (`viaduct.ts`): the railings, planters and two pairs of spires follow
+  its two roads in `raisedRoads.json`. The spires stand where aerial photos show them,
+  but rise well over life size so they can be spotted.
 - **The tram and the swifts** move, in `src/traffic/SkyLayer.ts`. The two cars,
   [Jean and Walt](https://en.wikipedia.org/wiki/Portland_Aerial_Tram), trade
   places all day. The swifts are never gone for long: as they pour down Chapman

@@ -1,6 +1,7 @@
 // Roads that run above the ground: the ramps up to the bridges, and tangles
 // like the one west of the Fremont Bridge. To raise another odd road, add its
-// line to raisedRoads.json as longitude, latitude and meters up.
+// line to raisedRoads.json as longitude, latitude and meters up. One that's 0
+// all the way isn't drawn: it keeps trains down where they pass under a road.
 import listed from "../../raisedRoads.json";
 import { type Flat, toMeters } from "../../ground";
 import { rgb } from "../../palette";
@@ -25,6 +26,7 @@ const CONCRETE = rgb("#b9b8b3");
 export const PAVEMENT = rgb("#ebeae4");
 export const STRIPE = rgb("#e6b944");
 const LANE = 12; // How far from the middle of a road something can be and still be on it.
+const ASKEW = 40; // How many meters farther a road counts as being, the more it runs across.
 
 const far = (a: Vec, b: Vec) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
@@ -39,7 +41,8 @@ export function jointed(line: Vec[]): Vec[] {
 }
 
 /** The ones in raisedRoads.json, by the bridge they lead to, if any. */
-export const listedRoads = (listed as { bridge?: string; freeway?: boolean; painted?: boolean; width: number; line: number[][] }[]).map(({ bridge, freeway, painted, width, line }) => ({
+export const listedRoads = (listed as { name: string; bridge?: string; freeway?: boolean; painted?: boolean; width: number; line: number[][] }[]).map(({ name, bridge, freeway, painted, width, line }) => ({
+  name,
   bridge,
   freeway,
   width,
@@ -63,7 +66,7 @@ export const underRoads = listedRoads.flatMap(({ width, line }) =>
  * Freeways only count if asked for.
  */
 export function heightOn(roads: RaisedRoad[], [x, y]: Flat, heading: number, freeways = false): number | undefined {
-  let best = LANE;
+  let best = Infinity;
   let up: number | undefined;
   for (const { line, freeway } of roads) {
     if (freeway && !freeways) continue;
@@ -74,7 +77,8 @@ export function heightOn(roads: RaisedRoad[], [x, y]: Flat, heading: number, fre
       if (!long || !sameWay(Math.atan2(dy, dx), heading)) continue;
       const t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / long ** 2));
       const away = Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y);
-      if (away < best) [best, up] = [away, a[2] + (b[2] - a[2]) * t];
+      const score = away + ASKEW * (1 - Math.abs(Math.cos(Math.atan2(dy, dx) - heading)));
+      if (away < LANE && score < best) [best, up] = [score, a[2] + (b[2] - a[2]) * t];
     }
   }
   return up;
@@ -89,6 +93,7 @@ export function addRaisedRoads(shapes: Shapes, roads: RaisedRoad[], bridgeSurfac
   shapes.newPart();
   for (const road of roads) {
     const { line, width, concrete } = road;
+    if (line.every(([, , up]) => up === 0)) continue;
     const [paint, surface] = concrete ? [CONCRETE, PAVEMENT] : [bridgePaint, bridgeSurface];
     const walls = wallsBelow(line);
     const ends = [line[0], line[line.length - 1]].filter(([, , up]) => up < 1);
