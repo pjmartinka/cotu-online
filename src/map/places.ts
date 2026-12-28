@@ -80,6 +80,10 @@ const buildings: Omit<Place, "from">[] = [
   { name: "The Schnitz", longitude: -122.68154, latitude: 45.51716 },
   { name: "The Newmark", longitude: -122.68158, latitude: 45.51644 },
   { name: "First Congregational Church", longitude: -122.6822, latitude: 45.51635 },
+  // Three buildings, one museum.
+  { name: "Portland Art Museum", longitude: -122.68356, latitude: 45.51623 },
+  { name: "Portland Art Museum", longitude: -122.68338, latitude: 45.51656 },
+  { name: "Portland Art Museum", longitude: -122.68321, latitude: 45.51688 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 

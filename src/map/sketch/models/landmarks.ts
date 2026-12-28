@@ -3,6 +3,7 @@
 // that shows when it's tapped goes in places.ts.
 import { type Flat, fromMeters } from "../../ground";
 import type { Landmark } from "./landmark";
+import { artMuseum } from "./artMuseum";
 import { bigPink } from "./bigPink";
 import { broadwayTower } from "./broadwayTower";
 import { bunyan } from "./bunyan";
@@ -58,6 +59,7 @@ const landmarks: Landmark[] = [
   broadwayTower,
   newmark,
   schnitz,
+  artMuseum,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

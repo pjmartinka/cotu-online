@@ -255,6 +255,11 @@ Worth reading:
   top. The order it lights up in and its neon color are guesses. PacWest Center, two
   blocks south, is 98 meters here instead of 127, because it would hide the sign. The
   bell tower is stouter and a bit taller than life, and the dome is bigger.
+- **Portland Art Museum** (`artMuseum.ts`): the red brick front, the old Masonic temple
+  and the frosted glass [Rothko Pavilion](https://en.wikipedia.org/wiki/Rothko_Pavilion)
+  between them, on the same line along Main Street. The pavilion is newer than most
+  aerial photos. Heights are guessed from pictures, and the pavilion is a bit taller
+  than life so it shows above the bricks.
 - **The tram and the swifts** move, in `src/traffic/SkyLayer.ts`. The two cars,
   [Jean and Walt](https://en.wikipedia.org/wiki/Portland_Aerial_Tram), trade
   places all day. The swifts are never gone for long: as they pour down Chapman

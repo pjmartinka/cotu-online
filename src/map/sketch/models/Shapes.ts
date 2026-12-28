@@ -25,6 +25,8 @@ export const windowKinds = {
   bonneville: { every: [3.4, 4.3], open: [0.84, 0.56], glass: ["#4d5866", "#66727f"] },
   metallicPink: { every: [3.04, 3.8], open: [0.74, 0.64], glass: ["#a9697a", "#dfb6c4"] },
   bronze: { every: [1.75, 3.8], open: [0.86, 0.84], glass: ["#6a3f45", "#8f5d5c"] },
+  frosted: { every: [1.75, 60], open: [0.88, 1], glass: ["#cfe6e8", "#c0dde1"] },
+  lobby: { every: [2.4, 60], open: [0.88, 1], glass: ["#97bcc3", "#d9dcc0"] },
   garage: { every: [30, 3.4], open: [1, 0.46], glass: ["#7c7a80", "#7c7a80"] },
   screen: { every: [1.4, 1.4], open: [0.5, 0.5], glass: ["#c4c6cb", "#d5d7da"] },
 } satisfies Record<string, Windows>;
