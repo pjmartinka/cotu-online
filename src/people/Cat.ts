@@ -32,7 +32,7 @@ export const CATS: CatKind[] = [
   // Roams the Buckman / Hawthorne / Ladd's neighborhood near COTU.
   { name: "Raf", home: toMeters(-122.654, 45.514), roam: 340, coat: { white: "#fffdf7", whiskers: "#fffdf7", eyes: "#f2b632" }, pouncy: 0, sleepy: 0.45 },
   // Hangs around the block Hopscotch is on.
-  { name: "Spoon", home: toMeters(-122.65549, 45.51559), roam: 90, coat: { whiskers: "#77747f", eyes: "#b9d64a" }, pouncy: 0.75, sleepy: 0.2 },
+  { name: "Spoon", home: toMeters(-122.65549, 45.51559), roam: 90, coat: { whiskers: "#77747f", eyes: "#ffe03d" }, pouncy: 0.75, sleepy: 0.2 },
 ];
 
 const SPEED = 3.2; // Meters a second.
