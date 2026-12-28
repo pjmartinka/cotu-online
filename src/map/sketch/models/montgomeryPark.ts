@@ -135,5 +135,5 @@ export const montgomeryPark: Landmark = {
     addEntrance(shapes);
   },
   replaces: [{ at: [-2862.7, -1920.8], reach: 6 }],
-  clearings: [{ from: spot(EAST + 4, 5), reach: 9 }, { from: spot(EAST + 14, -20), to: spot(EAST + 14, -64), reach: 10 }],
+  clearings: [{ from: spot(EAST + 4, -5), reach: 8 }, { from: spot(EAST + 14, -20), to: spot(EAST + 14, -64), reach: 10 }],
 };
