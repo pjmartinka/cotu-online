@@ -4,7 +4,7 @@ import { type Corners, Quads } from "../map/Quads";
 import { View, byZoom, metersPerPixel } from "../map/View";
 import type { Ball } from "./Ball";
 import type { Crowd, Walker } from "./Crowd";
-import { type Cat, drawCat } from "./Cat";
+import type { Pet } from "./Pet";
 import { type Group, facesLeft } from "./mingle";
 import type { Puff } from "./play";
 import { REACH, isOnTop, isShaky } from "./piles";
@@ -18,7 +18,7 @@ import { HAND, drawBalloon, drawPerson, drawPuff, headHeight } from "./drawPerso
 
 /** Hands back the picture with this name, drawing it if it's new. */
 type Draw = (name: string, draw: (pen: Pen) => void) => Box;
-type Picture = "person" | "act" | "together" | "name" | "puff" | "ball" | "count" | "cat";
+type Picture = "person" | "act" | "together" | "name" | "puff" | "ball" | "count" | "pet";
 
 // How much of the drawing each picture covers, in the units of drawPerson.ts.
 // What people are up to can take twice the width.
@@ -28,7 +28,7 @@ const TOGETHER_CELL = { left: -160, top: -322, width: 320, height: 332, detail: 
 const NAME = { left: 0, top: -30, width: 340, height: 60, detail: 1 };
 const BALL = { left: -34, top: -34, width: 68, height: 68, detail: 1.5 };
 const COUNT = { left: -50, top: -34, width: 100, height: 68, detail: 1.25 };
-const CAT = { left: -44, top: -64, width: 88, height: 74, detail: 1.5 };
+const PET = { left: -62, top: -84, width: 124, height: 94, detail: 1.5 };
 const PUFF = { left: -56, top: -30, width: 112, height: 60, detail: 1 };
 
 const WALK_FRAMES = 6;
@@ -80,7 +80,7 @@ export class PeopleLayer implements CustomLayerInterface {
   private calm = false;
   private placed: Placed[] = [];
   private ballSpots: { ball: Ball; x: number; y: number }[] = [];
-  private catSpots: { cat: Cat; x: number; y: number }[] = [];
+  private petSpots: { pet: Pet; x: number; y: number }[] = [];
 
   constructor(
     private readonly crowd: Crowd,
@@ -138,10 +138,10 @@ export class PeopleLayer implements CustomLayerInterface {
       .sort((a, b) => Math.hypot(a.off, a.drop) - Math.hypot(b.off, b.drop))[0];
   }
 
-  /** The cat drawn at this spot on the screen, if any. */
-  catAt(x: number, y: number, margin: number): Cat | undefined {
+  /** The pet drawn at this spot on the screen, if any. */
+  petAt(x: number, y: number, margin: number): Pet | undefined {
     const reach = heightAt(this.map.getZoom()) * 0.24 + margin;
-    return this.catSpots.find((spot) => Math.hypot(x - spot.x, y - spot.y) < reach)?.cat;
+    return this.petSpots.find((spot) => Math.hypot(x - spot.x, y - spot.y) < reach)?.pet;
   }
 
   /** The ball drawn here, if any, and how far right and down of its middle this is, in pixels. */
@@ -194,18 +194,18 @@ export class PeopleLayer implements CustomLayerInterface {
     placed.sort((a, b) => b.depth - a.depth);
     this.ballSpots = [];
     const balls = crowd.balls.map((ball) => ({ ball, depth: view.depthAt(ball.x, ball.y, ball.up) })).sort((a, b) => b.depth - a.depth);
-    this.catSpots = [];
-    const cats = crowd.cats.map((cat) => ({ cat, depth: view.depthAt(cat.x, cat.y, cat.up) })).sort((a, b) => b.depth - a.depth);
-    // Far to near, with each ball and cat between whoever is behind and in front of them.
+    this.petSpots = [];
+    const pets = crowd.pets.map((pet) => ({ pet, depth: view.depthAt(pet.x, pet.y, pet.up) })).sort((a, b) => b.depth - a.depth);
+    // Far to near, with each ball and pet between whoever is behind and in front of them.
     for (const spot of placed) {
       while (balls[0]?.depth > spot.depth) this.addBall(sheet, view, balls.shift()!, seconds);
-      while (cats[0]?.depth > spot.depth) this.addCat(sheet, view, cats.shift()!, now / 1000);
+      while (pets[0]?.depth > spot.depth) this.addPet(sheet, view, pets.shift()!, now / 1000);
       const { together } = spot.walker;
       if (!together || together.meeting) this.addPerson(sheet, view, spot, now / 1000);
       else if (spot.walker === together.members[0]) this.addGroup(sheet, view, together);
     }
     for (const ball of balls) this.addBall(sheet, view, ball, seconds);
-    for (const cat of cats) this.addCat(sheet, view, cat, now / 1000);
+    for (const pet of pets) this.addPet(sheet, view, pet, now / 1000);
     for (const puff of crowd.puffs) this.addPuff(sheet, view, puff);
     this.placed = placed;
     this.quads.draw(sheet);
@@ -221,7 +221,7 @@ export class PeopleLayer implements CustomLayerInterface {
   /** Starts over with the pictures when anyone comes, goes or changes clothes. */
   private freshSheet() {
     const { walkers } = this.crowd;
-    const wanted = JSON.stringify(walkers.map(({ person, isMe }) => [person.name, person.look, isMe]));
+    const wanted = JSON.stringify([walkers.map(({ person, isMe }) => [person.name, person.look, isMe]), this.crowd.pets.map(({ kind }) => kind.name)]);
     if (this.sheet && wanted === this.sheetFor) return this.sheet;
     this.sheet?.remove();
     this.sheetFor = wanted;
@@ -230,11 +230,11 @@ export class PeopleLayer implements CustomLayerInterface {
       person: { ...CELL, count: walkers.length * 11 },
       act: { ...ACT, count: walkers.length * (BEATS + 1) },
       together: { ...TOGETHER_CELL, count: 3 * BEATS },
-      name: { ...NAME, count: walkers.length + 3 + this.crowd.cats.length },
+      name: { ...NAME, count: walkers.length + 3 + this.crowd.pets.length },
       puff: { ...PUFF, count: Object.keys(PUFF_WIDTH).length + 2 },
       ball: { ...BALL, count: 1 },
       count: { ...COUNT, count: 3 },
-      cat: { ...CAT, count: this.crowd.cats.length * 10 },
+      pet: { ...PET, count: this.crowd.pets.length * 10 },
     };
     return (this.sheet = new PictureSheet(this.gl, cells));
   }
@@ -270,34 +270,34 @@ export class PeopleLayer implements CustomLayerInterface {
     this.quads.addBox(view, box, middleX + COUNT.left * size, middleY + COUNT.top * size, middleX - COUNT.left * size, middleY - COUNT.top * size, { depth: -1, solid: clamp((1 - t) * 3), hides: 0 });
   }
 
-  private addCat(sheet: PictureSheet<Picture>, view: View, { cat, depth }: { cat: Cat; depth: number }, time: number) {
-    const { x, y } = view.place(cat.x, cat.y, cat.up);
+  private addPet(sheet: PictureSheet<Picture>, view: View, { pet, depth }: { pet: Pet; depth: number }, time: number) {
+    const { x, y } = view.place(pet.x, pet.y, pet.up);
     if (x < -80 || y < -80 || x > view.width + 80 || y > view.height + 120) return;
-    // Tiny cat: ~34% of a person's height.
+    // A cat is about 34% of a person's height.
     const scale = (heightAt(view.zoom) * 0.34) / 56;
-    const left = cat.dx * Math.cos(view.bearing) + cat.dy * Math.sin(view.bearing) < -0.1;
-    const frame = cat.frame(time);
-    const { name, coat } = cat.kind;
-    this.catSpots.push({ cat, x, y: y - 20 * scale });
+    const left = pet.dx * Math.cos(view.bearing) + pet.dy * Math.sin(view.bearing) < -0.1;
+    const frame = pet.frame(time);
+    const { name, draw } = pet.kind;
+    this.petSpots.push({ pet, x, y: y - 20 * scale });
 
-    // Soft ground shadow beneath the cat.
-    const ground = cat.up ? view.place(cat.x, cat.y, 0) : { x, y };
+    // Soft ground shadow beneath them.
+    const ground = pet.up ? view.place(pet.x, pet.y, 0) : { x, y };
     this.quads.addBox(view, sheet.get("puff", "shadow", drawShadow), ground.x - 20 * scale, ground.y - 7 * scale, ground.x + 20 * scale, ground.y + 8 * scale, { depth });
 
-    const box = sheet.get("cat", `${name} ${cat.mode} ${frame}`, (pen) => drawCat(pen, cat.mode, frame, coat));
-    const l = x + CAT.left * scale;
-    const r = l + CAT.width * scale;
-    const t = y + CAT.top * scale;
-    const b = t + CAT.height * scale;
+    const box = sheet.get("pet", `${name} ${pet.mode} ${frame}`, (pen) => draw(pen, pet.mode, frame));
+    const l = x + PET.left * scale;
+    const r = l + PET.width * scale;
+    const t = y + PET.top * scale;
+    const b = t + PET.height * scale;
     const corners: Corners = left ? [[r, t], [l, t], [l, b], [r, b]] : [[l, t], [r, t], [r, b], [l, b]];
-    this.quads.add(view, box, corners, { depth: view.standingAt(cat.x, cat.y, cat.up) });
+    this.quads.add(view, box, corners, { depth: view.standingAt(pet.x, pet.y, pet.up) });
 
     if (view.zoom >= 14.8) {
       const solid = clamp((view.zoom - 14.8) * 2.5);
       const labelScale = Math.min(1, heightAt(view.zoom) / 46) * 0.28;
       const w = NAME.width * labelScale;
       const h = NAME.height * labelScale;
-      this.quads.addBox(view, sheet.get("name", `cat ${name}`, (pen) => drawName(pen, name, false)), x - w / 2, y + 2, x + w / 2, y + 2 + h, { depth, solid, hides: 0 });
+      this.quads.addBox(view, sheet.get("name", `pet ${name}`, (pen) => drawName(pen, name, false)), x - w / 2, y + 2, x + w / 2, y + 2 + h, { depth, solid, hides: 0 });
     }
   }
 
