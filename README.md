@@ -288,7 +288,7 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 - **Buses, MAX and planes** are live for people with an invite. Their feeds can't
   be read by a web page, so the script in the Google Sheet asks TriMet and
   [adsb.lol](https://www.adsb.lol/), and everyone's map shares its answer. Live
-  buses and trains have an amber sign saying where they're going.
+  buses and trains have an amber sign up close, saying where they're going.
 - **Everyone else sees made-up ones** following real routes in
   `src/traffic/routes.json`. A map that has had real buses and trains never mixes
   in made-up ones. Planes are the exception: adsb.lol only answers so many times a
@@ -309,7 +309,8 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   with `node scripts/update-buildings.mjs`.
 - **Boats are always made up.** The free ship feeds are closing or need a contact
   address sent along.
-- **Size:** like people, vehicles are drawn larger than life.
+- **Size:** up close, buses and trains are to scale with the little cars. Farther out
+  they stay big enough to see, like people. Boats and flying planes are larger than life.
 
 ## Characters and events
 

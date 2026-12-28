@@ -1,11 +1,11 @@
 // Buses, trains, boats and planes: real ones where a live feed has them, and
 // made-up ones that keep to a timetable where it doesn't.
 import { type Flat, type LngLat, toMeters } from "../map/ground";
-import { roadUnder } from "../map/sketch/models/bridges";
+import { ontoDeck, roadUnder } from "../map/sketch/models/bridges";
 import { Path, ease, mix, shuttle, turnBetween } from "./Path";
 import { airport } from "./airport";
 import { Drawbridges } from "./Drawbridges";
-import { LENGTHS, type Model, onWheels } from "./drawVehicle";
+import { type Model, onWheels } from "./drawVehicle";
 import lineNames from "./lineNames.json";
 import routes from "./routes.json";
 
@@ -178,8 +178,8 @@ export class Traffic {
     return { x: curve.x - Math.cos(way) * behind, y: curve.y - Math.sin(way) * behind, heading: way };
   }
 
-  /** Works out where everything is right now. Trains have two cars, drawn this many meters long. */
-  update(carLength: number, now = Date.now() / 1000) {
+  /** Works out where everything is right now. Trains have two cars. Those and flying planes are drawn this many meters long. */
+  update(carLength: number, planeLength: number, now = Date.now() / 1000) {
     // The timetable starts over every day. Smaller numbers are more exact.
     const seconds = now % 86400;
     this.reach = Math.min(16, Math.max(8, carLength / 4));
@@ -187,7 +187,7 @@ export class Traffic {
     const all: Vehicle[] = [
       ...(now < this.realUntil ? [] : [...pretend("bus", seconds, 0, reach), ...pretend("max", seconds, carLength, reach), ...pretend("streetcar", seconds, 0, reach)]),
       // Made-up ones stay on the ground while there are real ones in the air.
-      ...airport(seconds, (carLength * LENGTHS.plane) / LENGTHS.max).filter(({ up }) => up === 0 || now - this.lastPlane > FORGET_AFTER),
+      ...airport(seconds, planeLength).filter(({ up }) => up === 0 || now - this.lastPlane > FORGET_AFTER),
       ...boats(seconds),
     ];
     for (const [id, seen] of this.seen) {
@@ -205,7 +205,11 @@ export class Traffic {
     }
     this.bridges.update(now, all, carLength);
     all.push(...this.bridges.ships());
-    for (const vehicle of all) if (onWheels(vehicle.model)) Object.assign(vehicle, roadUnder([vehicle.x, vehicle.y], vehicle.heading, carLength / 2));
+    for (const vehicle of all) {
+      if (!onWheels(vehicle.model)) continue;
+      const [x, y] = ontoDeck([vehicle.x, vehicle.y], vehicle.heading);
+      Object.assign(vehicle, { x, y }, roadUnder([x, y], vehicle.heading, carLength / 2));
+    }
     this.vehicles = all;
   }
 }

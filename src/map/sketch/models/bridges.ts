@@ -707,6 +707,26 @@ export function roadUnder([x, y]: Flat, heading: number, long: number): { up: nu
   return { up, rise: Math.abs(rise) < STEEPEST_RAMP ? rise : 0 };
 }
 
+const LANE_SIDE = 3.5; // How far right of the middle of their road buses and trains keep.
+const HALF_BUS = 3; // Half as wide as one, and a bit of room.
+const EASE_OVER = 25; // Meters at each end of a bridge.
+
+/** The same spot, moved over if that's needed to be between the railings. The map's roads run a little off our straight bridges. */
+export function ontoDeck(p: Flat, heading: number): Flat {
+  for (const { bridge, axis, onBridge } of roads) {
+    if (!onBridge(p) || !sameWay(axis.heading, heading)) continue;
+    const [t, side] = axis.measure(p);
+    const [t0, t1] = bridge.span;
+    // The road is moved, not just the bus, so the two directions stay apart.
+    const lane = LANE_SIDE * Math.sign(Math.cos(heading - axis.heading));
+    const most = Math.max(0, bridge.width / 2 - LANE_SIDE - HALF_BUS);
+    const inside = Math.min(most, Math.max(-most, side - lane)) + lane;
+    const [x, y] = axis.at(t, side + (inside - side) * ease(Math.min(1, (t - t0) / EASE_OVER, (t1 - t) / EASE_OVER)), 0);
+    return [x, y];
+  }
+  return p;
+}
+
 const bikeBridge = roads.find(({ bridge }) => bridge.name === BIKE_BRIDGE.name)!;
 /** How high the deck of the bike bridge is, for people. 0 anywhere else. */
 export const deckUnder = (p: Flat) => (alongBikeBridge(p) === undefined ? 0 : roadHeight(p, bikeBridge.axis.heading));

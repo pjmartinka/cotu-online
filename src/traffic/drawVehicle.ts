@@ -12,8 +12,8 @@ export type Upright = "mast" | "containers" | "wheelhouse";
 export const BIG_BOATS: Model[] = ["paddleWheeler", "spirit", "barge", "tallShip"];
 export const UPRIGHTS: Model[] = ["mast", "containers", "wheelhouse"];
 
-/** How long each is, compared with a bus. Trains are measured by the car. Boats have a length of their own. */
-export const LENGTHS = { bus: 1, max: 1.55, streetcar: 1.4, plane: 1.9 };
+/** How long each is, compared with a bus. Trains are measured by the car. */
+const LENGTHS = { bus: 1, max: 1.55, streetcar: 1.4 };
 export const lengthOf = (model: Model) => (LENGTHS as Partial<Record<Model, number>>)[model] ?? 1;
 export const onWheels = (model: Model) => model === "bus" || model === "max" || model === "streetcar";
 /** Pictures in the loop, for the ones with moving parts. */

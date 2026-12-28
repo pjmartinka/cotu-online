@@ -4,7 +4,7 @@ import { Quads } from "../map/Quads";
 import { insideBy } from "../map/cityEdge";
 import { View, byZoom, metersPerPixel } from "../map/View";
 import { INK, type Pen, inside, shape } from "../people/draw/pen";
-import { BIG_BOATS, LENGTHS, MOVING, UPRIGHTS, drawVehicle, lengthOf, onWheels } from "./drawVehicle";
+import { BIG_BOATS, MOVING, type Model, UPRIGHTS, drawVehicle, lengthOf, onWheels } from "./drawVehicle";
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
 import { MARQUEE_CELL, drawMarqueePart, marqueeParts, placeMarquee } from "./schnitzSign";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
@@ -26,14 +26,24 @@ const CELLS: Record<Picture, Cell> = {
 const HEADINGS = 48;
 const PART = (Math.PI * 2) / HEADINGS;
 const LOOP = 0.9; // Seconds, for paddles and such.
-// How long a bus is drawn, in screen pixels, at each zoom level.
-const LONG: [number, number][] = [[14, 23.5], [15, 30], [16, 44], [17, 68], [18, 108], [19, 180]];
+// Up close, a bus is this many meters long, which is right beside the little cars.
+const BUS_LONG = 13;
+// Farther out that would be a speck, so it's at least this many screen pixels at each zoom level.
+const BUS_LEAST: [number, number][] = [[14, 12], [15, 15], [16, 22]];
+// How long a flying plane is drawn, in screen pixels.
+const PLANE_LONG: [number, number][] = [[14, 45], [15, 57], [16, 84], [17, 129], [18, 205], [19, 342]];
 const FROM = 14; // The zoom level where they start to show, along with the houses and trees.
 const SIGNS_FROM = 12.2;
-const TAGS_FROM = 16;
+const TAGS_FROM = 18;
 const NEAR_GROUND = 60; // Meters. Anything lower can pass behind buildings.
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+/** How long one is drawn, in screen pixels. Boats, and planes at the airport, have a length of their own in meters. */
+function longOf(model: Model, zoom: number) {
+  if (!onWheels(model)) return byZoom(PLANE_LONG, zoom);
+  return Math.max(byZoom(BUS_LEAST, zoom), BUS_LONG / metersPerPixel(zoom)) * lengthOf(model);
+}
 
 type Placed = { vehicle: Vehicle; x: number; y: number };
 
@@ -67,7 +77,6 @@ export class TrafficLayer implements CustomLayerInterface {
   render(_: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
     const view = new View(this.map, args);
     if (view.zoom < SIGNS_FROM) return;
-    const long = byZoom(LONG, view.zoom);
     const now = Date.now() / 1000;
     this.addSign(view, now);
     this.addLoaf(view, now);
@@ -75,50 +84,51 @@ export class TrafficLayer implements CustomLayerInterface {
       this.traffic.bridges.close();
       return this.quads.draw(this.sheet);
     }
-    this.traffic.update(long * LENGTHS.max * view.size, now);
+    this.traffic.update(longOf("max", view.zoom) * view.size, longOf("plane", view.zoom) * view.size, now);
     this.placed = this.traffic.vehicles
       .map((vehicle) => ({ vehicle, ...view.place(vehicle.x, vehicle.y, vehicle.up) }))
       .filter(({ x, y }) => x > -200 && y > -200 && x < view.width + 200 && y < view.height + 200)
       .sort((a, b) => a.vehicle.up - b.vehicle.up || a.y - b.y);
     const picked = this.placed.filter(({ vehicle }) => vehicle.trip === this.traffic.picked);
-    for (const placed of picked) this.addGlow(view, placed, long);
+    for (const placed of picked) this.addGlow(view, placed);
     // Buses go under the Schnitz's sign, and planes go over it.
     const above = this.placed.findIndex(({ vehicle }) => vehicle.up > NEAR_GROUND);
     const low = above < 0 ? this.placed : this.placed.slice(0, above);
-    for (const placed of low) this.addVehicle(view, placed, long, now);
+    for (const placed of low) this.addVehicle(view, placed, now);
     this.addMarquee(view, now);
-    for (const placed of this.placed.slice(low.length)) this.addVehicle(view, placed, long, now);
-    if (picked[0]) this.addCard(view, picked[0], long);
+    for (const placed of this.placed.slice(low.length)) this.addVehicle(view, placed, now);
+    if (picked[0]) this.addCard(view, picked[0]);
     this.quads.draw(this.sheet);
   }
 
   /** The buses and trains on the screen, and how big they're drawn, in meters. */
   onRoads() {
-    const bus = byZoom(LONG, this.map.getZoom()) * metersPerPixel(this.map.getZoom());
-    return this.placed.flatMap(({ vehicle: { model, x, y, heading } }) => (onWheels(model) ? [{ x, y, heading, long: bus * lengthOf(model), wide: bus * 0.26 }] : []));
+    const zoom = this.map.getZoom();
+    const size = metersPerPixel(zoom);
+    return this.placed.flatMap(({ vehicle: { model, x, y, heading } }) => (onWheels(model) ? [{ x, y, heading, long: longOf(model, zoom) * size, wide: longOf("bus", zoom) * size * 0.26 }] : []));
   }
 
   /** The bus, train or flight drawn at this spot on the screen, or a finger's width from it. */
   vehicleAt(x: number, y: number): Vehicle | undefined {
-    const long = byZoom(LONG, this.map.getZoom());
-    if (this.map.getZoom() < FROM) return undefined;
+    const zoom = this.map.getZoom();
+    if (zoom < FROM) return undefined;
     return this.placed
-      .map(({ vehicle, ...at }) => ({ vehicle, gap: Math.hypot(at.x - x, at.y - y) - long * lengthOf(vehicle.model) * 0.45 }))
+      .map(({ vehicle, ...at }) => ({ vehicle, gap: Math.hypot(at.x - x, at.y - y) - longOf(vehicle.model, zoom) * 0.45 }))
       .filter(({ vehicle, gap }) => gap < 12 && lineName(vehicle))
       .sort((a, b) => a.gap - b.gap)[0]?.vehicle;
   }
 
-  private addVehicle(view: View, { vehicle: { id, trip, model, color, heading, rise, sign, long: meters, ...at }, x, y }: Placed, long: number, now: number) {
+  private addVehicle(view: View, { vehicle: { id, trip, model, color, heading, rise, sign, long: meters, ...at }, x, y }: Placed, now: number) {
     const { quads, sheet } = this;
     const turn = heading - view.bearing;
     const nth = ((Math.round(turn / PART) % HEADINGS) + HEADINGS) % HEADINGS;
     const frames = MOVING[model] ?? 1;
     const frame = Math.floor((now / LOOP) * frames) % frames;
-    const scale = (meters ? meters / view.size : long * lengthOf(model)) / 100;
+    const scale = (meters ? meters / view.size : longOf(model, view.zoom)) / 100;
     // The one someone tapped shows faintly through buildings, so it doesn't get lost.
     const picked = trip === this.traffic.picked;
     // How far its near end sticks out toward us, or a bridge would hide its own buses. Boats go under bridges.
-    const reach = onWheels(model) ? long * lengthOf(model) * view.size * (0.6 * Math.abs(Math.sin(turn)) + 0.15) : 0;
+    const reach = onWheels(model) ? longOf(model, view.zoom) * view.size * (0.6 * Math.abs(Math.sin(turn)) + 0.15) : 0;
     const show = { depth: UPRIGHTS.includes(model) ? view.standingAt(at.x, at.y, at.up) : view.depthAt(at.x, at.y, at.up, reach), solid: clamp((view.zoom - FROM) * 3) * (at.up > NEAR_GROUND ? 1 : clamp(insideBy([at.x, at.y]) / 3000 + 1)), hides: at.up > NEAR_GROUND ? 0 : picked ? 0.6 : 1 };
     const { tag } = CELLS;
     const vehicle = VEHICLE;
@@ -149,18 +159,18 @@ export class TrafficLayer implements CustomLayerInterface {
     quads.addBox(view, sheet.get("tag", sign, (pen) => drawTag(pen, sign)), x + tag.left * size, under, x - tag.left * size, under + tag.height * size, { ...show, solid: clamp((view.zoom - TAGS_FROM) * 3) });
   }
 
-  private addGlow(view: View, { vehicle: { model }, x, y }: Placed, long: number) {
-    const wide = long * lengthOf(model) * 0.85;
+  private addGlow(view: View, { vehicle: { model }, x, y }: Placed) {
+    const wide = longOf(model, view.zoom) * 0.85;
     this.quads.addBox(view, this.sheet.get("tag", "glow", drawGlow), x - wide, y - wide * 0.5, x + wide, y + wide * 0.5, { depth: -1, solid: 0.8, hides: 0 });
   }
 
   /** The line someone tapped, and where a real one says it's going. */
-  private addCard(view: View, { vehicle, x, y }: Placed, long: number) {
+  private addCard(view: View, { vehicle, x, y }: Placed) {
     const { card } = CELLS;
     const [title, under] = [lineName(vehicle) ?? "", vehicle.sign ?? "Just pretend"];
     const box = this.sheet.get("card", `${title} ${under}`, (pen) => drawCard(pen, title, under, vehicle.color));
     const size = 0.5;
-    const top = y + (long * lengthOf(vehicle.model) * 0.3 + 6);
+    const top = y + (longOf(vehicle.model, view.zoom) * 0.3 + 6);
     this.quads.addBox(view, box, x + card.left * size, top, x - card.left * size, top + card.height * size, { depth: -1, hides: 0 });
   }
 
