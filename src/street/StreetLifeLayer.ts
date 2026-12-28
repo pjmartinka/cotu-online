@@ -4,8 +4,9 @@ import { type Corners, Quads, type Show } from "../map/Quads";
 import { View, metersPerPixel } from "../map/View";
 import { insideBy } from "../map/cityEdge";
 import { type Flat, toMeters } from "../map/ground";
-import { LOOKS, SIDES, STEPS, type SignLook, drawBike, drawCar, drawSign, drawWalk } from "./drawStreetLife";
-import { type Big, type Mover, StreetLife } from "./StreetLife";
+import { LOOKS, SIDES, STEPS, type SignLook, carLook, drawBike, drawCar, drawSign, drawWalk } from "./drawStreetLife";
+import type { FreewayLife } from "./FreewayLife";
+import { type Big, type Seen, StreetLife } from "./StreetLife";
 import { lightFor, onLane, reachOf } from "./StreetNet";
 
 type Picture = "car" | "bike" | "walk" | "sign";
@@ -18,6 +19,7 @@ const CELLS: Record<Picture, Cell> = {
 
 const FROM = 16.6; // The zoom level where they start to show.
 const ON_FOOT_FROM = 16.9;
+const FREEWAYS_FROM = 15.2; // Freeways are what you see from farther away.
 const LARGER = 1.2;
 const TALL = { walk: 3.5, sign: 3.1 }; // Meters.
 const STRIDE = 0.8; // Meters for each picture of a walk.
@@ -37,10 +39,11 @@ export class StreetLifeLayer implements CustomLayerInterface {
   private sheet!: PictureSheet<Picture>;
   private calm = false;
   private last = 0;
-  private placed: { mover: Mover; x: number; y: number }[] = [];
+  private placed: { mover: Seen; x: number; y: number }[] = [];
 
   constructor(
     readonly life: StreetLife,
+    readonly freeways: FreewayLife,
     private readonly depth: () => WebGLTexture,
     private readonly bigOnes: () => Big[],
     /** Whoever the camera is with. They show faintly through buildings, so they don't get lost. */
@@ -61,8 +64,9 @@ export class StreetLifeLayer implements CustomLayerInterface {
 
   render(_: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
     const view = new View(this.map, args);
-    if (view.zoom < FROM) {
-      if (this.life.movers.length) this.life.clear();
+    if (view.zoom < FROM && this.life.movers.length) this.life.clear();
+    if (view.zoom < FREEWAYS_FROM) {
+      if (this.freeways.cars.length) this.freeways.clear();
       this.placed = [];
       return;
     }
@@ -73,18 +77,20 @@ export class StreetLifeLayer implements CustomLayerInterface {
     const { lng, lat } = this.map.getCenter();
     const middle = toMeters(lng, lat);
     const reach = (Math.hypot(view.width, view.height / Math.cos(view.pitch)) / 2) * view.size + 60;
-    const sees = ([x, y]: Flat, margin: number) => {
-      const spot = view.place(x, y, 0);
+    const sees = ([x, y]: Flat, margin: number, up = 0) => {
+      const spot = view.place(x, y, up);
       const pixels = margin / view.size;
       return spot.x > -pixels && spot.y > -pixels && spot.x < view.width + pixels && spot.y < view.height + pixels;
     };
-    this.life.update(seconds, now, { middle, reach, sees }, this.bigOnes());
+    if (view.zoom >= FROM) this.life.update(seconds, now, { middle, reach, sees }, this.bigOnes());
+    this.freeways.update(seconds, now, { middle, reach, sees });
 
     this.placed = [];
     const drawings: { y: number; draw: () => void }[] = [];
-    for (const mover of this.life.movers) {
+    const everyone: [Seen, from: number][] = [...this.life.movers.map((mover): [Seen, number] => [mover, mover.kind === "walk" ? ON_FOOT_FROM : FROM]), ...this.freeways.cars.map((car): [Seen, number] => [car, FREEWAYS_FROM])];
+    for (const [mover, from] of everyone) {
       const spot = view.place(mover.x, mover.y, mover.up);
-      const solid = mover.solid * clamp((view.zoom - (mover.kind === "walk" ? ON_FOOT_FROM : FROM)) * 3) * clamp(insideBy([mover.x, mover.y]) / 3000 + 1);
+      const solid = mover.solid * clamp((view.zoom - from) * 3) * clamp(insideBy([mover.x, mover.y]) / 3000 + 1);
       if (this.calm ? false : solid <= 0) continue;
       this.placed.push({ mover, x: spot.x, y: spot.y });
       drawings.push({ y: spot.y, draw: () => this.addMover(view, mover, spot, this.calm ? 1 : solid) });
@@ -97,8 +103,13 @@ export class StreetLifeLayer implements CustomLayerInterface {
     this.quads.draw(this.sheet);
   }
 
+  /** Whether it's still around. */
+  has(mover: Seen) {
+    return [...this.life.movers, ...this.freeways.cars].includes(mover as never);
+  }
+
   /** Whoever is drawn at this spot on the screen, or this many pixels from it. */
-  moverAt(x: number, y: number, near: number): Mover | undefined {
+  moverAt(x: number, y: number, near: number): Seen | undefined {
     const size = metersPerPixel(this.map.getZoom());
     return this.placed
       .map(({ mover, ...at }) => {
@@ -110,7 +121,7 @@ export class StreetLifeLayer implements CustomLayerInterface {
       .sort((a, b) => a.gap - b.gap)[0]?.mover;
   }
 
-  private addMover(view: View, mover: Mover, spot: { x: number; y: number }, solid: number) {
+  private addMover(view: View, mover: Seen, spot: { x: number; y: number }, solid: number) {
     const { kind, look, long, wide, heading, far, x, y, up, rise, size, mate, isUnder } = mover;
     const hides = mover === this.followed() ? 0.6 : 1;
     // Below a low bridge, everyone counts as no closer than their feet, or their heads would poke through it.
@@ -128,7 +139,7 @@ export class StreetLifeLayer implements CustomLayerInterface {
     const turn = heading - view.bearing;
     const nth = ((Math.round(turn / PART) % SIDES) + SIDES) % SIDES;
     const step = kind === "bike" ? Math.floor(far / PEDAL) % STEPS : 0;
-    const picture = this.sheet.get(kind, `${look} ${nth} ${step}`, (pen) => (kind === "car" ? drawCar(pen, LOOKS.car[look], nth * PART) : drawBike(pen, LOOKS.bike[look], nth * PART, step)));
+    const picture = this.sheet.get(kind, `${look} ${nth} ${step}`, (pen) => (kind === "car" ? drawCar(pen, carLook(look), nth * PART) : drawBike(pen, LOOKS.bike[look], nth * PART, step)));
     const scale = (long * LARGER) / view.size / 100;
     // In between two drawings, the closest one is tipped to match. On a slope, too.
     const tip = view.slant(turn, rise) - view.slant(nth * PART);

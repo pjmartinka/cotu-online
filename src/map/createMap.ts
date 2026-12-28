@@ -3,6 +3,7 @@ import { Crowd } from "../people/Crowd";
 import { Hands } from "../people/Hands";
 import { PeopleLayer } from "../people/PeopleLayer";
 import { StreetLife } from "../street/StreetLife";
+import { FreewayLife } from "../street/FreewayLife";
 import { StreetLifeLayer } from "../street/StreetLifeLayer";
 import { Traffic, lineRoute } from "../traffic/Traffic";
 import { SkyLayer } from "../traffic/SkyLayer";
@@ -79,7 +80,8 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
   const camera = new IdleCamera(map, () => crowd.walkers);
   const vehicles = new TrafficLayer(traffic, () => sketch.depth);
   const streetLife = new StreetLife((middle, reach) => crowd.roadsAround(middle, reach), (bridge) => traffic.bridges.openness(bridge));
-  const streets = new StreetLifeLayer(streetLife, () => sketch.depth, () => vehicles.onRoads(), () => camera.following);
+  const freewayLife = new FreewayLife((middle, reach) => crowd.roadsAround(middle, reach), (bridge) => traffic.bridges.openness(bridge));
+  const streets = new StreetLifeLayer(streetLife, freewayLife, () => sketch.depth, () => vehicles.onRoads(), () => camera.following);
   const hands = new Hands(map, crowd, people, (x, y) => Boolean(vehicles.vehicleAt(x, y) ?? streets.moverAt(x, y, FINGER)), () => camera.stop());
   const whatsHere = new WhatsHere(map, (x, y) => crowd.groundAt(x, y));
   // Finding out can take a moment. Only the latest tap counts.
@@ -111,7 +113,7 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
     show(tapped || mover ? undefined : whatsHere.under(point));
     const zoom = map.getZoom();
     if (tapped) chase(tapped.id, () => traffic.vehicles.find(({ id }) => id === tapped.id), tapped.model === "plane" ? CHASE_ZOOM.plane : Math.max(zoom, CHASE_ZOOM.bus));
-    else if (mover) chase(mover, () => (streetLife.movers.includes(mover) ? mover : undefined), Math.max(zoom, mover.kind === "car" ? CHASE_ZOOM.car : CHASE_ZOOM.person));
+    else if (mover) chase(mover, () => (streets.has(mover) ? mover : undefined), Math.max(zoom, mover.kind === "car" ? CHASE_ZOOM.car : CHASE_ZOOM.person));
     const path = tapped && lineRoute(tapped);
     map.getSource<GeoJSONSource>(ROUTE)?.setData({
       type: "FeatureCollection",

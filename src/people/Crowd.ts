@@ -12,6 +12,7 @@ import type { Person } from "./crew";
 import { type Pile, type Sight, balance, nudge } from "./piles";
 import { type Group, carryOnTogether, invite, meet } from "./mingle";
 import { type Play, type Puff, knockOver, moveAlong, poke, popUp, shore } from "./play";
+import type { FreewayPiece } from "../street/listedFreeways";
 import type { Road } from "../street/buildRoads";
 import type { StreetsReply, StreetsRequest } from "./streets.worker";
 
@@ -73,7 +74,7 @@ export type Walker = {
   pokes: number[];
 };
 
-type Square = { streets: Streets; ground: Uint8Array; roads: Road[] };
+type Square = { streets: Streets; ground: Uint8Array; roads: Road[]; freeways: FreewayPiece[] };
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 const any = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
@@ -101,8 +102,8 @@ export class Crowd {
 
   constructor(private readonly tileAddress: () => string | undefined) {
     this.worker = new Worker(new URL("./streets.worker.ts", import.meta.url), { type: "module" });
-    this.worker.onmessage = ({ data: { key, streets, ground, roads } }: MessageEvent<StreetsReply>) => {
-      this.squares.set(key, streets && ground && roads ? { streets, ground, roads } : "missing");
+    this.worker.onmessage = ({ data: { key, streets, ground, roads, freeways } }: MessageEvent<StreetsReply>) => {
+      this.squares.set(key, streets && ground && roads && freeways ? { streets, ground, roads, freeways } : "missing");
     };
   }
 
@@ -537,19 +538,21 @@ export class Crowd {
   }
 
   /** The roads in every square that touches this area, and which squares those are. Leaves out any still on their way. */
-  roadsAround([x, y]: Flat, reach: number): { key: string; roads: Road[] } {
+  roadsAround([x, y]: Flat, reach: number): { key: string; roads: Road[]; freeways: FreewayPiece[] } {
     const [[west, north], [east, south]] = [-reach, reach].map((by) => toWorld(...fromMeters([x + by, y + by])).map((value) => Math.floor(value * 2 ** STREET_ZOOM)));
     const keys: string[] = [];
     const roads: Road[] = [];
+    const freeways: FreewayPiece[] = [];
     for (let column = west; column <= east; column++) {
       for (let row = north; row <= south; row++) {
         const square = this.square(column, row);
         if (typeof square !== "object") continue;
         keys.push(`${column}/${row}`);
         roads.push(...square.roads);
+        freeways.push(...square.freeways);
       }
     }
-    return { key: keys.join(" "), roads };
+    return { key: keys.join(" "), roads, freeways };
   }
 
   private streetsAt([x, y]: Flat): Streets | undefined {

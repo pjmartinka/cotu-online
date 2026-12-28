@@ -13,6 +13,8 @@ export type RaisedRoad = {
   concrete?: boolean;
   /** Our buses, trains and little cars never take it, so they don't end up on it when they pass below. */
   freeway?: boolean;
+  /** Freeway traffic drives along its line the way it's listed, or against it. */
+  way?: "with" | "against";
 };
 
 const STEP = 9; // Meters between the joints of a road, so curves and slopes come out smooth.
@@ -41,10 +43,11 @@ export function jointed(line: Vec[]): Vec[] {
 }
 
 /** The ones in raisedRoads.json, by the bridge they lead to, if any. */
-export const listedRoads = (listed as { name: string; bridge?: string; freeway?: boolean; painted?: boolean; width: number; line: number[][] }[]).map(({ name, bridge, freeway, painted, width, line }) => ({
+export const listedRoads = (listed as { name: string; bridge?: string; freeway?: boolean; painted?: boolean; way?: RaisedRoad["way"]; width: number; line: number[][] }[]).map(({ name, bridge, freeway, painted, way, width, line }) => ({
   name,
   bridge,
   freeway,
+  way,
   width,
   concrete: !painted, // Painted ones match the bridge's own ramps beside them.
   line: line.map(([longitude, latitude, up]): Vec => [...toMeters(longitude, latitude), up]),
