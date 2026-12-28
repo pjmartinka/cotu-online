@@ -67,7 +67,8 @@ Every change to the `main` branch is published automatically by
 | The script inside the Google Sheet | `sheet/town.gs` |
 | Buses, trains, boats and planes | `src/traffic/Traffic.ts`, and the drawings in `src/traffic/drawVehicle.ts` |
 | Little cars, bikes and walkers: how many, how fast, and who goes first | `src/street/StreetLife.ts`, and the drawings in `src/street/drawStreetLife.ts` |
-| The Portland sign, and the order it lights up in | `src/traffic/stagSign.ts` |
+| The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
+| The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
 | Weather: the corner, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map, or follows whatever was tapped | `src/map/IdleCamera.ts` |
 | What the "?" button says, which lists every data source | `src/components/AboutBox.tsx` |
@@ -246,6 +247,14 @@ Worth reading:
   are in `lloyd.ts`. Models get rows of windows from `windowKinds` in `Shapes.ts`. Courthouse, South Waterfront and hospital
   buildings get their walls from the `facades` list. The hill under the hospital
   is missing, since the ground is flat, so the buildings up there are taller.
+- **The Schnitz and its neighbors:** 1000 Broadway (`broadwayTower.ts`), the church
+  and theaters across Main Street (`newmark.ts`) and the Schnitz (`schnitz.ts`) stand
+  on one shared line along Main Street. The tall Portland sign is about 35 meters,
+  where the [real one](https://en.wikipedia.org/wiki/Arlene_Schnitzer_Concert_Hall) is
+  20. The model has its board, and `src/traffic/schnitzSign.ts` draws the lit face on
+  top. The order it lights up in and its neon color are guesses. PacWest Center, two
+  blocks south, is 98 meters here instead of 127, because it would hide the sign. The
+  bell tower is stouter and a bit taller than life, and the dome is bigger.
 - **The tram and the swifts** move, in `src/traffic/SkyLayer.ts`. The two cars,
   [Jean and Walt](https://en.wikipedia.org/wiki/Portland_Aerial_Tram), trade
   places all day. The swifts are never gone for long: as they pour down Chapman

@@ -6,10 +6,11 @@ import { View, byZoom, metersPerPixel } from "../map/View";
 import { INK, type Pen, inside, shape } from "../people/draw/pen";
 import { BIG_BOATS, LENGTHS, MOVING, UPRIGHTS, drawVehicle, lengthOf, onWheels } from "./drawVehicle";
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
+import { MARQUEE_CELL, drawMarqueePart, marqueeParts, placeMarquee } from "./schnitzSign";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
-type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "loaf";
+type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf";
 
 const VEHICLE = { left: -88, top: -78, width: 176, height: 134 };
 const CELLS: Record<Picture, Cell> = {
@@ -18,6 +19,7 @@ const CELLS: Record<Picture, Cell> = {
   tag: { left: -170, top: -30, width: 340, height: 60, detail: 0.9, count: 40 },
   card: { left: -230, top: -10, width: 460, height: 130, detail: 1, count: 2 },
   sign: SIGN_CELL,
+  marquee: MARQUEE_CELL,
   loaf: LOAF_CELL,
 };
 
@@ -35,7 +37,7 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 type Placed = { vehicle: Vehicle; x: number; y: number };
 
-/** Draws everything that moves around town by itself, and the two signs that do. */
+/** Draws everything that moves around town by itself, and the three signs that do. */
 export class TrafficLayer implements CustomLayerInterface {
   readonly id = "traffic";
   readonly type = "custom" as const;
@@ -80,7 +82,12 @@ export class TrafficLayer implements CustomLayerInterface {
       .sort((a, b) => a.vehicle.up - b.vehicle.up || a.y - b.y);
     const picked = this.placed.filter(({ vehicle }) => vehicle.trip === this.traffic.picked);
     for (const placed of picked) this.addGlow(view, placed, long);
-    for (const placed of this.placed) this.addVehicle(view, placed, long, now);
+    // Buses go under the Schnitz's sign, and planes go over it.
+    const above = this.placed.findIndex(({ vehicle }) => vehicle.up > NEAR_GROUND);
+    const low = above < 0 ? this.placed : this.placed.slice(0, above);
+    for (const placed of low) this.addVehicle(view, placed, long, now);
+    this.addMarquee(view, now);
+    for (const placed of this.placed.slice(low.length)) this.addVehicle(view, placed, long, now);
     if (picked[0]) this.addCard(view, picked[0], long);
     this.quads.draw(this.sheet);
   }
@@ -162,6 +169,12 @@ export class TrafficLayer implements CustomLayerInterface {
     const show = { depth: view.depthAt(...middle, reach), solid: clamp((view.zoom - 14) * 2) };
     if (!show.solid) return;
     for (const { part, corners, solid } of pieces) this.quads.add(view, trimmed(this.sheet.get("loaf", part, (pen) => drawLoafPart(pen, part))), corners, { ...show, solid: show.solid * solid });
+  }
+
+  private addMarquee(view: View, now: number) {
+    const { corners, depth } = placeMarquee(view);
+    const show = { depth, solid: clamp((view.zoom - FROM) * 3) };
+    for (const part of marqueeParts(now)) this.quads.add(view, this.sheet.get("marquee", part, (pen) => drawMarqueePart(pen, part)), corners, show);
   }
 
   /** The sign is a flat board, so its corners are found in town and then on the screen. */
