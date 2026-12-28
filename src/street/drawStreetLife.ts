@@ -4,13 +4,13 @@
 import { INK, type Pen, type Spot, darker, dot, line, mix, shape } from "../people/draw/pen";
 import { GLASS, type Point, Solids } from "../traffic/drawVehicle";
 
-type Body = "sedan" | "wagon" | "hatch" | "van" | "pickup" | "truck";
+type Body = "sedan" | "wagon" | "hatch" | "van" | "pickup" | "truck" | "rig";
 /** Sizes are in meters. People, and bikes with them, are twice as big as life, or they'd be specks. */
 type CarLook = { long: number; wide: number; body: Body; color: string; extra?: "box" | "boat" | "bikes" | "taxi" };
 type BikeLook = { long: number; wide: number; color: string; pants: string; skin: string; helmet: string };
 type WalkLook = { long: number; wide: number; top: string; pants: string; skin: string; hair: string; extra?: "hat" | "bag" | "umbrella" | "dress" };
 
-const car = (body: Body, color: string, extra?: CarLook["extra"]): CarLook => ({ body, color, extra, wide: body === "truck" ? 2.2 : 1.9, long: { sedan: 4.7, wagon: 4.7, hatch: 3.9, van: 5, pickup: 5.4, truck: 7 }[body] });
+const car = (body: Body, color: string, extra?: CarLook["extra"]): CarLook => ({ body, color, extra, wide: body === "rig" ? 2.6 : body === "truck" ? 2.2 : 1.9, long: { sedan: 4.7, wagon: 4.7, hatch: 3.9, van: 5, pickup: 5.4, truck: 7, rig: 15 }[body] });
 const bike = (color: string, pants: string, skin: string, helmet: string): BikeLook => ({ color, pants, skin, helmet, long: 3.8, wide: 1.4 });
 const walk = (top: string, pants: string, skin: string, hair: string, extra?: WalkLook["extra"]): WalkLook => ({ top, pants, skin, hair, extra, long: 1.2, wide: 1.4 });
 
@@ -30,6 +30,10 @@ export const LOOKS = {
   ],
 } satisfies { car: CarLook[]; bike: BikeLook[]; walk: WalkLook[] };
 
+/** Only on freeways. Their looks are numbered on from the cars'. */
+export const RIGS = [car("rig", "#fbfaf5"), car("rig", "#e2752c"), car("rig", "#5aa27a")];
+export const carLook = (look: number) => LOOKS.car[look] ?? RIGS[look - LOOKS.car.length];
+
 export const SIDES = 32;
 export const STEPS = 4;
 const EDGE = 5;
@@ -41,35 +45,37 @@ export function drawCar(pen: Pen, { body, color, extra, long, wide }: CarLook, t
   const s = new Solids(pen, turn);
   const meter = 100 / long;
   const half = (wide / 2) * meter;
+  // Long ones are drawn smaller to fit, so their lines have to be thinner.
+  const edge = body === "rig" ? CAR_EDGE / 2 : CAR_EDGE;
   const up = (meters: number) => meters * meter;
-  const [floor, waist, roof] = [up(0.3), up(body === "truck" ? 1.1 : 0.95), up({ sedan: 1.55, wagon: 1.65, hatch: 1.65, van: 2.1, pickup: 1.8, truck: 2 }[body])];
+  const [floor, waist, roof] = [up(0.3), up(body === "truck" || body === "rig" ? 1.1 : 0.95), up({ sedan: 1.55, wagon: 1.65, hatch: 1.65, van: 2.1, pickup: 1.8, truck: 2, rig: 2.6 }[body])];
   s.flat("rgb(43 42 53 / 0.25)", [[52, -half - 4, 0], [52, half + 4, 0], [-52, half + 4, 0], [-52, -half - 4, 0]], 0);
-  for (const along of [-30, 31]) for (const side of [-half, half]) if (s.faces(0, side)) s.line(INK, up(0.62), [along - 0.5, side, up(0.3)], [along + 0.5, side, up(0.3)]);
+  for (const along of body === "rig" ? [-42, -34, 24, 43] : [-30, 31]) for (const side of [-half, half]) if (s.faces(0, side)) s.line(INK, up(0.62), [along - 0.5, side, up(0.3)], [along + 0.5, side, up(0.3)]);
   const block = (back: number, front: number, inset: number, low: number, high: number, paint: string, top = mix(paint, "#fbfaf5", 0.25)) => {
     const h = half - inset;
     const sides: [number, number][] = [[front, -h], [front, h], [back, h], [back, -h]];
     sides.forEach(([a, r], i) => {
       const [b, q] = sides[(i + 1) % 4];
-      if (s.faces(q - r, a - b)) s.flat(i === 0 || i === 2 ? darker(paint, 0.14) : paint, [[a, r, high], [b, q, high], [b, q, low], [a, r, low]], CAR_EDGE);
+      if (s.faces(q - r, a - b)) s.flat(i === 0 || i === 2 ? darker(paint, 0.14) : paint, [[a, r, high], [b, q, high], [b, q, low], [a, r, low]], edge);
     });
-    s.flat(top, sides.map(([a, r]): Point => [a, r, high]), CAR_EDGE);
+    s.flat(top, sides.map(([a, r]): Point => [a, r, high]), edge);
   };
   // The part with windows, from its back to its front.
-  const [back, front] = ({ sedan: [-30, 18], wagon: [-46, 18], hatch: [-46, 20], van: [-49, 36], pickup: [-8, 24], truck: [24, 48] } as const)[body];
+  const [back, front] = ({ sedan: [-30, 18], wagon: [-46, 18], hatch: [-46, 20], van: [-49, 36], pickup: [-8, 24], truck: [24, 48], rig: [33, 47] } as const)[body];
   const cabin = () => {
     block(back, front, 2, waist, roof, WINDOWS, color);
     if (body === "van") s.side(back + 2, front - 24, half - 2, waist, roof - 3, color, 3);
   };
   const lights = () => {
-    for (const side of [-half + 7, half - 7]) {
-      if (s.faces(1, 0)) s.line("#fff3c0", 7, [50, side, waist - 7], [50, side, waist - 7.5]);
-      if (s.faces(-1, 0)) s.line("#e2483d", 7, [-50, side, waist - 7], [-50, side, waist - 7.5]);
+    for (const side of [-half + edge * 2, half - edge * 2]) {
+      if (s.faces(1, 0)) s.line("#fff3c0", edge * 2, [50, side, waist - edge * 2], [50, side, waist - edge * 2 - 0.5]);
+      if (s.faces(-1, 0)) s.line("#e2483d", edge * 2, [-50, side, waist - edge * 2], [-50, side, waist - edge * 2 - 0.5]);
     }
   };
-  if (body === "truck") {
-    const box = () => block(-50, 20, 0, floor + 3, up(3), color);
+  if (body === "truck" || body === "rig") {
+    const box = () => (body === "rig" ? block(-50, 28, 0, up(1), up(3.9), color) : block(-50, 20, 0, floor + 3, up(3), color));
     const cab = () => {
-      block(22, 50, 2, floor, waist, "#5a86b8");
+      block(body === "rig" ? 31 : 22, 50, body === "rig" ? 1 : 2, floor, waist, body === "rig" ? "#a8483f" : "#5a86b8");
       cabin();
     };
     for (const part of s.faces(1, 0) ? [box, cab] : [cab, box]) part();

@@ -730,6 +730,26 @@ export function ontoDeck(p: Flat, heading: number): Flat {
   return p;
 }
 
+/** How high a freeway from the map data is here, where raisedRoads.json doesn't say: on a bridge, or on its made-up ramps. */
+export function freewayHeight(p: Flat, heading: number): number {
+  for (const { bridge, axis, onBridge, ramps } of roads) {
+    const [t] = axis.measure(p);
+    if (t < -1100 || t > axis.length + 1100) continue;
+    if (onBridge(p) && sameWay(axis.heading, heading)) return bridge.deck;
+    const up = heightOn(ramps.filter(({ way }) => !way), p, heading, true);
+    if (up !== undefined) return up;
+  }
+  return heightOn(unsaid, p, heading, true) ?? 0;
+}
+const unsaid = loose.filter(({ freeway, way }) => freeway && !way);
+
+/** The bridges with one freeway on top of another, each deck in the direction it's driven. */
+export const freewayDecks = ([["Fremont Bridge", 42, "against"], ["Fremont Bridge", 34, "with"], ["Marquam Bridge", 38, "with"], ["Marquam Bridge", 29, "against"]] as const).map(([name, up, way]): Vec[] => {
+  const { bridge: { span }, axis } = roads.find(({ bridge }) => bridge.name === name)!;
+  const line = span.map((t) => axis.at(t, 0, up));
+  return way === "with" ? line : line.reverse();
+});
+
 const bikeBridge = roads.find(({ bridge }) => bridge.name === BIKE_BRIDGE.name)!;
 /** How high the deck of the bike bridge is, for people. 0 anywhere else. */
 export const deckUnder = (p: Flat) => (alongBikeBridge(p) === undefined ? 0 : roadHeight(p, bikeBridge.axis.heading));

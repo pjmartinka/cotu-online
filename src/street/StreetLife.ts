@@ -70,9 +70,12 @@ export type Mover = {
   isUnder: boolean;
 };
 
+/** What it takes to draw one, or follow it with the camera. */
+export type Seen = Pick<Mover, "kind" | "look" | "mate" | "size" | "long" | "wide" | "speed" | "solid" | "far" | "x" | "y" | "up" | "rise" | "heading" | "isUnder">;
+
 /** Buses and trains, which everyone makes way for. */
 export type Big = { x: number; y: number; heading: number; long: number; wide: number };
-export type Area = { middle: Flat; reach: number; sees: (spot: Flat, margin: number) => boolean };
+export type Area = { middle: Flat; reach: number; sees: (spot: Flat, margin: number, up?: number) => boolean };
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 const laneName = (kind: Kind, { forward, side }: Lane) => `${kind}${forward}${side}`;

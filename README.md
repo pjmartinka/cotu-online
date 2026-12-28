@@ -69,6 +69,7 @@ Every change to the `main` branch is published automatically by
 | The script inside the Google Sheet | `sheet/town.gs` |
 | Buses, trains, boats and planes | `src/traffic/Traffic.ts`, and the drawings in `src/traffic/drawVehicle.ts` |
 | Little cars, bikes and walkers: how many, how fast, and who goes first | `src/street/StreetLife.ts`, and the drawings in `src/street/drawStreetLife.ts` |
+| Freeway cars and trucks | `src/street/FreewayLife.ts`, and which freeway leads to which in `src/street/FreewayNet.ts` |
 | The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
 | Weather: the corner, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
@@ -202,10 +203,19 @@ Worth reading:
   [open data](https://gis-pdx.opendata.arcgis.com/) (December 2026). Cars stop at
   signs, line up at lights, wait for whoever is crossing and leave room for buses.
   Bikes keep to the bikeways, mostly go straight, and may roll through a stop sign
-  once it's clear, which is legal in Oregon. Someone stuck for too long fades away. Freeways stay
-  empty. `src/street/buildRoads.ts` turns the map's roads into lanes and sidewalks,
+  once it's clear, which is legal in Oregon. Someone stuck for too long fades away. Freeways
+  have traffic of their own, below. `src/street/buildRoads.ts` turns the map's roads into lanes and sidewalks,
   and `src/street/StreetNet.ts` joins them at corners. To refresh the signs, run
   `node scripts/update-street-signs.mjs`.
+- **Freeway traffic** is apart from the streets, in `src/street/FreewayLife.ts`: one way,
+  no stopping, keeping their distance and letting each other in. It shows from a little
+  farther out than the street cars. A `freeway` in `raisedRoads.json` can have a `way`:
+  `with` when its line is listed in the direction it's driven, or `against`. Cars then
+  follow that line exactly. Without one, they follow the map data's lines, at its height.
+  Flat freeways come from the map data too. Nothing lists which leads to which:
+  `FreewayNet.ts` joins them where one ends or starts on another, at the same height and
+  going the same way. So for a new ramp, it's enough that its ends touch the right roads.
+  On the Fremont and the Marquam, each deck goes its real way.
 - **Drawbridges** open the way the
   [real ones](https://multco.us/info/movable-bridges) do. The Broadway, Burnside
   and Morrison tip up in two halves. The Hawthorne, the [Steel](https://en.wikipedia.org/wiki/Steel_Bridge)
