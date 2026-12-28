@@ -36,8 +36,6 @@ export type World = {
   whatsHere: WhatsHere;
   /** Shows what's at a place that's known by name. */
   lookAt: (name: string, at: LngLat) => void;
-  /** Lights whatever lights up when the sun is down. */
-  setNight: (night: boolean) => void;
   /** Shows a circle on the ground, while someone picks a spot. */
   showCircle: (center?: LngLat, radius?: number) => void;
   /** Flies somewhere and says what it's called. */
@@ -146,10 +144,6 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
     traffic,
     whatsHere,
     lookAt: (name, at) => show(whatsHere.around(at, name)),
-    setNight(night) {
-      vehicles.night = night;
-      map.triggerRepaint();
-    },
     showCircle(center, radius = 0) {
       map.getSource<GeoJSONSource>(PICKING)?.setData({ type: "FeatureCollection", features: center ? [circle(center, radius)] : [] });
     },

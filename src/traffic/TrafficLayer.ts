@@ -7,7 +7,7 @@ import { INK, type Pen, inside, shape } from "../people/draw/pen";
 import { BIG_BOATS, MOVING, type Model, UPRIGHTS, drawVehicle, lengthOf, onWheels } from "./drawVehicle";
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
 import { MARQUEE_CELL, drawMarqueePart, marqueeParts, placeMarquee } from "./schnitzSign";
-import { LETTER_CELL, drawLetter, placeLetters } from "./montgomerySign";
+import { LETTER_CELL, drawLetter, isSunDown, placeLetters } from "./montgomerySign";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
@@ -59,17 +59,13 @@ export class TrafficLayer implements CustomLayerInterface {
   private quads!: Quads;
   private sheet!: PictureSheet<Picture>;
   private placed: Placed[] = [];
-  /** When it got dark, in seconds, if it is. */
-  private darkSince?: number;
+  /** When the Montgomery Park sign came on, in seconds, if it has. */
+  private litSince?: number;
 
   constructor(
     private readonly traffic: Traffic,
     private readonly depth: () => WebGLTexture,
   ) {}
-
-  set night(night: boolean) {
-    this.darkSince = night ? (this.darkSince ?? Date.now() / 1000) : undefined;
-  }
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
@@ -193,7 +189,8 @@ export class TrafficLayer implements CustomLayerInterface {
   private addLetters(view: View, now: number) {
     const solid = clamp((view.zoom - 13.2) * 2);
     if (!solid) return;
-    const lit = this.darkSince === undefined ? undefined : now - this.darkSince;
+    this.litSince = isSunDown(now) ? (this.litSince ?? now) : undefined;
+    const lit = this.litSince === undefined ? undefined : now - this.litSince;
     for (const { name, corners, show } of placeLetters(view, solid, lit)) this.quads.add(view, this.sheet.get("letter", name, (pen) => drawLetter(pen, name)), corners, show);
   }
 

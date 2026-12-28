@@ -54,7 +54,7 @@ const SOURCES: { heading: string; entries: Entry[] }[] = [
       {
         what: "Weather",
         from: [["Open-Meteo", "https://open-meteo.com/"]],
-        spec: "Temperature, sky, wind, and whether the sun is up in central Portland, which also lights the Montgomery Park sign. Every 15 minutes. CC BY 4.0.",
+        spec: "Temperature, sky, wind, and whether the sun is up in central Portland, every 15 minutes. CC BY 4.0.",
       },
       {
         what: "Buses and MAX",

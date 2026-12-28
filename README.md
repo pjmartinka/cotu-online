@@ -280,8 +280,8 @@ Worth reading:
   than life so it shows above the bricks.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
-  about 10 meters tall, twice the real ones so they can be read, and go red when the weather
-  service says the sun is down. Heights are guessed from a picture.
+  about 10 meters tall, twice the real ones so they can be read, and go red when the sun is
+  down, worked out from the clock. Heights are guessed from a picture.
 - **Oaks Park** (`oaksPark.ts`): the coaster, AtmosFEAR and the Ferris wheel are all
   about a quarter bigger than life. They stand where the map data has them, except that
   the Ferris wheel's spot is worked out from an aerial picture. In life the wheel is almost

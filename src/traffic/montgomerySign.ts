@@ -43,6 +43,21 @@ const letters = [...WORDS].flatMap((letter, i) => {
   return letter === " " ? [] : [{ letter, along }];
 });
 
+const RADIAN = Math.PI / 180;
+/** Whether the sun is down in Portland, give or take a few minutes. Worked out from the time, in seconds since 1970, so it never waits for the weather. */
+export function isSunDown(now: number) {
+  const days = now / 86400 - 10957.5; // Since noon on the first day of 2000.
+  const orbit = (357.53 + 0.9856 * days) * RADIAN;
+  const along = (280.46 + 0.98565 * days + 1.915 * Math.sin(orbit) + 0.02 * Math.sin(2 * orbit)) * RADIAN;
+  const tilt = 23.44 * RADIAN;
+  const north = Math.asin(Math.sin(tilt) * Math.sin(along));
+  const east = Math.atan2(Math.cos(tilt) * Math.sin(along), Math.cos(along));
+  const around = (280.46 + 360.98565 * days - 122.67) * RADIAN - east;
+  const latitude = 45.52 * RADIAN;
+  const height = Math.sin(latitude) * Math.sin(north) + Math.cos(latitude) * Math.cos(north) * Math.cos(around);
+  return height < Math.sin(-0.83 * RADIAN);
+}
+
 type Piece = { name: string; corners: Corners; show: Show };
 
 /** Every letter on the screen, and its light. `lit` is how many seconds the sign has been on, if it is. */
