@@ -39,11 +39,11 @@ export function jointed(line: Vec[]): Vec[] {
 }
 
 /** The ones in raisedRoads.json, by the bridge they lead to, if any. */
-export const listedRoads = (listed as { bridge?: string; freeway?: boolean; width: number; line: number[][] }[]).map(({ bridge, freeway, width, line }) => ({
+export const listedRoads = (listed as { bridge?: string; freeway?: boolean; painted?: boolean; width: number; line: number[][] }[]).map(({ bridge, freeway, painted, width, line }) => ({
   bridge,
   freeway,
   width,
-  concrete: true,
+  concrete: !painted, // Painted ones match the bridge's own ramps beside them.
   line: line.map(([longitude, latitude, up]): Vec => [...toMeters(longitude, latitude), up]),
 }));
 

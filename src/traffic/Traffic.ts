@@ -61,6 +61,8 @@ const GLIDE = 24;
 const FORGET_AFTER = 90;
 const PATIENCE = 20; // Seconds to wait for the first real ones before making some up.
 const TOO_FAR = 1800; // It jumps instead of gliding.
+const STEEPEST = 0.35; // Meters up or down for every meter ahead, where the map's roads don't quite meet.
+const CLIMB = 1; // It can always go this many meters up or down a second, so nobody is stuck halfway.
 // Planes fly much lower here than in life, or they'd be off the screen.
 const lower = (meters: number) => 90 + Math.min(4500, meters) * 0.07;
 
@@ -134,6 +136,8 @@ export class Traffic {
   /** Until when to hold off on made-up buses and trains. It's forever once real ones have been here. */
   private realUntil = 0;
   private reach = 10;
+  /** Where each bus and train was a moment ago, so it never hops from one height to another. */
+  private before = new Map<string, { x: number; y: number; up: number; now: number }>();
 
   /** Real ones are on their way. */
   expect() {
@@ -178,6 +182,20 @@ export class Traffic {
     return { x: curve.x - Math.cos(way) * behind, y: curve.y - Math.sin(way) * behind, heading: way };
   }
 
+  /** The height of the road, or partway there if that's too far from where it just was. */
+  private smoothly(id: string, [x, y]: Flat, road: { up: number; rise: number }, now: number) {
+    const was = this.before.get(id);
+    const moved = was ? Math.hypot(x - was.x, y - was.y) : 0;
+    const seconds = was ? now - was.now : 0;
+    const next = { x, y, up: road.up, now };
+    this.before.set(id, next);
+    // After a pause or a big jump, it just starts from the road.
+    if (!was || seconds < 0 || seconds > 2 || moved > 60) return road;
+    const most = moved * STEEPEST + seconds * CLIMB;
+    next.up = Math.min(was.up + most, Math.max(was.up - most, road.up));
+    return next.up === road.up ? road : { up: next.up, rise: 0 };
+  }
+
   /** Works out where everything is right now. Trains have two cars. Those and flying planes are drawn this many meters long. */
   update(carLength: number, planeLength: number, now = Date.now() / 1000) {
     // The timetable starts over every day. Smaller numbers are more exact.
@@ -208,8 +226,9 @@ export class Traffic {
     for (const vehicle of all) {
       if (!onWheels(vehicle.model)) continue;
       const [x, y] = ontoDeck([vehicle.x, vehicle.y], vehicle.heading);
-      Object.assign(vehicle, { x, y }, roadUnder([x, y], vehicle.heading, carLength / 2));
+      Object.assign(vehicle, { x, y }, this.smoothly(vehicle.id, [x, y], roadUnder([x, y], vehicle.heading, carLength / 2), now));
     }
+    if (this.before.size > all.length * 2) for (const [id, was] of this.before) if (was.now !== now) this.before.delete(id);
     this.vehicles = all;
   }
 }

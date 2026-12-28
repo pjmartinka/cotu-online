@@ -177,11 +177,14 @@ Worth reading:
   here isn't in a gully.
 - **Raised roads:** ramps, overpasses and freeway interchanges are listed in
   `raisedRoads.json`: the ramps by Union Station, the tangle west of the Fremont
-  Bridge, the west end of the Marquam and Steel, both ends of the Morrison, I-5 and
+  Bridge, the west end of the Marquam, the trains' way down at both ends of the Steel
+  and Tilikum, both ends of the Morrison, I-5 and
   I-84 by the convention center, US-26 and I-405 in Goose Hollow, and the streets
   that cross I-405 from Naito up to Glisan. Each has a width and a line as
   longitude, latitude and meters up. With a `bridge`, a road takes the place of that
   bridge's made-up ramps on its `from` bank. Without one, it stands by itself.
+  A `painted` one is in its bridge's color. Where buses and trains cross from one to
+  another that doesn't quite meet it, `Traffic.ts` eases them up or down.
   Nothing of ours drives on a `freeway`, so buses and trains passing below one don't
   jump up onto it. Two roads can run on top of each other. Piers, walls near the
   ground, shorter trees underneath and the height of buses and trains all follow
