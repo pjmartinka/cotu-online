@@ -495,10 +495,11 @@ void main() {
 const modelOutputs = /* glsl */ `
 layout(location = 0) out vec4 out_color;
 layout(location = 1) out vec4 out_face;
-void mark(vec3 color, float look, float face) {
+void mark(vec3 color, float look, float face, float fade) {
   out_color = vec4(color, 0.0);
-  // The last number tells the paper step to outline in the model's own color.
-  out_face = vec4(mod(face, 256.0) / 255.0, (128.0 + mod(floor(face / 256.0), 128.0)) / 255.0, 1.0, abs(look - 1.0) < 0.5 ? 0.8 : 1.0);
+  // The last number tells the paper step to outline in the model's own color,
+  // or, from 0.69 down to 0.52, how far it has faded into the street.
+  out_face = vec4(mod(face, 256.0) / 255.0, (128.0 + mod(floor(face / 256.0), 128.0)) / 255.0, 1.0, fade > 0.0 ? 0.69 - 0.17 * min(1.0, fade) : abs(look - 1.0) < 0.5 ? 0.8 : 1.0);
 }
 `;
 
@@ -577,7 +578,8 @@ void main() {
     float pick = step(0.66, fract(sin(dot(cell, vec2(12.9, 78.2))) * 437.6));
     color = mix(color, mix(glasses[kind * 2], glasses[kind * 2 + 1], pick) * v_wall.z, glass);
   }
-  mark(color, v_mark.x, v_mark.y);
+  // Less than nothing along the wall means the end of a road.
+  mark(color, v_mark.x, v_mark.y, -v_wall.x);
 }
 `;
 
@@ -619,9 +621,13 @@ vec4 grain(vec2 q, float size) {
   return mix(texture(u_noise, q / (256.0 * size)), texture(u_noise, q * 2.0 / (256.0 * size)), u_zoom_step);
 }
 
-float faceAt(vec2 uv) {
-  vec4 f = texture(u_face, uv);
+float faceOf(vec4 f) {
   return f.a < 0.5 ? 0.0 : floor(f.r * 255.0 + 0.5) + floor(f.g * 255.0 + 0.5) * 256.0;
+}
+
+// The end of a raised road fades into the street it joins: 0 is all road, 1 all street.
+float fadeOf(vec4 f) {
+  return f.a > 0.5 && f.a < 0.7 ? clamp((0.69 - f.a) / 0.17, 0.0, 1.0) : 0.0;
 }
 
 const vec2 AROUND[8] = vec2[8](
@@ -631,13 +637,16 @@ const vec2 AROUND[8] = vec2[8](
 // How much of a small circle around this pixel belongs to a different face. If
 // a model with its own ink is involved, "tint" gets its color, and w says so.
 float outline(vec2 uv, float radius, out vec4 tint) {
-  float here = faceAt(uv);
+  vec4 middle = texture(u_face, uv);
+  float here = faceOf(middle);
+  float fade = fadeOf(middle);
   float different = 0.0;
   tint = vec4(0.0);
   for (int i = 0; i < 8; i++) {
     vec2 at = uv + AROUND[i] * radius * u_pixel;
-    different += step(0.5, abs(faceAt(at) - here));
-    if (abs(texture(u_face, at).a - 0.8) < 0.1) tint += vec4(texture(u_color, at).rgb, 1.0);
+    vec4 there = texture(u_face, at);
+    different += step(0.5, abs(faceOf(there) - here)) * (1.0 - max(fade, fadeOf(there)));
+    if (there.a > 0.5 && there.a < 0.9) tint += vec4(texture(u_color, at).rgb, 1.0);
   }
   if (tint.a > 0.0) tint /= tint.a;
   return smoothstep(0.1, 0.55, different / 8.0);
@@ -700,6 +709,7 @@ void main() {
 
   vec4 face = texture(u_face, paintUv);
   bool built = face.a > 0.5;
+  float fade = fadeOf(face);
   float done = built ? face.b : finishedAt(ground);
   float weight = 0.45 + 0.75 * fine.b;
 
@@ -707,13 +717,15 @@ void main() {
   vec2 slant = vec2(q.x * 0.82 + q.y * 0.57, q.y * 0.82 - q.x * 0.57);
   float strokes = grain(vec2(slant.x * 0.09, slant.y * 0.9), 1.6).g;
 
-  vec3 color;
+  vec3 color = u_paper;
   float ink = 0.0;
   if (built) {
     vec4 paint = texture(u_color, paintUv);
     color = mix(u_paper, paint.rgb, 0.25 + 0.75 * done);
     ink = texture(u_color, lineUv).a * mix(0.12, 1.0, done);
-  } else {
+  }
+  if (!built || fade > 0.0) {
+    vec3 road = color;
     vec3 map = texture(u_map, paintUv).rgb;
     // The river and the bridges hold the city together, so they stay colored.
     float river = smoothstep(0.06, 0.16, map.b - map.r);
@@ -730,14 +742,18 @@ void main() {
     // A short hatched shadow beside each building.
     float shadow = 0.0;
     for (int i = 1; i <= 3; i++) {
-      shadow = max(shadow, step(0.5, texture(u_face, lineUv + vec2(-1.5, 0.35) * float(i) * u_ratio * u_near * u_pixel).a));
+      shadow = max(shadow, step(0.5, texture(u_face, lineUv + vec2(-1.5, 0.35) * float(i) * u_ratio * u_near * u_pixel).a - 0.2));
     }
     color *= 1.0 - shadow * done * u_near * (0.1 + 0.16 * strokes);
 
     ink = groundLine(lineUv, 0.8 * u_ratio) * mix(0.34, 0.6, done) * weight;
+    if (built) {
+      color = mix(road, color, fade);
+      ink *= fade;
+    }
   }
 
-  vec3 result = mix(color, built ? u_ink : u_pencil, clamp(ink, 0.0, 1.0));
+  vec3 result = mix(color, built && fade == 0.0 ? u_ink : u_pencil, clamp(ink, 0.0, 1.0));
 
   // Outlines, gone over twice.
   float reach = mix(0.55, 0.95, u_near) * u_ratio;

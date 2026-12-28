@@ -185,7 +185,8 @@ Worth reading:
   ground, shorter trees underneath and the height of buses and trains all follow
   from that line. Lines are the map data's own, and heights are guesses. In life
   I-405 runs in a trench, but the ground here is flat, so the streets over it are
-  low humps instead. Something with wheels is only on a road that runs its way, so
+  low humps instead. Where a road comes down to a street, its last 12 meters fade
+  into it, without an outline. Something with wheels is only on a road that runs its way, so
   traffic on the streets below stays down there.
 - **Little traffic:** cars, bikes and walkers are set dressing, and all made up.
   Cars are close to true size, and people about twice as big, or they'd be specks. They only exist around what's on screen, and only once you're

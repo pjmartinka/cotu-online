@@ -16,6 +16,7 @@ export type RaisedRoad = {
 
 const STEP = 9; // Meters between the joints of a road, so curves and slopes come out smooth.
 const THICK = 1.8;
+const FADE = 12; // The last meters of a road that comes down to a street, where it blends into it.
 const PIERS_EVERY = 4; // Joints.
 // Where a road is this close to the ground, it runs on walls. Low overpasses
 // get shorter ones, or they'd be nothing but wall.
@@ -90,22 +91,25 @@ export function addRaisedRoads(shapes: Shapes, roads: RaisedRoad[], bridgeSurfac
     const { line, width, concrete } = road;
     const [paint, surface] = concrete ? [CONCRETE, PAVEMENT] : [bridgePaint, bridgeSurface];
     const walls = wallsBelow(line);
+    const ends = [line[0], line[line.length - 1]].filter(([, , up]) => up < 1);
     const joints = line.map((p, i) => {
       const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]];
       const long = far(a, b) || 1;
       const out: Flat = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
       const at = (side: number, z: number): Vec => [p[0] + out[0] * side, p[1] + out[1] * side, z];
-      return { p, at, left: at(-width / 2, p[2] + 0.3), right: at(width / 2, p[2] + 0.3) };
+      const fade = Math.max(0, ...ends.map((end) => 1 - far(p, end) / FADE));
+      return { p, at, fade, left: at(-width / 2, p[2] + 0.3), right: at(width / 2, p[2] + 0.3) };
     });
     const lower = ([x, y, z]: Vec): Vec => [x, y, z < walls ? 0 : z - THICK];
     for (let i = 1; i < joints.length; i++) {
       const [a, b] = [joints[i - 1], joints[i]];
+      const [fa, fb] = [-a.fade, -b.fade];
       shapes.color = surface;
-      shapes.polygon([a.left, b.left, b.right, a.right]);
+      shapes.polygon([a.left, b.left, b.right, a.right], false, [fa, fb, fb, fa]);
       shapes.color = paint;
-      shapes.polygon([b.left, a.left, lower(a.left), lower(b.left)]);
-      shapes.polygon([a.right, b.right, lower(b.right), lower(a.right)]);
-      if (concrete && i % 2) {
+      shapes.polygon([b.left, a.left, lower(a.left), lower(b.left)], false, [fb, fa, fa, fb]);
+      shapes.polygon([a.right, b.right, lower(b.right), lower(a.right)], false, [fa, fb, fb, fa]);
+      if (concrete && i % 2 && !a.fade && !b.fade) {
         shapes.color = STRIPE;
         shapes.beam(a.at(0, a.p[2] + 0.35), b.at(0, b.p[2] + 0.35), 0.5);
         shapes.color = paint;

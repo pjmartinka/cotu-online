@@ -58,6 +58,7 @@ export class Shapes {
     this.beams.push(...from, ...to, width, ...this.color, this.ownInk ? 1 : 0, this.face, this.move);
   }
 
+  /** `along` is for windows. Below 0, it's how far a road has faded into the street, down to -1. */
   polygon(points: Vec[], ownFace = false, along?: number[]) {
     if (ownFace) this.face++;
     const [a, b, c] = points;
