@@ -135,7 +135,7 @@ const goesUnder = (line: Flat[]) =>
     const [ax, ay] = line[i];
     const steps = Math.ceil(Math.hypot(bx - ax, by - ay) / 6);
     const across = Math.atan2(by - ay, bx - ax) + Math.PI / 2;
-    return Array.from({ length: steps }, (_, k) => (k + 0.5) / steps).some((t) => roadHeight([ax + (bx - ax) * t, ay + (by - ay) * t], across) > 0);
+    return Array.from({ length: steps }, (_, k) => (k + 0.5) / steps).some((t) => roadHeight([ax + (bx - ax) * t, ay + (by - ay) * t], across, true) > 0);
   });
 
 /** A road drawn on top of a bigger one, an extra lane along a road that has room for both ways, or a bike path right along one, which has its own place for bikes. */

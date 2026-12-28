@@ -173,14 +173,20 @@ Worth reading:
   walkers. The little riders and walkers of the street traffic use it too.
   Its deck is about a third wider than life, and it climbs, since the freeway
   here isn't in a gully.
-- **Raised roads:** the ramps by Union Station and the freeway tangle west of the
-  Fremont Bridge are listed in `raisedRoads.json`: which bridge they belong to, how
-  wide they are, and their line as longitude, latitude and meters up. Two roads can
-  run on top of each other. Piers, walls near the ground, shorter trees underneath
-  and the height of buses and trains all follow from that line, so any other odd
-  road can be added there. Lines are the map data's own, and heights are guesses.
-  Something with wheels is only on a road that runs its way, so traffic on the
-  streets below stays down there.
+- **Raised roads:** ramps, overpasses and freeway interchanges are listed in
+  `raisedRoads.json`: the ramps by Union Station, the tangle west of the Fremont
+  Bridge, the west end of the Marquam and Steel, both ends of the Morrison, I-5 and
+  I-84 by the convention center, US-26 and I-405 in Goose Hollow, and the streets
+  that cross I-405 from Naito up to Glisan. Each has a width and a line as
+  longitude, latitude and meters up. With a `bridge`, a road takes the place of that
+  bridge's made-up ramps on its `from` bank. Without one, it stands by itself.
+  Nothing of ours drives on a `freeway`, so buses and trains passing below one don't
+  jump up onto it. Two roads can run on top of each other. Piers, walls near the
+  ground, shorter trees underneath and the height of buses and trains all follow
+  from that line. Lines are the map data's own, and heights are guesses. In life
+  I-405 runs in a trench, but the ground here is flat, so the streets over it are
+  low humps instead. Something with wheels is only on a road that runs its way, so
+  traffic on the streets below stays down there.
 - **Little traffic:** cars, bikes and walkers are set dressing, and all made up.
   Cars are close to true size, and people about twice as big, or they'd be specks. They only exist around what's on screen, and only once you're
   zoomed in. Stop signs, traffic lights and bikeways are the city's own, from its

@@ -676,18 +676,25 @@ function roadsOf(bridge: Bridge) {
 }
 
 const roads = bridges.map(roadsOf);
+/** Overpasses and interchanges that don't lead to any of the bridges. */
+const loose: RaisedRoad[] = listedRoads.filter(({ bridge }) => !bridge).map((road) => ({ ...road, line: jointed(road.line) }));
+const [looseX, looseY] = [0, 1].map((axis) => {
+  const all = loose.flatMap(({ line }) => line.map((p) => p[axis]));
+  return [Math.min(...all) - 20, Math.max(...all) + 20];
+});
 const STEEPEST_RAMP = 0.3;
 
-/** How high the road under some wheels is: 0 on the ground, more on a bridge or its ramps. */
-export function roadHeight(p: Flat, heading: number): number {
+/** How high the road under some wheels is: 0 on the ground, more on a bridge or its ramps. Freeways only count if asked for. */
+export function roadHeight(p: Flat, heading: number, freeways = false): number {
   for (const { bridge, axis, onBridge, ramps } of roads) {
     const [t] = axis.measure(p);
     if (t < -1100 || t > axis.length + 700) continue;
     if (onBridge(p) && sameWay(axis.heading, heading)) return bridge.deck;
-    const up = heightOn(ramps, p, heading);
+    const up = heightOn(ramps, p, heading, freeways);
     if (up !== undefined) return up;
   }
-  return 0;
+  if (p[0] < looseX[0] || p[0] > looseX[1] || p[1] < looseY[0] || p[1] > looseY[1]) return 0;
+  return heightOn(loose, p, heading, freeways) ?? 0;
 }
 
 /** The same, and how steep it is there: meters up for every meter ahead. */
@@ -718,5 +725,6 @@ export function addBridges(shapes: Shapes) {
     bridge.build(new Builder(bridge.name, shapes, axis, bridge.width / 2, bridge.deck, roadColor));
     addRaisedRoads(shapes, ramps, roadColor);
   }
+  addRaisedRoads(shapes, loose, PAVEMENT);
   shapes.ownInk = false;
 }

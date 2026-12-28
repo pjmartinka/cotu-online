@@ -191,7 +191,7 @@ export class StreetLife {
     } else Object.assign(mover, onLane(kind, lane, along));
     const isRaised = isMoving ? move!.to.link.road.isRaised || move!.from.link.road.isRaised : lane.link.road.isRaised;
     Object.assign(mover, isRaised ? roadUnder([mover.x, mover.y], mover.heading, mover.long) : { up: 0, rise: 0 });
-    mover.isUnder = !isRaised && lane.link.road.isUnder && roadHeight([mover.x, mover.y], mover.heading + Math.PI / 2) > 0;
+    mover.isUnder = !isRaised && lane.link.road.isUnder && roadHeight([mover.x, mover.y], mover.heading + Math.PI / 2, true) > 0;
   }
 
   /** Whether it's on a part of a bridge that's opening, or this many meters before one. */

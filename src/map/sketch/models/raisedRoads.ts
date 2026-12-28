@@ -6,12 +6,20 @@ import { type Flat, toMeters } from "../../ground";
 import { rgb } from "../../palette";
 import type { Color, Shapes, Vec } from "./Shapes";
 
-export type RaisedRoad = { width: number; line: Vec[]; concrete?: boolean };
+export type RaisedRoad = {
+  width: number;
+  line: Vec[];
+  concrete?: boolean;
+  /** Our buses, trains and little cars never take it, so they don't end up on it when they pass below. */
+  freeway?: boolean;
+};
 
 const STEP = 9; // Meters between the joints of a road, so curves and slopes come out smooth.
 const THICK = 1.8;
 const PIERS_EVERY = 4; // Joints.
-const WALLS_BELOW = 5; // Where a road is this close to the ground, it runs on walls.
+// Where a road is this close to the ground, it runs on walls. Low overpasses
+// get shorter ones, or they'd be nothing but wall.
+const wallsBelow = (line: Vec[]) => Math.min(5, Math.max(...line.map(([, , up]) => up)) * 0.45);
 const CONCRETE = rgb("#b9b8b3");
 export const PAVEMENT = rgb("#ebeae4");
 export const STRIPE = rgb("#e6b944");
@@ -29,9 +37,10 @@ export function jointed(line: Vec[]): Vec[] {
   });
 }
 
-/** The ones in raisedRoads.json, by the bridge they lead to. */
-export const listedRoads = listed.map(({ bridge, width, line }) => ({
+/** The ones in raisedRoads.json, by the bridge they lead to, if any. */
+export const listedRoads = (listed as { bridge?: string; freeway?: boolean; width: number; line: number[][] }[]).map(({ bridge, freeway, width, line }) => ({
   bridge,
+  freeway,
   width,
   concrete: true,
   line: line.map(([longitude, latitude, up]): Vec => [...toMeters(longitude, latitude), up]),
@@ -50,11 +59,13 @@ export const underRoads = listedRoads.flatMap(({ width, line }) =>
 /**
  * How high the road under some wheels is, or nothing if they're not on one of
  * these. `heading` tells a road from the streets that cross below it.
+ * Freeways only count if asked for.
  */
-export function heightOn(roads: RaisedRoad[], [x, y]: Flat, heading: number): number | undefined {
+export function heightOn(roads: RaisedRoad[], [x, y]: Flat, heading: number, freeways = false): number | undefined {
   let best = LANE;
   let up: number | undefined;
-  for (const { line } of roads) {
+  for (const { line, freeway } of roads) {
+    if (freeway && !freeways) continue;
     for (let i = 1; i < line.length; i++) {
       const [a, b] = [line[i - 1], line[i]];
       if (Math.abs(a[0] - x) > 40 || Math.abs(a[1] - y) > 40) continue;
@@ -78,6 +89,7 @@ export function addRaisedRoads(shapes: Shapes, roads: RaisedRoad[], bridgeSurfac
   for (const road of roads) {
     const { line, width, concrete } = road;
     const [paint, surface] = concrete ? [CONCRETE, PAVEMENT] : [bridgePaint, bridgeSurface];
+    const walls = wallsBelow(line);
     const joints = line.map((p, i) => {
       const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]];
       const long = far(a, b) || 1;
@@ -85,7 +97,7 @@ export function addRaisedRoads(shapes: Shapes, roads: RaisedRoad[], bridgeSurfac
       const at = (side: number, z: number): Vec => [p[0] + out[0] * side, p[1] + out[1] * side, z];
       return { p, at, left: at(-width / 2, p[2] + 0.3), right: at(width / 2, p[2] + 0.3) };
     });
-    const lower = ([x, y, z]: Vec): Vec => [x, y, z < WALLS_BELOW ? 0 : z - THICK];
+    const lower = ([x, y, z]: Vec): Vec => [x, y, z < walls ? 0 : z - THICK];
     for (let i = 1; i < joints.length; i++) {
       const [a, b] = [joints[i - 1], joints[i]];
       shapes.color = surface;
@@ -99,7 +111,7 @@ export function addRaisedRoads(shapes: Shapes, roads: RaisedRoad[], bridgeSurfac
         shapes.color = paint;
       }
       const top = b.p[2] - THICK;
-      if (i % PIERS_EVERY || top < WALLS_BELOW) continue;
+      if (i % PIERS_EVERY || top < walls) continue;
       const below = roads.filter((other) => other !== road && other.line.some((q) => q[2] < top - 3 && far(q, b.p) < (other.width + width) / 2));
       if (!below.length) shapes.beam([b.p[0], b.p[1], 0], [b.p[0], b.p[1], top], 2);
       else if (below.every((other) => other.line.some((q) => far(q, b.p) < 5))) {
