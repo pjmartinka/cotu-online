@@ -20,6 +20,8 @@ type Bridge = {
   /** Where the modeled part starts and ends, in meters from the first bank. */
   span: Flat;
   rampWidth: number;
+  /** Its roads in raisedRoads.json are for both banks, and not just the first. */
+  bothBanks?: boolean;
   /** The part that opens for tall ships, in meters from the first bank. */
   opens?: Flat;
   build: (b: Builder) => void;
@@ -272,6 +274,7 @@ const bridges: Bridge[] = [
     deck: 42,
     span: [-150, 483],
     rampWidth: 12,
+    bothBanks: true,
     build(b) {
       const middle = 166;
       b.road(-150, 483);
@@ -646,7 +649,7 @@ function roadsOf(bridge: Bridge) {
   const real = riverBridges.features.find((f) => f.properties.name === bridge.name)?.geometry.coordinates ?? [];
   const lines = real
     .map((line) => jointed(line.map(([longitude, latitude]): Vec => [...toMeters(longitude, latitude), 0])).map(([x, y]): Flat => [x, y]))
-    .map((line) => (listed.length ? line.filter((p) => axis.measure(p)[0] > t0) : line));
+    .map((line) => listed.length ? line.filter((p) => axis.measure(p)[0] > t0 && !(bridge.bothBanks && axis.measure(p)[0] >= t1)) : line);
   // Where a road really ends, not just where one square of map data stops.
   const streetEnds = lines.flatMap((line, i) =>
     (line.length ? [line[0], line[line.length - 1]] : []).filter(

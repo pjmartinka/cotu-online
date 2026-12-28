@@ -213,7 +213,8 @@ export class WhatsHere {
       this.map.querySourceFeatures(CITY, { sourceLayer: "landcover", filter: ["==", ["get", "subclass"], "park"] }).some(({ geometry }) =>
         (geometry.type === "Polygon" ? [geometry.coordinates] : geometry.type === "MultiPolygon" ? geometry.coordinates : []).some(([outer]) => within(at, outer)),
       );
-    const found = (zoom >= NEAR_FROM && closest(open, NEAR * metersPerPixel(zoom))) || (inPark() && closest(open.filter(({ kind }) => kind === "green"), PARK_REACH));
+    const tall = () => closest(ourSpots.filter((spot, i) => near(spot) < (places[i].reach ?? 0)), Infinity);
+    const found = (zoom >= NEAR_FROM && closest(open, NEAR * metersPerPixel(zoom))) || tall() || (inPark() && closest(open.filter(({ kind }) => kind === "green"), PARK_REACH));
     return found ? { at, title: found.name, spots: [{ name: found.name, kind: found.kind, at: found.at }] } : undefined;
   }
 }

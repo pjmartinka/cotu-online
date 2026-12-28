@@ -8,6 +8,8 @@ export type Place = {
   from: number;
   /** For neighborhoods, the zoom level where the name goes away. */
   until?: number;
+  /** For something tall without an outline in the map data: a tap this many meters away still counts. */
+  reach?: number;
 };
 
 /** Neighborhood names give way to particular spots at this zoom level. */
@@ -84,6 +86,11 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Portland Art Museum", longitude: -122.68356, latitude: 45.51623 },
   { name: "Portland Art Museum", longitude: -122.68338, latitude: 45.51656 },
   { name: "Portland Art Museum", longitude: -122.68321, latitude: 45.51688 },
+  { name: "Oaks Park", longitude: -122.66094, latitude: 45.47189 },
+  { name: "Adrenaline Peak", longitude: -122.66238, latitude: 45.47146, reach: 30 },
+  { name: "AtmosFEAR", longitude: -122.66268, latitude: 45.473, reach: 24 },
+  { name: "Ferris Wheel", longitude: -122.6617, latitude: 45.47255, reach: 17 },
+  { name: "Oaks Park Carousel", longitude: -122.66216, latitude: 45.47273 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
@@ -97,6 +104,7 @@ export const OUR_NAMES: Record<string, string> = {
   "Oregon Maritime Museum": "Maritime Museum",
   "Portland International Airport": "PDX",
   "Portland Union Station": "Union Station",
+  "Oaks Amusement Park": "Oaks Park",
   "Oregon Museum of Science and Industry": "OMSI",
   "Veterans Memorial Coliseum": "The Coliseum",
 };

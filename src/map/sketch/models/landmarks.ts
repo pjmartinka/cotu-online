@@ -15,6 +15,7 @@ import { koinCenter } from "./koinCenter";
 import { lloyd } from "./lloyd";
 import { museumShip } from "./museumShip";
 import { newmark } from "./newmark";
+import { oaksPark } from "./oaksPark";
 import { omsi } from "./omsi";
 import { pantoneWall } from "./pantoneWall";
 import { pittockMansion } from "./pittockMansion";
@@ -60,6 +61,7 @@ const landmarks: Landmark[] = [
   newmark,
   schnitz,
   artMuseum,
+  oaksPark,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

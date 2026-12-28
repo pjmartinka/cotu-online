@@ -6,14 +6,16 @@ import { cableAt } from "../map/sketch/models/tram";
 import { turbines } from "../map/sketch/models/twelveWest";
 import { roosts } from "../map/sketch/models/roosts";
 import { type Pen, dot, inside, line, shape } from "../people/draw/pen";
+import { RIDE_CELLS, type RidePicture, placeRides } from "./rides";
 
-type Picture = "car" | "bird" | "name" | "blades";
+type Picture = "car" | "bird" | "name" | "blades" | RidePicture;
 
 const CELLS: Record<Picture, Cell> = {
   car: { left: -70, top: -70, width: 140, height: 130, detail: 1.25, count: 2 },
   bird: { left: -24, top: -16, width: 48, height: 32, detail: 1.5, count: 8 },
   blades: { left: -50, top: -50, width: 100, height: 100, detail: 1.5, count: 2 },
   name: { left: -60, top: -20, width: 120, height: 40, detail: 1.5, count: 2 },
+  ...RIDE_CELLS,
 };
 
 const CARS_FROM = 14;
@@ -41,7 +43,7 @@ const birds = Array.from({ length: BIRDS }, (_, i) => {
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
 
-/** The aerial tram's two cars, the swifts, and the wind turbines on Twelve West. */
+/** The aerial tram's two cars, the swifts, the wind turbines on Twelve West, and the rides at Oaks Park. */
 export class SkyLayer implements CustomLayerInterface {
   readonly id = "sky";
   readonly type = "custom" as const;
@@ -50,6 +52,7 @@ export class SkyLayer implements CustomLayerInterface {
   private map!: MapLibreMap;
   private quads!: Quads;
   private sheet!: PictureSheet<Picture>;
+  private readonly calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   constructor(private readonly depth: () => WebGLTexture) {}
 
@@ -70,6 +73,9 @@ export class SkyLayer implements CustomLayerInterface {
     const now = Date.now() / 1000;
     this.addCars(view, now);
     this.addTurbines(view, now);
+    const solid = clamp((view.zoom - CARS_FROM) * 3);
+    // For visitors who asked for less movement, the rides are caught in the middle of one.
+    for (const { kind, name, draw, corners, depth } of placeRides(view, this.calm ? 21.6 : now)) this.quads.add(view, this.sheet.get(kind, name, draw), corners, { depth, solid });
     if (view.zoom >= BIRDS_FROM) roosts.forEach((roost, i) => this.addBirds(view, now, roost, (now + (i * EVENING) / 2) % EVENING));
     this.quads.draw(this.sheet);
   }

@@ -62,6 +62,7 @@ Every change to the `main` branch is published automatically by
 | Big boats, opening bridges, and who waits for whom | `src/traffic/Drawbridges.ts` |
 | PDX, its gates and its made-up planes | `src/traffic/airport.ts` |
 | The made-up events | `src/events/events.ts` |
+| The rides moving at Oaks Park | `src/traffic/rides.ts` |
 | The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
@@ -176,13 +177,14 @@ Worth reading:
   Its deck is about a third wider than life, and it climbs, since the freeway
   here isn't in a gully.
 - **Raised roads:** ramps, overpasses and freeway interchanges are listed in
-  `raisedRoads.json`: the ramps by Union Station, the tangle west of the Fremont
+  `raisedRoads.json`: the ramps by Union Station, the tangles at both ends of the Fremont
   Bridge, the west end of the Marquam, the trains' way down at both ends of the Steel
   and Tilikum, both ends of the Morrison, I-5 and
   I-84 by the convention center, US-26 and I-405 in Goose Hollow, and the streets
   that cross I-405 from Naito up to Glisan. Each has a width and a line as
   longitude, latitude and meters up. With a `bridge`, a road takes the place of that
-  bridge's made-up ramps on its `from` bank. Without one, it stands by itself.
+  bridge's made-up ramps on its `from` bank, or on both for a
+  bridge with `bothBanks`. Without one, it stands by itself.
   A `painted` one is in its bridge's color. Where buses and trains cross from one to
   another that doesn't quite meet it, `Traffic.ts` eases them up or down.
   Nothing of ours drives on a `freeway`, so buses and trains passing below one don't
@@ -264,6 +266,12 @@ Worth reading:
   between them, on the same line along Main Street. The pavilion is newer than most
   aerial photos. Heights are guessed from pictures, and the pavilion is a bit taller
   than life so it shows above the bricks.
+- **Oaks Park** (`oaksPark.ts`): the coaster, AtmosFEAR and the Ferris wheel are all
+  about a quarter bigger than life. They stand where the map data has them, except that
+  the Ferris wheel's spot is worked out from an aerial picture. In life the wheel is almost
+  edge-on to our camera, so it's turned to face it. The coaster keeps
+  [the real one's](https://en.wikipedia.org/wiki/Adrenaline_Peak) tower, drop, loop and
+  roll, but the track between them is made up. What moves is in `src/traffic/rides.ts`.
 - **The tram and the swifts** move, in `src/traffic/SkyLayer.ts`. The two cars,
   [Jean and Walt](https://en.wikipedia.org/wiki/Portland_Aerial_Tram), trade
   places all day. The swifts are never gone for long: as they pour down Chapman
