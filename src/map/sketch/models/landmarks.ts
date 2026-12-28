@@ -30,6 +30,7 @@ import { stadium } from "./stadium";
 import { tram } from "./tram";
 import { twelveWest } from "./twelveWest";
 import { unionStation } from "./unionStation";
+import { viaduct } from "./viaduct";
 import { wallacePark } from "./wallace";
 import { waterTowers } from "./waterTowers";
 import type { Shapes } from "./Shapes";
@@ -64,6 +65,7 @@ const landmarks: Landmark[] = [
   artMuseum,
   oaksPark,
   montgomeryPark,
+  viaduct,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

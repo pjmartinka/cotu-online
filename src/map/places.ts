@@ -86,6 +86,10 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Portland Art Museum", longitude: -122.68356, latitude: 45.51623 },
   { name: "Portland Art Museum", longitude: -122.68338, latitude: 45.51656 },
   { name: "Portland Art Museum", longitude: -122.68321, latitude: 45.51688 },
+  // At both pairs of spires, and in between.
+  { name: "MLK Viaduct", longitude: -122.6609, latitude: 45.50597, reach: 30 },
+  { name: "MLK Viaduct", longitude: -122.6609, latitude: 45.50536, reach: 30 },
+  { name: "MLK Viaduct", longitude: -122.6609, latitude: 45.50475, reach: 30 },
   { name: "Oaks Park", longitude: -122.66094, latitude: 45.47189 },
   { name: "Adrenaline Peak", longitude: -122.66238, latitude: 45.47146, reach: 30 },
   { name: "AtmosFEAR", longitude: -122.66268, latitude: 45.473, reach: 24 },
