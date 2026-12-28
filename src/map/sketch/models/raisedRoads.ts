@@ -13,6 +13,8 @@ export type RaisedRoad = {
   concrete?: boolean;
   /** Our buses, trains and little cars never take it, so they don't end up on it when they pass below. */
   freeway?: boolean;
+  /** By joint, near a bridge: where its edges are instead, and how near that is, up to 1. */
+  meets?: ({ left: Flat; right: Flat; near: number } | undefined)[];
   /** Freeway traffic drives along its line the way it's listed, or against it. */
   way?: "with" | "against";
 };
@@ -30,7 +32,7 @@ export const STRIPE = rgb("#e6b944");
 const LANE = 12; // How far from the middle of a road something can be and still be on it.
 const ASKEW = 40; // How many meters farther a road counts as being, the more it runs across.
 
-const far = (a: Vec, b: Vec) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+export const far = (a: Vec, b: Vec) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 /** The same line, with a joint every few meters. */
 export function jointed(line: Vec[]): Vec[] {
@@ -106,20 +108,23 @@ export function addRaisedRoads(shapes: Shapes, roads: RaisedRoad[], bridgeSurfac
       const out: Flat = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
       const at = (side: number, z: number): Vec => [p[0] + out[0] * side, p[1] + out[1] * side, z];
       const fade = Math.max(0, ...ends.map((end) => 1 - far(p, end) / FADE));
-      return { p, at, fade, left: at(-width / 2, p[2] + 0.3), right: at(width / 2, p[2] + 0.3) };
+      const { left, right, near } = road.meets?.[i] ?? { left: at(-width / 2, 0), right: at(width / 2, 0), near: 0 };
+      const up = p[2] + 0.3 * (1 - near);
+      // The bridge's own color gives way to the road's.
+      const tone = surface.map((value, k) => value + (bridgeSurface[k] - value) * near) as Color;
+      return { p, at, fade, tone, left: [left[0], left[1], up] as Vec, right: [right[0], right[1], up] as Vec, middle: [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2, up + 0.05] as Vec };
     });
     const lower = ([x, y, z]: Vec): Vec => [x, y, z < walls ? 0 : z - THICK];
     for (let i = 1; i < joints.length; i++) {
       const [a, b] = [joints[i - 1], joints[i]];
       const [fa, fb] = [-a.fade, -b.fade];
-      shapes.color = surface;
-      shapes.polygon([a.left, b.left, b.right, a.right], false, [fa, fb, fb, fa]);
+      shapes.polygon([a.left, b.left, b.right, a.right], false, [fa, fb, fb, fa], [a.tone, b.tone, b.tone, a.tone]);
       shapes.color = paint;
       shapes.polygon([b.left, a.left, lower(a.left), lower(b.left)], false, [fb, fa, fa, fb]);
       shapes.polygon([a.right, b.right, lower(b.right), lower(a.right)], false, [fa, fb, fb, fa]);
       if (concrete && i % 2 && !a.fade && !b.fade) {
         shapes.color = STRIPE;
-        shapes.beam(a.at(0, a.p[2] + 0.35), b.at(0, b.p[2] + 0.35), 0.5);
+        shapes.beam(a.middle, b.middle, 0.5);
         shapes.color = paint;
       }
       const top = b.p[2] - THICK;

@@ -187,8 +187,10 @@ Worth reading:
   Weidler, the MLK viaduct, I-205 at Gateway, 102nd, Killingsworth and Airport Way, and
   the streets over the Banfield (I-84) from 12th to 82nd. Each has a width and a line as
   longitude, latitude and meters up. With a `bridge`, a road takes the place of that
-  bridge's made-up ramps on its `from` bank, or on both for a
-  bridge with `bothBanks`. Without one, it stands by itself.
+  bridge's made-up ramps on its `from` bank, or on
+  the ones its `listedBanks` says. `bridgeEnds.ts` then cuts or stretches every road that
+  leads to a bridge so it starts right at the end of the deck and shares its width.
+  Without one, it stands by itself.
   A `painted` one is in its bridge's color. Where buses and trains cross from one to
   another that doesn't quite meet it, `Traffic.ts` eases them up or down.
   Nothing of ours drives on a `freeway`, so buses and trains passing below one don't

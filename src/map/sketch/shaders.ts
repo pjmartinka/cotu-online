@@ -515,7 +515,7 @@ layout(location = 3) in vec4 a_mark; // look, face, move, how far along the wall
 uniform mat4 u_matrix;
 uniform mat4 u_moves[${MOST_MOVES}];
 uniform vec2 u_screen_right;
-flat out vec3 v_color;
+out vec3 v_color;
 flat out vec2 v_mark;
 out vec3 v_wall; // along, up, and how much light it gets
 void main() {
@@ -539,7 +539,7 @@ uniform mat4 u_moves[${MOST_MOVES}];
 uniform vec2 u_viewport;
 uniform float u_pixels_per_meter;
 uniform float u_ratio;
-flat out vec3 v_color;
+out vec3 v_color;
 flat out vec2 v_mark;
 out vec3 v_wall;
 void main() {
@@ -562,7 +562,7 @@ void main() {
 const kinds = Object.values(windowKinds);
 export const modelFragment = /* glsl */ `#version 300 es
 precision highp float;
-flat in vec3 v_color;
+in vec3 v_color;
 flat in vec2 v_mark;
 in vec3 v_wall;
 const vec4 grids[${kinds.length}] = vec4[](${kinds.map(({ every, open }) => `vec4(${[...every, ...open].map((n) => n.toFixed(2))})`)});

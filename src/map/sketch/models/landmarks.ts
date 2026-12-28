@@ -1,6 +1,7 @@
 // Every landmark on the map. Each has a file of its own with everything it takes to
 // draw it. To add one, write its file and put it at the end of this list. The name
 // that shows when it's tapped goes in places.ts.
+import { controlHouses } from "./bridges";
 import { type Flat, fromMeters } from "../../ground";
 import type { Landmark } from "./landmark";
 import { artMuseum } from "./artMuseum";
@@ -66,6 +67,7 @@ const landmarks: Landmark[] = [
   oaksPark,
   montgomeryPark,
   viaduct,
+  controlHouses,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

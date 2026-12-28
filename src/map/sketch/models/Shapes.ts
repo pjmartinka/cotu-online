@@ -64,8 +64,8 @@ export class Shapes {
     this.beams.push(...from, ...to, width, ...this.color, this.ownInk ? 1 : 0, this.face, this.move);
   }
 
-  /** `along` is for windows. Below 0, it's how far a road has faded into the street, down to -1. */
-  polygon(points: Vec[], ownFace = false, along?: number[]) {
+  /** `along` is for windows. Below 0, it's how far a road has faded into the street, down to -1. `colors` is for one that changes from corner to corner. */
+  polygon(points: Vec[], ownFace = false, along?: number[], colors?: Color[]) {
     if (ownFace) this.face++;
     const [a, b, c] = points;
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -76,7 +76,7 @@ export class Shapes {
     // 0 is outlined in black ink, 1 in its own color, and the rest have windows.
     const look = along && this.windows ? Object.keys(windowKinds).indexOf(this.windows) + 2 : this.ownInk ? 1 : 0;
     points.forEach((p, i) => {
-      this.vertices.push(...p, n[0] / length, n[1] / length, n[2] / length, ...this.color, look, this.face, this.move, along?.[i] ?? 0);
+      this.vertices.push(...p, n[0] / length, n[1] / length, n[2] / length, ...(colors?.[i] ?? this.color), look, this.face, this.move, along?.[i] ?? 0);
     });
     for (let i = 2; i < points.length; i++) this.indices.push(first, first + i - 1, first + i);
   }

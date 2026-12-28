@@ -7,6 +7,8 @@ import { ink, rgb } from "../../palette";
 import riverBridges from "../../riverBridges.json";
 import { type Flat, toMeters } from "../../ground";
 import { ease } from "../../../traffic/Path";
+import { meetDeck, wholeRoads } from "./bridgeEnds";
+import type { Landmark } from "./landmark";
 import { PAVEMENT, type RaisedRoad, STRIPE, addRaisedRoads, heightOn, jointed, listedRoads, sameWay } from "./raisedRoads";
 import { Axis, type Color, type Shapes, type Vec } from "./Shapes";
 
@@ -20,8 +22,10 @@ type Bridge = {
   /** Where the modeled part starts and ends, in meters from the first bank. */
   span: Flat;
   rampWidth: number;
-  /** Its roads in raisedRoads.json are for both banks, and not just the first. */
-  bothBanks?: boolean;
+  /** Which banks its roads in raisedRoads.json are for, if not just the first. */
+  listedBanks?: "both" | "far";
+  /** Really two bridges, side by side. */
+  twin?: boolean;
   /** The part that opens for tall ships, in meters from the first bank. */
   opens?: Flat;
   build: (b: Builder) => void;
@@ -274,7 +278,7 @@ const bridges: Bridge[] = [
     deck: 42,
     span: [-150, 483],
     rampWidth: 12,
-    bothBanks: true,
+    listedBanks: "both",
     build(b) {
       const middle = 166;
       b.road(-150, 483);
@@ -300,6 +304,7 @@ const bridges: Bridge[] = [
     width: 16,
     deck: 24,
     span: [-90, 318],
+    listedBanks: "both",
     rampWidth: 15,
     opens: [81, 164],
     build(b) {
@@ -494,6 +499,7 @@ const bridges: Bridge[] = [
     width: 18,
     deck: 21,
     span: [-26, 450],
+    listedBanks: "both",
     rampWidth: 14,
     build(b) {
       b.road(-26, 450, b.deck, 1.6);
@@ -522,6 +528,7 @@ const bridges: Bridge[] = [
     width: 14,
     deck: 34,
     span: [-60, 520],
+    listedBanks: "far",
     rampWidth: 13,
     build(b) {
       b.road(-60, 520);
@@ -603,6 +610,7 @@ const bridges: Bridge[] = [
     span: [-87, 975],
     rampWidth: 12,
     opens: [811, 887],
+    twin: true,
     build(b) {
       const joints = [-87, -6, 75, 156, 237, 318, 399, 480, 561, 723, 807, 891, 975];
       const halves = [-12.5, 12.5].map((side) => b.beside(side, 6));
@@ -645,11 +653,12 @@ function roadsOf(bridge: Bridge) {
     return t > t0 && t < t1 && Math.abs(side) < bridge.width / 2 + 14;
   };
   const listed = listedRoads.filter((road) => road.bridge === bridge.name).map((road) => ({ ...road, line: jointed(road.line) }));
+  const isListed = (t: number) => listed.length > 0 && ((t <= t0 && bridge.listedBanks !== "far") || (t >= t1 && bridge.listedBanks !== undefined));
   // The railroad bridge has no roads.
   const real = riverBridges.features.find((f) => f.properties.name === bridge.name)?.geometry.coordinates ?? [];
   const lines = real
     .map((line) => jointed(line.map(([longitude, latitude]): Vec => [...toMeters(longitude, latitude), 0])).map(([x, y]): Flat => [x, y]))
-    .map((line) => listed.length ? line.filter((p) => axis.measure(p)[0] > t0 && !(bridge.bothBanks && axis.measure(p)[0] >= t1)) : line);
+    .map((line) => line.filter((p) => !isListed(axis.measure(p)[0])));
   // Where a road really ends, not just where one square of map data stops.
   const streetEnds = lines.flatMap((line, i) =>
     (line.length ? [line[0], line[line.length - 1]] : []).filter(
@@ -663,7 +672,7 @@ function roadsOf(bridge: Bridge) {
   };
   const heightAt = (p: Flat) =>
     bridge.deck * Math.min(1, ...streetEnds.map((end) => ease(distance(p, end) / Math.max(20, distance(end, gateway(end)) - 12))));
-  const ramps: RaisedRoad[] = [...listed];
+  const madeUp: RaisedRoad[] = [];
   for (const line of lines) {
     // Only the parts before and after the bridge itself.
     let part: Vec[] = [];
@@ -671,10 +680,13 @@ function roadsOf(bridge: Bridge) {
       const next = line[i + 1];
       part.push([...p, heightAt(p)]);
       if (next && !onBridge([(p[0] + next[0]) / 2, (p[1] + next[1]) / 2])) return;
-      if (part.length > 1) ramps.push({ width: bridge.rampWidth, line: part });
+      if (part.length > 1) madeUp.push({ width: bridge.rampWidth, line: part });
       part = [];
     });
   }
+  const ramps = [...listed, ...wholeRoads(madeUp)];
+  // The railroad bridge has none, and the bike bridge's fit as they are.
+  if (bridge.name !== BIKE_BRIDGE.name) meetDeck(ramps, { axis, span: bridge.span, half: bridge.width / 2, twin: bridge.twin });
   return { bridge, axis, onBridge, ramps };
 }
 
@@ -753,6 +765,11 @@ export const freewayDecks = ([["Fremont Bridge", 42, "against"], ["Fremont Bridg
 const bikeBridge = roads.find(({ bridge }) => bridge.name === BIKE_BRIDGE.name)!;
 /** How high the deck of the bike bridge is, for people. 0 anywhere else. */
 export const deckUnder = (p: Flat) => (alongBikeBridge(p) === undefined ? 0 : roadHeight(p, bikeBridge.axis.heading));
+
+/** Real control houses that the map data has down in the water. The models have their own. */
+export const controlHouses: Landmark = {
+  replaces: ([[-122.67465, 45.53171], [-122.67362, 45.53202], [-122.66809, 45.52293], [-122.66704, 45.5229], [-122.66935, 45.51758], [-122.67017, 45.5178]] as const).map(([longitude, latitude]) => ({ at: toMeters(longitude, latitude), reach: 6 })),
+};
 
 /** The bridges that open, and which part of them does. */
 export const drawbridges = roads.flatMap(({ bridge: { name, opens, width }, axis }) => (opens ? [{ name, axis, opens, half: width / 2 }] : []));
