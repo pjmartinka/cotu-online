@@ -184,7 +184,8 @@ Worth reading:
   and Tilikum, both ends of the Morrison, I-5 and
   I-84 by the convention center, US-26 and I-405 in Goose Hollow, and the streets
   that cross I-405 from Naito up to Glisan, the ones that cross I-5 by Broadway and
-  Weidler, the MLK viaduct, and I-205 at Gateway, 102nd, Killingsworth and Airport Way. Each has a width and a line as
+  Weidler, the MLK viaduct, I-205 at Gateway, 102nd, Killingsworth and Airport Way, and
+  the streets over the Banfield (I-84) from 12th to 82nd. Each has a width and a line as
   longitude, latitude and meters up. With a `bridge`, a road takes the place of that
   bridge's made-up ramps on its `from` bank, or on both for a
   bridge with `bothBanks`. Without one, it stands by itself.
