@@ -366,7 +366,10 @@ export function CityMap() {
           start={me}
           action={me ? "Save" : "Next"}
           onDone={finishMaker}
-          onCancel={() => setStage(me ? "play" : "welcome")}
+          onCancel={() => {
+            setStage(me ? "play" : "welcome");
+            if (me) findMe();
+          }}
           onMove={me && ((name, look) => startPicking({ ...me, name, look }))}
           onNotMe={me && invited ? () => setStage("who") : undefined}
         />
@@ -417,7 +420,7 @@ export function CityMap() {
 
       {stage === "play" && !panel && (
         <div className="corner">
-          <button type="button" className="portrait" disabled={me && !ready} onClick={() => (me ? findMe() : setStage(invited ? "who" : "maker"))}>
+          <button type="button" className="portrait" onClick={() => setStage(me || !invited ? "maker" : "who")}>
             {me ? <PersonPicture look={me.look} width={56} height={58} crop="head" /> : null}
             <span>{me ? me.name : "Create your character"}</span>
           </button>

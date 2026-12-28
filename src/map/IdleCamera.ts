@@ -5,7 +5,9 @@ import type { Walker } from "../people/Crowd";
 const WAIT = 12; // Seconds without a touch before the camera wanders off.
 const DRIFT = 16;
 const TRAVEL = 8;
-const HOP = 2.2; // The same, for going to something right here.
+// The same, for going to something that was picked by hand.
+const HOP = 1.5;
+const LONGEST_HOP = 3;
 const FOLLOW = 28;
 const CLOSE_UP = 17.6;
 const FLIGHT_ZOOM = 16.2;
@@ -169,8 +171,8 @@ export class IdleCamera {
       if (next) this.start("approach", starring(next));
       else this.stop();
     } else if (shot.kind === "approach" && star && spot) {
-      // Something that was tapped is close by, so there's no need to take long.
-      const long = this.wide ? TRAVEL : Math.min(TRAVEL, HOP + Math.hypot(spot.x - from.at[0], spot.y - from.at[1]) / 300);
+      // Whoever picked it is waiting to see it, even from across town.
+      const long = this.wide ? TRAVEL : Math.min(LONGEST_HOP, HOP + Math.hypot(spot.x - from.at[0], spot.y - from.at[1]) / 2000);
       this.travel(from, { at: [spot.x, spot.y], zoom: star.zoom() }, time / long);
       if (time >= long) this.start("follow", star);
     } else if (shot.kind === "follow" && star && spot) {
