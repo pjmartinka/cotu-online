@@ -13,6 +13,7 @@ import { droidBuilding } from "./droidBuilding";
 import { gardens } from "./gardens";
 import { koinCenter } from "./koinCenter";
 import { lloyd } from "./lloyd";
+import { montgomeryPark } from "./montgomeryPark";
 import { museumShip } from "./museumShip";
 import { newmark } from "./newmark";
 import { oaksPark } from "./oaksPark";
@@ -62,6 +63,7 @@ const landmarks: Landmark[] = [
   schnitz,
   artMuseum,
   oaksPark,
+  montgomeryPark,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

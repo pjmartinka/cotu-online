@@ -71,6 +71,7 @@ Every change to the `main` branch is published automatically by
 | Little cars, bikes and walkers: how many, how fast, and who goes first | `src/street/StreetLife.ts`, and the drawings in `src/street/drawStreetLife.ts` |
 | The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
+| The Montgomery Park sign, and its red light at night | `src/traffic/montgomerySign.ts` |
 | Weather: the corner, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map, or follows whatever was tapped | `src/map/IdleCamera.ts` |
 | What the "?" button says, which lists every data source | `src/components/AboutBox.tsx` |
@@ -266,6 +267,10 @@ Worth reading:
   between them, on the same line along Main Street. The pavilion is newer than most
   aerial photos. Heights are guessed from pictures, and the pavilion is a bit taller
   than life so it shows above the bricks.
+- **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
+  have them. The sign faces east, as in life, so we see it at an angle. Its letters are
+  about 10 meters tall, twice the real ones so they can be read, and go red when the weather
+  service says the sun is down. Heights are guessed from a picture.
 - **Oaks Park** (`oaksPark.ts`): the coaster, AtmosFEAR and the Ferris wheel are all
   about a quarter bigger than life. They stand where the map data has them, except that
   the Ferris wheel's spot is worked out from an aerial picture. In life the wheel is almost

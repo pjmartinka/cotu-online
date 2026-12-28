@@ -91,6 +91,7 @@ const buildings: Omit<Place, "from">[] = [
   { name: "AtmosFEAR", longitude: -122.66268, latitude: 45.473, reach: 24 },
   { name: "Ferris Wheel", longitude: -122.6617, latitude: 45.47255, reach: 17 },
   { name: "Oaks Park Carousel", longitude: -122.66216, latitude: 45.47273 },
+  { name: "Montgomery Park", longitude: -122.70796, latitude: 45.53742 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 

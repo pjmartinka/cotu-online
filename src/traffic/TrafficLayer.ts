@@ -7,10 +7,11 @@ import { INK, type Pen, inside, shape } from "../people/draw/pen";
 import { BIG_BOATS, MOVING, type Model, UPRIGHTS, drawVehicle, lengthOf, onWheels } from "./drawVehicle";
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
 import { MARQUEE_CELL, drawMarqueePart, marqueeParts, placeMarquee } from "./schnitzSign";
+import { LETTER_CELL, drawLetter, placeLetters } from "./montgomerySign";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
-type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf";
+type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter";
 
 const VEHICLE = { left: -88, top: -78, width: 176, height: 134 };
 const CELLS: Record<Picture, Cell> = {
@@ -21,6 +22,7 @@ const CELLS: Record<Picture, Cell> = {
   sign: SIGN_CELL,
   marquee: MARQUEE_CELL,
   loaf: LOAF_CELL,
+  letter: LETTER_CELL,
 };
 
 const HEADINGS = 48;
@@ -47,7 +49,7 @@ function longOf(model: Model, zoom: number) {
 
 type Placed = { vehicle: Vehicle; x: number; y: number };
 
-/** Draws everything that moves around town by itself, and the three signs that do. */
+/** Draws everything that moves around town by itself, and the signs that do or light up. */
 export class TrafficLayer implements CustomLayerInterface {
   readonly id = "traffic";
   readonly type = "custom" as const;
@@ -57,11 +59,17 @@ export class TrafficLayer implements CustomLayerInterface {
   private quads!: Quads;
   private sheet!: PictureSheet<Picture>;
   private placed: Placed[] = [];
+  /** When it got dark, in seconds, if it is. */
+  private darkSince?: number;
 
   constructor(
     private readonly traffic: Traffic,
     private readonly depth: () => WebGLTexture,
   ) {}
+
+  set night(night: boolean) {
+    this.darkSince = night ? (this.darkSince ?? Date.now() / 1000) : undefined;
+  }
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
@@ -80,6 +88,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const now = Date.now() / 1000;
     this.addSign(view, now);
     this.addLoaf(view, now);
+    this.addLetters(view, now);
     if (view.zoom < FROM) {
       this.traffic.bridges.close();
       return this.quads.draw(this.sheet);
@@ -179,6 +188,13 @@ export class TrafficLayer implements CustomLayerInterface {
     const show = { depth: view.depthAt(...middle, reach), solid: clamp((view.zoom - 14) * 2) };
     if (!show.solid) return;
     for (const { part, corners, solid } of pieces) this.quads.add(view, trimmed(this.sheet.get("loaf", part, (pen) => drawLoafPart(pen, part))), corners, { ...show, solid: show.solid * solid });
+  }
+
+  private addLetters(view: View, now: number) {
+    const solid = clamp((view.zoom - 13.2) * 2);
+    if (!solid) return;
+    const lit = this.darkSince === undefined ? undefined : now - this.darkSince;
+    for (const { name, corners, show } of placeLetters(view, solid, lit)) this.quads.add(view, this.sheet.get("letter", name, (pen) => drawLetter(pen, name)), corners, show);
   }
 
   private addMarquee(view: View, now: number) {

@@ -172,6 +172,11 @@ export function CityMap() {
     if (arrived && loaded) emanata.current?.update(vouched);
   }, [arrived, loaded, vouched]);
 
+  const night = weather?.night ?? false;
+  useEffect(() => {
+    if (arrived) world.current?.setNight(night);
+  }, [arrived, night]);
+
   // Real buses, trains and planes, for people with an invite.
   useEffect(() => {
     if (!arrived || !invite) return;
