@@ -30,7 +30,7 @@ const PETS: PetKind[] = [
   // Roams the Buckman / Hawthorne / Ladd's neighborhood near COTU.
   { name: "Raf", home: [-122.654, 45.514], roam: 340, draw: drawCat({ white: "#fffdf7", whiskers: "#fffdf7", eyes: "#f2b632" }), speed: 3.2, pouncy: 0, sleepy: 0.45 },
   // Hangs around the block Hopscotch is on.
-  { name: "Spoon", home: [-122.65549, 45.51559], roam: 90, draw: drawCat({ whiskers: "#77747f", eyes: "#b9d64a" }), speed: 3.2, pouncy: 0.75, sleepy: 0.2 },
+  { name: "Spoon", home: [-122.65549, 45.51559], roam: 90, draw: drawCat({ whiskers: "#77747f", eyes: "#ffe03d" }), speed: 3.2, pouncy: 0.75, sleepy: 0.2 },
   // Lives with someone in the shared town, so only their friends see her.
   { name: "Mollie", home: "8d04a1d8-f18a-463e-9454-43f4206c05df", roam: 200, draw: drawDog, speed: 1.3, stamina: 14, pouncy: 0, sleepy: 0.6, old: true },
 ];
