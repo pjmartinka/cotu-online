@@ -276,7 +276,7 @@ const labels: LayerSpecification[] = [
     id: "spot-names",
     type: "symbol",
     source: PLACES,
-    filter: ["all", ["==", ["get", "kind"], "spot"], [">=", ["zoom"], ["get", "from"]]],
+    filter: ["all", ["==", ["get", "kind"], "spot"], [">=", ["zoom"], ["get", "from"]], ["<", ["zoom"], ["get", "until"]]],
     layout: {
       "text-field": ["get", "name"],
       "text-font": FONT,

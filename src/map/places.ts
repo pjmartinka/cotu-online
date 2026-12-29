@@ -6,7 +6,7 @@ export type Place = {
   latitude: number;
   /** The zoom level where the name first shows up. Lower means from further away. */
   from: number;
-  /** For neighborhoods, the zoom level where the name goes away. */
+  /** The zoom level where the name goes away. Spots keep theirs unless this says otherwise. */
   until?: number;
   /** For something tall without an outline in the map data: a tap this many meters away still counts. */
   reach?: number;
@@ -39,7 +39,7 @@ export const areas: Place[] = [
 ];
 
 export const spots: Place[] = [
-  { name: "Ladd’s Circle", longitude: -122.64942, latitude: 45.50854, from: AREAS_UNTIL },
+  { name: "Ladd’s Circle", longitude: -122.64942, latitude: 45.50854, from: AREAS_UNTIL, until: 15.6 }, // Then the rose is big enough to say it.
   { name: "Wallace Park", longitude: -122.70387, latitude: 45.53326, from: AREAS_UNTIL },
   { name: "Cathedral Park", longitude: -122.7605, latitude: 45.5875, from: 13 },
   { name: "Laurelhurst Park", longitude: -122.6259, latitude: 45.521, from: AREAS_UNTIL },
@@ -118,7 +118,7 @@ export const OUR_NAMES: Record<string, string> = {
 export const places = [...spots, ...buildings];
 
 const toPoints = (list: Place[], kind: "area" | "spot") =>
-  list.map(({ name, longitude, latitude, from, until = AREAS_UNTIL }) => ({
+  list.map(({ name, longitude, latitude, from, until = kind === "area" ? AREAS_UNTIL : 99 }) => ({
     type: "Feature" as const,
     properties: { name, from, until, kind },
     geometry: { type: "Point" as const, coordinates: [longitude, latitude] },

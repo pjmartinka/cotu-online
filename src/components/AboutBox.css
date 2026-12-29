@@ -1,3 +1,14 @@
+.about-rose {
+  flex: none;
+  align-self: center;
+  width: 84px;
+  margin: 0 0 6px;
+}
+
+.about h2 {
+  text-align: center;
+}
+
 /* There's more here than fits, so the middle scrolls. */
 .about-text {
   min-height: 0;

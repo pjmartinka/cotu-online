@@ -249,7 +249,8 @@ Worth reading:
   Pink, the Portland Building, Wells Fargo Center and KOIN Center
   have hand-made walls. The Sandy Jug and Pittock Mansion are models, both bigger
   than life. So are the Duckworth dock, the rose gardens at Ladd's (the pattern of
-  beds is simplified) and the headstones at Lone Fir, which are made up. A few
+  beds is simplified), the rose from the app icon on the lawn of Ladd's Circle and
+  the headstones at Lone Fir, which are both made up. A few
   street trees are left out where they would hide a model. The duck is not real.
   Providence Park, the Moda Center, the Coliseum, the grain silos, OMSI and its
   submarine, the Washington Park rose beds, the playing fields and the tram's

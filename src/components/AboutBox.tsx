@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Rose } from "./Rose";
 import "./AboutBox.css";
 
 type Entry = { what: string; from: [name: string, link?: string][]; spec: string };
@@ -113,6 +114,7 @@ export function AboutBox({ onRequest, onClose }: { onRequest: () => void; onClos
 
   return (
     <section className="popup about" role="dialog" aria-label={TITLE}>
+      <Rose className="about-rose" />
       <h2>{TITLE}</h2>
       {/* Can be focused, so the arrow keys scroll it. */}
       <div className="about-text" tabIndex={0} role="group" aria-label="Where everything comes from">

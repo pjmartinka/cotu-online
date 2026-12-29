@@ -15,11 +15,9 @@ const HALF_WIDE = 24;
 const HALF_TALL = 28;
 const ROSES = ["#e4577b", "#f3a0b4", "#d8353f", "#f6cf5b", "#fff3ec", "#f08a5d"].map(rgb);
 
-// The camellia beds on the lawn in the middle of Ladd's Circle.
-const camellias: Flat[] = [
-  [1689, 1316], [1677, 1305], [1686, 1304], [1717, 1306], [1705, 1319], [1707, 1308],
-  [1677, 1287.5], [1691, 1274], [1687, 1286], [1704, 1273], [1717, 1286.5], [1706, 1285],
-];
+/** Ladd's Circle: the rose from the app icon, lying on the lawn with the camellias around it. */
+const CIRCLE: Flat = [1697.5, 1296];
+const ICON_ROSE = 25;
 
 // Lone Fir's own lanes, east to west and north to south.
 const lanes: { from: Flat; to: Flat }[] = [
@@ -98,6 +96,35 @@ function addRoseGarden(shapes: Shapes, [x, y]: Flat, which: number) {
     }
   }
   addBush(shapes, [x, y], 2.4, ROSES[which % ROSES.length]);
+}
+
+/** The icon's rose as one big flower bed, a petal pointing north. */
+function addIconRose(shapes: Shapes) {
+  const [x, y] = CIRCLE;
+  const around = (turn: number, out: number): Flat => {
+    const angle = (turn - 0.25) * Math.PI * 2;
+    return [x + Math.cos(angle) * out * ICON_ROSE, y + Math.sin(angle) * out * ICON_ROSE];
+  };
+  const disc = ([cx, cy]: Flat, radius: number, bottom: number, top: number) => {
+    const edge = Array.from({ length: 22 }, (_, i): Flat => {
+      const angle = (i / 22) * Math.PI * 2;
+      return [cx + Math.cos(angle) * radius * ICON_ROSE, cy + Math.sin(angle) * radius * ICON_ROSE];
+    });
+    shapes.prism(edge, bottom, top, 1, false);
+  };
+  for (let i = 0; i < 5; i++) {
+    shapes.color = rgb("#3f9a4f");
+    shapes.prism([around((i + 0.25) / 5, 0.6), around((i + 0.5) / 5, 1.12), around((i + 0.75) / 5, 0.6)], 0, 0.4);
+    // Each petal sits a touch higher than the last, so they overlap cleanly.
+    shapes.color = rgb("#c92a4a");
+    disc(around(i / 5, 0.56), 0.42, 0, 0.7 + i * 0.12);
+    shapes.color = rgb("#fff6d8");
+    disc(around(i / 5, 0.4), 0.2, 0, 1.6);
+    // A pair of camellias between every two petals.
+    for (const side of [0.42, 0.58]) addBush(shapes, around((i + side) / 5, 1.2), 2.6, rgb(side < 0.5 ? "#6f9a4f" : "#86ad55"));
+  }
+  shapes.color = rgb("#ffd55e");
+  disc(CIRCLE, 0.27, 0, 2);
 }
 
 function addTestGarden(shapes: Shapes) {
@@ -200,9 +227,9 @@ function addGardens(shapes: Shapes) {
   // Black outlines on this many small things would turn into a smudge.
   shapes.ownInk = true;
   for (const [i, garden] of roseGardens.entries()) addRoseGarden(shapes, garden, i);
-  for (const [i, spot] of camellias.entries()) addBush(shapes, spot, 3.6 + (i % 3) * 0.5, rgb(i % 3 === 0 ? "#6f9a4f" : "#86ad55"));
   addTestGarden(shapes);
   shapes.ownInk = false;
+  addIconRose(shapes);
   addAmphitheater(shapes);
   addHeadstones(shapes);
 }
