@@ -17,14 +17,14 @@ const NEAR_FROM = 16; // The zoom level where that starts to count.
 const PARK_REACH = 200; // Meters from a tap in a park to the spot its name is at.
 
 // Things in the map data that nobody would call the name of a building.
-const DULL = /^(bus|railway|parking|post|bicycle|bicycle_rental|bicycle_parking|fuel|atm|telephone|toilets|recycling|gate|bollard|entrance|information|motorcycle_parking|car|waste_basket|drinking_water)$/;
+const DULL = /^(bus|railway|parking|post|bicycle_rental|bicycle_parking|fuel|atm|telephone|toilets|recycling|gate|bollard|entrance|information|motorcycle_parking|waste_basket|drinking_water)$/;
 const DULL_TOO = /^(artwork|parcel_locker|copyshop|property_management)$/;
 // These name the whole building, not somebody renting a corner of it.
 const GRAND = /^(town_hall|stadium|theatre|museum|school|college|hospital|place_of_worship|lodging|library|cinema|castle|police|prison)$/;
 const GRAND_IN_A_TOWER = /^(town_hall|hospital|place_of_worship|lodging)$/;
 const NOT_SO_GRAND = /^(clinic|kindergarten|community_centre|music_school|language_school|arts_centre)$/;
 // Below the places anyone would go to for fun.
-const ERRANDS = /^(office|bank|dentist|hospital|hairdresser|laundry|veterinary|pharmacy|doctors)$/;
+const ERRANDS = /^(car|office|bank|dentist|hospital|hairdresser|laundry|veterinary|pharmacy|doctors)$/;
 
 const KIND_OF: [Kind, RegExp][] = [
   ["shop", /^books$/], // Filed under libraries.
