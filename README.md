@@ -37,6 +37,8 @@ Every change to the `main` branch is published automatically by
 | How buildings and trees spring up | `src/map/sketch/Spring.ts` |
 | House roofs, and their steepness | `src/map/sketch/roofs.ts` |
 | What a tapped building or place shows | `src/map/WhatsHere.ts` and `src/components/PlaceCard.tsx`, and our own names in `src/map/places.ts` |
+| The sentences about places | `src/map/blurbs.ts` |
+| Which Wikipedia page a place has | `src/map/wikipedia.json` |
 | The little marks over places people vouch for | `src/vouches/Emanata.ts` |
 | Which places the made-up townspeople vouch for | `src/vouches/vouches.ts` |
 | What the search bar finds, and in what order | `src/search/search.ts` |
@@ -340,6 +342,12 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   address, so an office tower isn't named after the coffee shop downstairs.
   Addresses come from the city's building list, without houses, and are refreshed
   with `node scripts/update-buildings.mjs`.
+- **Websites and blurbs:** a place's card shows a sentence if we wrote one, its website
+  and its Wikipedia page. Websites are
+  matched by name and distance from [Overture Maps](https://overturemaps.org/) (December
+  2026), which covers about six in ten places. Nobody has opened each one, so expect some dead
+  ones. Offices, banks, dentists and hairdressers are left out. To refresh them, run
+  `node scripts/update-links.mjs`. Put a wrong one right in `CORRECTED` in that script.
 - **Boats are always made up.** The free ship feeds are closing or need a contact
   address sent along.
 - **Size:** up close, buses and trains are to scale with the little cars. Farther out

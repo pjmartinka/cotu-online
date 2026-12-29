@@ -42,6 +42,11 @@ const SOURCES: { heading: string; entries: Entry[] }[] = [
         spec: "Street centerlines for house numbers, usually good to 100 meters. The building list for offices and shops.",
       },
       {
+        what: "Websites on place cards",
+        from: [["Overture Maps", "https://overturemaps.org/"], ["OpenStreetMap", "https://www.openstreetmap.org/copyright"], ["Wikipedia", "https://en.wikipedia.org/"]],
+        spec: "Matched by name and distance, about 4,200 of them, and saved with the site. Some will be out of date. The sentences are ours.",
+      },
+      {
         what: "City limits",
         from: [["Metro Data Resource Center"], ["City of Portland", "https://www.portlandmaps.com/"]],
         spec: "Decides what search covers. The clouds are our own line.",

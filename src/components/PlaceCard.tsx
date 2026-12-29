@@ -4,6 +4,7 @@ import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Here } from "../map/WhatsHere";
+import { blurbOf, linksOf, loadSites } from "../map/links";
 import type { Person } from "../people/crew";
 import { MY_ID } from "../people/me";
 import { type Spot, type Vouched, samePlace } from "../vouches/vouches";
@@ -44,6 +45,14 @@ export function PlaceCard({ map, here, vouched, people, note, onVouch, onNeedCha
     const sorted = [...others.filter(known), ...others.filter((spot) => !known(spot))];
     return named ? [first, ...sorted] : sorted;
   });
+  const [sites, setSites] = useState<Awaited<ReturnType<typeof loadSites>>>();
+  useEffect(() => {
+    let closed = false;
+    loadSites().then((found) => !closed && setSites(found), console.error);
+    return () => {
+      closed = true;
+    };
+  }, []);
   const vouchedFor = (spot: Spot) => vouched.find((place) => samePlace(place, spot));
   const [picked, setPicked] = useState(() => here.asked ?? rows.find(vouchedFor) ?? rows[0]);
   const whoFor = (spot?: Spot) => ((spot && vouchedFor(spot)?.by) ?? []).map((id) => people.find((person) => person.id === id)).filter((person) => person !== undefined);
@@ -64,7 +73,7 @@ export function PlaceCard({ map, here, vouched, people, note, onVouch, onNeedCha
     };
   }, [map, holder, here]);
 
-  // Slides the map over if the card opened partly off the screen.
+  // Slides the map over if the card opened partly off the screen, or grew past the edge.
   useLayoutEffect(() => {
     const request = requestAnimationFrame(() => {
       if (!card.current) return;
@@ -74,7 +83,7 @@ export function PlaceCard({ map, here, vouched, people, note, onVouch, onNeedCha
       if (x || y) map.panBy([x, y], { duration: 350 });
     });
     return () => cancelAnimationFrame(request);
-  }, [map, here]);
+  }, [map, here, sites]);
 
   useEffect(() => {
     const close = (key: KeyboardEvent) => key.key === "Escape" && onClose();
@@ -98,6 +107,8 @@ export function PlaceCard({ map, here, vouched, people, note, onVouch, onNeedCha
           {rows.map((spot, i) => {
             const names = whoFor(spot).map(({ id, name }) => (id === MY_ID ? "You" : name));
             const mine = names.includes("You");
+            const blurb = blurbOf(spot);
+            const links = linksOf(spot, sites);
             const Name = i === 0 && !titled ? "h2" : "strong";
             return (
               <li key={`${spot.name} ${spot.at}`} data-picked={(rows.length > 1 && spot.name === picked?.name) || undefined}>
@@ -120,6 +131,14 @@ export function PlaceCard({ map, here, vouched, people, note, onVouch, onNeedCha
                 >
                   {mine ? "Vouched" : "Vouch"}
                 </button>
+                {(blurb || links.length > 0) && (
+                  <div className="place-more">
+                    {blurb && <p>{blurb}</p>}
+                    {links.map(({ text, url }) => (
+                      <a key={url} href={url} target="_blank" rel="noopener noreferrer">{text}</a>
+                    ))}
+                  </div>
+                )}
               </li>
             );
           })}

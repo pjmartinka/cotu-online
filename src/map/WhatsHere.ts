@@ -2,7 +2,7 @@ import type { Position } from "geojson";
 import type { Map as MapLibreMap, Point } from "maplibre-gl";
 import { WATER } from "../people/buildGround";
 import { type Kind, type Spot } from "../vouches/vouches";
-import { type Flat, type LngLat, fromMeters, toMeters } from "./ground";
+import { type Flat, type LngLat, fromMeters, metersApart, toMeters } from "./ground";
 import { onDemand } from "./onDemand";
 import { OUR_NAMES, places, spots } from "./places";
 import { CITY } from "./sources";
@@ -94,8 +94,8 @@ export class WhatsHere {
     const here = outlines.length ? await this.building(outlines, at) : undefined;
     const asked = here?.spots.find((spot) => spot.name === name);
     if (here && asked) return { ...here, asked };
-    const alone = [...ourSpots, ...this.listed()].filter((spot) => spot.name === name).sort((a, b) => far(a.at, at) - far(b.at, at))[0];
-    return { at, title: name, spots: alone && far(alone.at, at) < PARK_REACH ? [alone] : [] };
+    const alone = [...ourSpots, ...this.listed()].filter((spot) => spot.name === name).sort((a, b) => metersApart(a.at, at) - metersApart(b.at, at))[0];
+    return { at, title: name, spots: alone && metersApart(alone.at, at) < PARK_REACH ? [alone] : [] };
   }
 
   /** This part of town may still be on its way. */
@@ -217,11 +217,6 @@ export class WhatsHere {
     const found = (zoom >= NEAR_FROM && closest(open, NEAR * metersPerPixel(zoom))) || tall() || (inPark() && closest(open.filter(({ kind }) => kind === "green"), PARK_REACH));
     return found ? { at, title: found.name, spots: [{ name: found.name, kind: found.kind, at: found.at }] } : undefined;
   }
-}
-
-function far(a: LngLat, b: LngLat) {
-  const [[ax, ay], [bx, by]] = [toMeters(...a), toMeters(...b)];
-  return Math.hypot(ax - bx, ay - by);
 }
 
 function within([x, y]: Position, ring: Position[]) {

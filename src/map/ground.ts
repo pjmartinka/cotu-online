@@ -28,3 +28,8 @@ export function toMeters(longitude: number, latitude: number): Flat {
 export function fromMeters([x, y]: Flat): LngLat {
   return fromWorld([ORIGIN.x + x * METER, ORIGIN.y + y * METER]);
 }
+
+export function metersApart(a: LngLat, b: LngLat) {
+  const [[ax, ay], [bx, by]] = [toMeters(...a), toMeters(...b)];
+  return Math.hypot(ax - bx, ay - by);
+}
