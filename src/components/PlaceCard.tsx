@@ -8,10 +8,9 @@ import { blurbOf, linksOf, loadSites } from "../map/links";
 import type { Person } from "../people/crew";
 import { MY_ID } from "../people/me";
 import { type Spot, type Vouched, samePlace } from "../vouches/vouches";
-import { PersonPicture } from "./PersonPicture";
+import { Heads } from "./Heads";
 import "./PlaceCard.css";
 
-const MOST_HEADS = 5;
 const ROOM = { top: 76, side: 10 }; // Pixels to keep clear around the card.
 
 type Props = {
@@ -56,7 +55,7 @@ export function PlaceCard({ map, here, vouched, people, note, onVouch, onNeedCha
   const vouchedFor = (spot: Spot) => vouched.find((place) => samePlace(place, spot));
   const [picked, setPicked] = useState(() => here.asked ?? rows.find(vouchedFor) ?? rows[0]);
   const whoFor = (spot?: Spot) => ((spot && vouchedFor(spot)?.by) ?? []).map((id) => people.find((person) => person.id === id)).filter((person) => person !== undefined);
-  const heads = whoFor(picked).slice(0, MOST_HEADS);
+  const heads = whoFor(picked);
 
   useEffect(() => {
     // Or the map would slide, zoom or think the ground was tapped. React listens here too, so it still hears everything.
@@ -94,13 +93,7 @@ export function PlaceCard({ map, here, vouched, people, note, onVouch, onNeedCha
   const titled = here.title !== undefined && here.title !== rows[0]?.name;
   return createPortal(
     <section ref={card} className="place-card" aria-label={here.title ?? rows[0]?.name}>
-      <div className="place-heads" aria-hidden="true">
-        {heads.map(({ id, look }, i) => (
-          <span key={`${picked?.name} ${id}`} style={{ animationDelay: `${0.12 + i * 0.09}s` }}>
-            <PersonPicture look={look} width={62} height={66} crop="head" />
-          </span>
-        ))}
-      </div>
+      <Heads people={heads} about={picked?.name} />
       <div className="place-body">
         {titled && <h2>{here.title}</h2>}
         <ul>

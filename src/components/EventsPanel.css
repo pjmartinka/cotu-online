@@ -2,12 +2,20 @@
   position: absolute;
   top: 16px;
   right: 16px;
-  bottom: 40px;
+  --edge: -2px;
+  width: 330px;
+}
+
+/* Room for whoever is going to pop up. */
+.events[data-heads] {
+  top: 84px;
+}
+
+.events-body {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: 330px;
-  height: fit-content;
   max-height: calc(100dvh - 56px);
   overflow-y: auto;
   padding: 14px 18px 16px;
@@ -83,6 +91,10 @@
   font-weight: 400;
 }
 
+.events[data-heads] .events-body {
+  max-height: calc(100dvh - 124px);
+}
+
 .event-detail {
   display: grid;
   gap: 10px;
@@ -101,22 +113,6 @@
 
 .event-note a {
   color: #a51f49;
-}
-
-.event-guests {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-}
-
-.event-guests span {
-  display: grid;
-  justify-items: center;
-  max-width: 76px;
-  overflow-wrap: anywhere;
-  font-size: 1rem;
-  line-height: 1.1;
-  text-align: center;
 }
 
 .events .event-mine {
@@ -140,6 +136,14 @@
     bottom: 26px;
     left: 8px;
     width: auto;
+  }
+
+  .events .events-body,
+  .events[data-heads] .events-body {
     max-height: 54dvh;
+  }
+
+  .events[data-heads] {
+    top: auto;
   }
 }

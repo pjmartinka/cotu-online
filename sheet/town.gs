@@ -433,7 +433,8 @@ function readTies(book, people) {
     const [a, b] = [idFor(one, String(oneId || "")), idFor(other, String(otherId || ""))];
     if (!a || !b || a === b) return;
     if (a !== oneId || b !== otherId) tab.getRange(table.from + i, CONNECTION_COLUMNS.indexOf("Person ID") + 1, 1, 2).setNumberFormat("@").setValues([[a, b]]);
-    const word = String(how).trim().slice(0, WORDS_LENGTH) || GROUP_WORDS[0];
+    // With no word, a group they share says it.
+    const word = String(how).trim().slice(0, WORDS_LENGTH) || (ties.get(pairOf(a, b)) || { how: GROUP_WORDS[0] }).how;
     // Only the first person said so, unless it came from the Sheet or both agree.
     ties.set(pairOf(a, b), { how: word, by: by && by !== BOTH ? a : "", row: table.from + i, ids: [a, b] });
   });

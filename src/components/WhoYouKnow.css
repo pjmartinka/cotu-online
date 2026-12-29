@@ -1,12 +1,16 @@
-.know-who {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
+.city .know {
+  width: min(420px, calc(100vw - 24px));
+  /* Leaves room for heads above it. */
+  max-height: calc(100dvh - 170px);
+  padding: 14px 18px;
 }
 
-.know-who h2 {
-  margin: 0;
+.city .who.know {
+  width: min(480px, calc(100vw - 24px));
+}
+
+.city .know h2 {
+  font-size: 1.45rem;
 }
 
 .know li {

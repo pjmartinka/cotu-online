@@ -23,6 +23,7 @@ import type { Emanata } from "../vouches/Emanata";
 import { watchTraffic } from "../traffic/feed";
 import { AboutBox } from "./AboutBox";
 import { EventsPanel } from "./EventsPanel";
+import { Heads } from "./Heads";
 import { HomeScreenTip } from "./HomeScreenTip";
 import { LinkBox } from "./LinkBox";
 import { Logo } from "./Logo";
@@ -373,10 +374,10 @@ export function CityMap() {
       {stage === "welcome" && status !== "failed" && (
         <div className="welcome">
           {inviter && (
-            <p className="welcome-from">
-              <PersonPicture look={inviter.look} width={48} height={50} crop="head" />
+            <div className="welcome-from">
+              <Heads people={[inviter]} />
               {inviter.name} saved you a spot
-            </p>
+            </div>
           )}
           <button type="button" className="gold big" disabled={!ready || arriving} onClick={() => setStage("maker")}>
             {!ready ? "Sketching the city…" : arriving ? "Finding you…" : "Create your character"}
@@ -526,10 +527,10 @@ export function CityMap() {
         />
       )}
 
-      {stage === "play" && box === "request" && <RequestBox invite={invite} from={me?.name} onClose={closeBox} />}
+      {stage === "play" && box === "request" && <RequestBox invite={invite} me={me} onClose={closeBox} />}
       {stage === "play" && box === "about" && <AboutBox onRequest={() => setBox("request")} onClose={closeBox} />}
 
-      {stage === "play" && invite && (box === "invite" || box === "device") && <LinkBox invite={invite} kind={box} onClose={closeBox} />}
+      {stage === "play" && me && invite && (box === "invite" || box === "device") && <LinkBox me={me} invite={invite} kind={box} onClose={closeBox} />}
 
       {card?.near && stage === "play" && !panel && !box && !searching && !here && (
         <PersonCard key={card.id} person={card} everyone={everyone} vouched={vouched} words={words ?? []} onKnow={me && words ? (tie) => know([tie]) : undefined} onClose={closePerson} />

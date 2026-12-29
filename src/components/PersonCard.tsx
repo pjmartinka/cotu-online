@@ -6,7 +6,7 @@ import type { Person } from "../people/crew";
 import type { MyTie } from "../town/town";
 import { sayTie } from "../town/ties";
 import { type Vouched } from "../vouches/vouches";
-import { PersonPicture } from "./PersonPicture";
+import { Heads } from "./Heads";
 import { WordPicker } from "./WordPicker";
 import "./PersonCard.css";
 
@@ -25,9 +25,10 @@ type Props = {
 /** Who someone is, how you're connected, and a way to say you know them. */
 export function PersonCard({ person, everyone, vouched, words, onKnow, onClose }: Props) {
   const [view, setView] = useState<"card" | "words" | "more" | "apart">("card");
-  const { id, name, look, near, how, asks, via } = person;
+  const { id, name, near, how, asks, via } = person;
   const places = vouched.filter(({ by }) => by.includes(id)).map((place) => place.name);
   const favorite = namedPlace(person.favorite)?.name;
+  const friend = near === 2 && via ? everyone.find((other) => other.id === via[0]) : undefined;
   const others = near === 2 && via ? via[2] : 0;
 
   useEffect(() => {
@@ -43,7 +44,8 @@ export function PersonCard({ person, everyone, vouched, words, onKnow, onClose }
 
   return (
     <section className="person-card" role="dialog" aria-label={name} data-stays>
-      <PersonPicture look={look} width={84} height={88} crop="head" />
+      {/* With the friend in between, if there is one. */}
+      <Heads people={friend ? [person, friend] : [person]} />
       <div>
         <h2>{name}</h2>
         <p>{sayTie(person, everyone)}{others > 0 && `, and ${others} more of your friends`}.</p>

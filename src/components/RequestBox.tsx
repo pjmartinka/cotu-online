@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Person } from "../people/crew";
 import type { Invite } from "../town/invite";
 import { type RequestAnswer, sendRequest } from "../town/town";
+import { Heads } from "./Heads";
 import "./RequestBox.css";
 
 const LENGTH = 500; // The script cuts off anything longer.
@@ -19,12 +21,13 @@ const ANSWERS: Record<RequestAnswer | "failed", string> = {
 type Props = {
   /** Requests go to the friends' Sheet, so sending one takes an invite. */
   invite?: Invite;
-  from?: string;
+  /** The visitor, if they have a character. */
+  me?: Person;
   onClose: () => void;
 };
 
 /** For asking for something new on the map. */
-export function RequestBox({ invite, from, onClose }: Props) {
+export function RequestBox({ invite, me, onClose }: Props) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [answer, setAnswer] = useState<keyof typeof ANSWERS>();
@@ -40,7 +43,7 @@ export function RequestBox({ invite, from, onClose }: Props) {
     setSending(true);
     setAnswer(undefined);
     try {
-      setAnswer(await sendRequest(invite, { text: text.trim(), from }));
+      setAnswer(await sendRequest(invite, { text: text.trim(), from: me?.name }));
     } catch (error) {
       console.error(error);
       setAnswer("failed");
@@ -59,6 +62,7 @@ export function RequestBox({ invite, from, onClose }: Props) {
         send();
       }}
     >
+      {me && <Heads people={[me]} />}
       <h2>Request a feature</h2>
       {!invite && <p>Requests go on the friends’ list, so open your invite link first.</p>}
       {invite && !noted && (

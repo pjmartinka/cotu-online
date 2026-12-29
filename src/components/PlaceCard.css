@@ -3,38 +3,14 @@
 }
 
 .place-card {
+  /* The body has the border, and covers the heads a little. */
+  --edge: -2px;
   position: relative;
   width: max-content;
   max-width: min(300px, calc(100vw - 20px));
   color: var(--ink);
   font-family: var(--font);
   cursor: default;
-}
-
-/* Heads come up from behind the card. This hides whatever is still below its edge. */
-.place-heads {
-  position: absolute;
-  right: 8px;
-  bottom: calc(100% - 2px);
-  left: 8px;
-  display: flex;
-  justify-content: center;
-  height: 78px;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.place-heads span {
-  align-self: flex-end;
-  height: 60px;
-  margin: 0 -5px;
-  animation: pop-up 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
-}
-
-@keyframes pop-up {
-  from {
-    transform: translateY(100%);
-  }
 }
 
 .place-body {
@@ -162,10 +138,4 @@
   margin: 6px 0 2px;
   font-size: 0.9rem;
   line-height: 1.2;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .place-heads span {
-    animation: none;
-  }
 }

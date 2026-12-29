@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Person } from "../people/crew";
 import type { MyTie } from "../town/town";
+import { Heads } from "./Heads";
 import { PersonPicture } from "./PersonPicture";
 import { WordPicker } from "./WordPicker";
 import "./WhoAreYou.css";
@@ -33,10 +34,8 @@ export function WhoYouKnow(props: Props) {
   if (inviter && !first) {
     return (
       <section className="popup know" role="dialog" aria-label={`How do you know ${inviter.name}?`}>
-        <div className="know-who">
-          <PersonPicture look={inviter.look} width={84} height={88} crop="head" />
-          <h2>How do you know {inviter.name}?</h2>
-        </div>
+        <Heads people={[inviter]} />
+        <h2>How do you know {inviter.name}?</h2>
         <WordPicker words={words} action="Next" onPick={(how) => setFirst([{ who: inviter.id, how }])} />
         <div className="popup-end">
           <button type="button" onClick={() => setFirst([{ who: inviter.id, no: true }])}>I don’t, someone passed this along</button>
@@ -48,6 +47,7 @@ export function WhoYouKnow(props: Props) {
   const ties: MyTie[] = Object.entries(picked).map(([who, how]) => ({ who, how }));
   return (
     <section className="popup who know" role="dialog" aria-label="Know anyone else here?">
+      <Heads people={Object.keys(picked).slice(-5).flatMap((id) => friends.find((friend) => friend.id === id) ?? [])} />
       <h2>{inviter ? "Know anyone else here?" : "Who do you know here?"}</h2>
       <ul>
         {others.slice(0, all ? undefined : FACES).map(({ id, name, look }) => (

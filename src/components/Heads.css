@@ -1,0 +1,32 @@
+/* Heads come up from behind a panel. This hides whatever is still below its edge. */
+.heads {
+  position: absolute;
+  right: 8px;
+  /* Just past the panel's border. */
+  bottom: calc(100% + var(--edge, 3px));
+  left: 8px;
+  display: flex;
+  justify-content: center;
+  height: 78px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.heads span {
+  align-self: flex-end;
+  height: 60px;
+  margin: 0 -5px;
+  animation: pop-up 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+}
+
+@keyframes pop-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heads span {
+    animation: none;
+  }
+}

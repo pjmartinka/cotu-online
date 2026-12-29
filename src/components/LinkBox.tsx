@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Person } from "../people/crew";
 import { type Invite, joinLink, loadPass, privateLink } from "../town/invite";
 import { getInviteCode } from "../town/town";
+import { Heads } from "./Heads";
 import "./LinkBox.css";
 
 type Props = {
+  me: Person;
   invite: Invite;
   /** An invite for a friend, or the way in for my own other device. */
   kind: "invite" | "device";
@@ -13,12 +16,12 @@ type Props = {
 };
 
 const WORDS = {
-  invite: { title: "Invite someone", note: "Good for ten people or two weeks, whichever comes first. They’ll move in as someone you know." },
-  device: { title: "Use on another device", note: "Open this on your other phone or computer. It lets whoever has it be you, so don’t pass it on." },
+  invite: { title: "Invite someone", note: "Good for ten people or two weeks." },
+  device: { title: "Use on another device", note: "Whoever opens this can be you, so don’t pass it on." },
 };
 
 /** A link to copy or share. */
-export function LinkBox({ invite, kind, onClose }: Props) {
+export function LinkBox({ me, invite, kind, onClose }: Props) {
   const [link, setLink] = useState<string>();
   const [problem, setProblem] = useState<string>();
   const [copied, setCopied] = useState(false);
@@ -68,6 +71,7 @@ export function LinkBox({ invite, kind, onClose }: Props) {
 
   return (
     <section className="popup link-box" role="dialog" aria-label={title}>
+      <Heads people={[me]} />
       <h2>{title}</h2>
       {problem ? <p role="alert">{problem}</p> : (
         <>
