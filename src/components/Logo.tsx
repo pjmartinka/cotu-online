@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 // The lettering is Cinzel Decorative (SIL Open Font License), turned into shapes
 // so it shows at once without waiting for a font. To swap in hand lettering,
 // replace these two paths.
@@ -16,6 +18,21 @@ const BETA = [
   "####...####...#..####.#",
 ];
 const SPLASH = BETA.flatMap((row, y) => [...row].map((square, x) => (square === "#" ? `M${x - row.length / 2} ${y - BETA.length / 2}h1v1h-1z` : ""))).join("");
+
+// The rose from the app icon: a petal, a small white petal and a leaf tip, five times around.
+const TURNS = [0, 72, 144, 216, 288];
+
+function Rose({ x }: { x: number }) {
+  const around = (shape: ReactNode) => TURNS.map((turn) => <g key={turn} transform={`rotate(${turn})`}>{shape}</g>);
+  return (
+    <g transform={`translate(${x} 257)`} stroke="#1d1a38" strokeWidth="3.5">
+      {around(<path d="M6.5 -20L23 -31.7L20 -6.8Z" fill="#3f9a4f" />)}
+      {around(<circle cy="-19.6" r="14.7" fill="#b3203f" />)}
+      {around(<circle cy="-14" r="7" fill="#fff6d8" strokeWidth="2.5" />)}
+      <circle r="9.5" fill="#ffd55e" />
+    </g>
+  );
+}
 
 export function Logo() {
   return (
@@ -41,8 +58,10 @@ export function Logo() {
         <path d="M140 224H520L551 257L520 290H140L109 257Z" fill="url(#logo-ribbon)" stroke="#1d1a38" strokeWidth="8" />
         <path d="M145 232H515L539 257L515 282H145L121 257Z" fill="none" stroke="#ffd55e" strokeWidth="2.5" />
         <path d={ONLINE} fill="#fff6d8" stroke="#1d1a38" strokeWidth="6" paintOrder="stroke" />
+        <Rose x={125} />
+        <Rose x={535} />
       </g>
-      <g transform="translate(556 212) rotate(-20)">
+      <g transform="translate(599 183) rotate(-20)">
         <g className="logo-splash" shapeRendering="geometricPrecision">
           <path d={SPLASH} transform="translate(1 1)" fill="#3f3a00" stroke="#3f3a00" strokeWidth="0.7" />
           <path d={SPLASH} fill="#ffff00" stroke="#ffff00" strokeWidth="0.06" />
