@@ -114,8 +114,24 @@ export const slide = (look: Look, feature: Feature) => (look[feature] / (countOf
 
 const any = <T>(list: T[], random: () => number) => list[Math.floor(random() * list.length)];
 
-/** Who a new visitor starts from: plain and middle-sized, so there's nothing to undo first. */
-export const starterLook = (): Look => repairLook({ skin: 5, hair: 1, hairColor: 3, mouth: 8, topColor: 8, pantsColor: 6 });
+const SHORT_HAIR = [1, 11, 12, 13, 15, 16, 22, 39];
+const LONG_HAIR = [7, 18, 19, 20, 21, 23, 26, 28, 41, 45];
+
+/** Who a new visitor starts from: a man or a woman with everyday hair, and otherwise plain and middle-sized, so there's little to undo. */
+export function starterLook(random = Math.random): Look {
+  const isWoman = random() < 0.5;
+  const skin = Math.floor(random() * 16);
+  return repairLook({
+    skin,
+    hair: any(isWoman ? LONG_HAIR : SHORT_HAIR, random),
+    // Black to dark blond, and only the dark ones on darker skin.
+    hairColor: Math.floor(random() * (skin < 7 ? 8 : 4)),
+    chest: isWoman ? 2 : 0,
+    mouth: 8,
+    topColor: 8,
+    pantsColor: 6,
+  });
+}
 
 /** Someone you could plausibly meet on the street here. */
 export function randomLook(random = Math.random): Look {
