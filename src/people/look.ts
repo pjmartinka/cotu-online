@@ -114,6 +114,9 @@ export const slide = (look: Look, feature: Feature) => (look[feature] / (countOf
 
 const any = <T>(list: T[], random: () => number) => list[Math.floor(random() * list.length)];
 
+/** Who a new visitor starts from: plain and middle-sized, so there's nothing to undo first. */
+export const starterLook = (): Look => repairLook({ skin: 5, hair: 1, hairColor: 3, mouth: 8, topColor: 8, pantsColor: 6 });
+
 /** Someone you could plausibly meet on the street here. */
 export function randomLook(random = Math.random): Look {
   const look = repairLook({});

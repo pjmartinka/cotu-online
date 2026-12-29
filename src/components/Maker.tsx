@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { type Look, countOf, randomLook } from "../people/look";
+import { type Look, countOf, randomLook, starterLook } from "../people/look";
 import { NAME_LENGTH } from "../people/me";
 import { type Crop, PersonPicture } from "./PersonPicture";
 import { type Option, TABS } from "./makerTabs";
@@ -21,7 +21,7 @@ type Props = {
 
 /** The character maker. */
 export function Maker({ start, action, onDone, onCancel, onMove, onNotMe }: Props) {
-  const [look, setLook] = useState<Look>(() => start?.look ?? randomLook());
+  const [look, setLook] = useState<Look>(() => start?.look ?? starterLook());
   const [name, setName] = useState(start?.name ?? "");
   const [tab, setTab] = useState(0);
   // Everyone they had before each "Surprise me", so a good one isn't lost.
