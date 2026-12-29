@@ -79,7 +79,7 @@ Every change to the `main` branch is published automatically by
 | The camera that wanders when nobody touches the map, or follows whatever was tapped | `src/map/IdleCamera.ts` |
 | What the "?" button says, which lists every data source | `src/components/AboutBox.tsx` |
 | Buttons and messages | `src/components/` |
-| The picture and words when the link is shared, and the icon | `src/app/`: `opengraph-image.jpg`, `layout.tsx`, `icon.png` and `apple-icon.png` |
+| The picture and words when the link is shared, and the icon | `src/app/`: `opengraph-image.jpg`, `layout.tsx`, `icon.png` (a simpler drawing for browser tabs), `apple-icon.png` and `public/icons/` for home screens |
 
 ## How the drawing works
 
