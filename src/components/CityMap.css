@@ -47,13 +47,13 @@
 }
 
 .logo-splash {
-  transform: scale(7.2);
+  transform: scale(8.6);
   animation: splash 0.55s ease-in-out infinite alternate;
 }
 
 @keyframes splash {
   to {
-    transform: scale(7.9);
+    transform: scale(9.5);
   }
 }
 
