@@ -36,25 +36,26 @@ export function withTies(friends: Person[], ties: MyTie[]): Person[] {
   });
 }
 
-// The words at the top of the Groups tab that need more than "from".
-const PHRASES: Record<string, [are: string, is: string]> = {
-  buddies: ["are buddies with", "is buddies with"],
-  neighbors: ["are neighbors with", "is neighbors with"],
-  roommates: ["are roommates with", "is roommates with"],
-  family: ["are related to", "is related to"],
-};
+// Words for what people are, rather than where they met.
+const ARE = ["buddies", "neighbors", "roommates", "family"];
 
-/** "You know Renee from soccer", or "Renee is buddies with Anna". */
+const list = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0]);
+
+/** "You know Renee from soccer", or "Renee is buddies with Anna". It can be several words, with commas between them. */
 export function knows(who: string, how: string, whom: string) {
+  const words = how.split(",").map((word) => word.trim()).filter(Boolean);
+  const are = words.filter((word) => ARE.includes(word.toLowerCase()));
+  const from = words.filter((word) => !are.includes(word) && word.toLowerCase() !== "happenstance");
+  const chance = words.length > are.length + from.length ? `${from.length ? "," : ""} by happenstance` : "";
   const you = who === "You";
-  const phrase = PHRASES[how.toLowerCase()];
-  return phrase ? `${who} ${phrase[you ? 0 : 1]} ${whom}` : `${who} ${you ? "know" : "knows"} ${whom} from ${how}`;
+  const start = are.length ? `${you ? "are" : "is"} ${list(are)} with` : you ? "know" : "knows";
+  return `${who} ${start} ${whom}${from.length ? ` from ${list(from)}` : ""}${chance}`;
 }
 
 /** How the visitor is connected to someone, in one line. Nothing for made-up people. */
 export function sayTie({ id, name, near, how, asks, via }: Person, everyone: Person[]): string | undefined {
   if (!near || id === MY_ID) return undefined;
-  if (asks) return `${name} says they ${knows("You", how ?? "", "you").replace(/^You /, "")}`;
+  if (asks) return `${name} says ${knows("You", how ?? "", "you").replace(/^You/, "they")}`;
   if (near === 1) return how ? knows("You", how, name) : name;
   const friend = via && everyone.find((person) => person.id === via[0]);
   return friend ? knows(name, via[1], friend.name) : `You haven’t met ${name} yet`;

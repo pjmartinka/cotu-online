@@ -29,7 +29,10 @@ const CONNECTIONS = "Connections";
 const CONNECTION_COLUMNS = ["Person", "Knows", "From where", "Said by", "Since", "Person ID", "Knows ID"];
 const MOST_CONNECTIONS = 10000;
 const TIES_AT_ONCE = 60;
-const WORD_LENGTH = 24;
+// Offered to people along with the words at the top of Groups.
+const MORE_WORDS = ["apps", "dinners", "happenstance"];
+const WORDS_LENGTH = 60; // It can be several, with commas between them.
+const MOST_WORDS = 3;
 const NOT_REALLY = "don't know each other";
 const APART = "keep apart";
 const BOTH = "Both";
@@ -411,7 +414,13 @@ function readTies(book, people) {
   groups.titles.forEach((how, i) => {
     if (i === 0 || i === column || !how) return;
     const members = groups.rows.filter((row) => row[i] === true).map((row) => String(row[column])).filter((id) => ids.has(id));
-    members.forEach((a, n) => members.slice(n + 1).forEach((b) => ties.has(pairOf(a, b)) || ties.set(pairOf(a, b), { how: how.slice(0, WORD_LENGTH), by: "" })));
+    members.forEach((a, n) =>
+      members.slice(n + 1).forEach((b) => {
+        const words = new Set((ties.get(pairOf(a, b)) || { how: how }).how.split(", "));
+        if (words.size < MOST_WORDS) words.add(how);
+        ties.set(pairOf(a, b), { how: [...words].join(", "), by: "" });
+      }),
+    );
   });
   // Rows filled in by hand only have names. A name that was changed there wins over the ID beside it.
   const idFor = (name, id) => {
@@ -424,7 +433,7 @@ function readTies(book, people) {
     const [a, b] = [idFor(one, String(oneId || "")), idFor(other, String(otherId || ""))];
     if (!a || !b || a === b) return;
     if (a !== oneId || b !== otherId) tab.getRange(table.from + i, CONNECTION_COLUMNS.indexOf("Person ID") + 1, 1, 2).setNumberFormat("@").setValues([[a, b]]);
-    const word = String(how).trim().slice(0, WORD_LENGTH) || GROUP_WORDS[0];
+    const word = String(how).trim().slice(0, WORDS_LENGTH) || GROUP_WORDS[0];
     // Only the first person said so, unless it came from the Sheet or both agree.
     ties.set(pairOf(a, b), { how: word, by: by && by !== BOTH ? a : "", row: table.from + i, ids: [a, b] });
   });
@@ -447,7 +456,7 @@ function saveTies(book, asked, me, people) {
       const tie = ties.get(pairOf(me.id, friend.id));
       // Whoever keeps the Sheet can undo this one, by deleting the row.
       if (tie && (tie.how === APART || one.unlessKnown)) continue;
-      const how = one.apart ? APART : one.no ? NOT_REALLY : plainText(one.how, WORD_LENGTH);
+      const how = one.apart ? APART : one.no ? NOT_REALLY : plainText(one.how, WORDS_LENGTH);
       if (!how || (!one.apart && !one.no && (how === APART || how === NOT_REALLY))) continue;
       if (!tie && one.no) continue;
       const agreed = isTie(tie) && tie.by !== me.id;
@@ -548,7 +557,7 @@ function whatTheySee(book, me, { master, invite }, people, going, vouches) {
     you: me && { id: me.id, key: me.key, name: me.name, look: me.look, home: me.home, favorite: me.favorite, says: me.says },
     going: going.filter(([, id]) => visible.has(id)),
     vouches: vouches.filter(([, , , id]) => close.has(id)),
-    words: [...new Set(groups)],
+    words: [...new Set([...groups, ...MORE_WORDS])],
     // Whose link this is, until there's a character.
     inviter: !me && eyes ? eyes.id : undefined,
     // Whether they may say "that's me" about someone.

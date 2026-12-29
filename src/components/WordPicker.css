@@ -8,13 +8,17 @@
   padding: 0 14px;
 }
 
+.city .words .gold {
+  margin-left: auto;
+}
+
 .city .words button[aria-pressed="true"] {
   background: var(--gold);
 }
 
 .words input {
   box-sizing: border-box;
-  flex: 1 1 130px;
+  flex: 1 0 100%;
   min-width: 0;
   height: 44px;
   padding: 0 14px;

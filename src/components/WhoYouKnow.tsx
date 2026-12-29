@@ -15,7 +15,7 @@ type Props = {
   /** Whoever sent the invite. */
   inviter?: Person;
   words: string[];
-  onDone: (ties: MyTie[]) => void;
+  onDone: (ties: MyTie[], inviter?: Person) => void;
 };
 
 /** Two quick questions for someone who just moved in. Both can be skipped. */
@@ -24,6 +24,8 @@ export function WhoYouKnow(props: Props) {
   const [{ friends, inviter, words, onDone }] = useState(props);
   const [first, setFirst] = useState<MyTie[]>();
   const [picked, setPicked] = useState<Record<string, string>>({});
+  // Whoever is next is likely from the same place.
+  const [last, setLast] = useState(words[0] ?? "buddies");
   const [all, setAll] = useState(false);
   // Whoever the inviter knows is likeliest.
   const others = friends.filter(({ id }) => id !== inviter?.id).sort((a, b) => (a.near ?? 3) - (b.near ?? 3) || a.name.localeCompare(b.name));
@@ -35,7 +37,7 @@ export function WhoYouKnow(props: Props) {
           <PersonPicture look={inviter.look} width={84} height={88} crop="head" />
           <h2>How do you know {inviter.name}?</h2>
         </div>
-        <WordPicker words={words} onPick={(how) => setFirst([{ who: inviter.id, how }])} />
+        <WordPicker words={words} action="Next" onPick={(how) => setFirst([{ who: inviter.id, how }])} />
         <div className="popup-end">
           <button type="button" onClick={() => setFirst([{ who: inviter.id, no: true }])}>I don’t, someone passed this along</button>
         </div>
@@ -53,13 +55,17 @@ export function WhoYouKnow(props: Props) {
             <button
               type="button"
               aria-pressed={id in picked}
-              onClick={() => setPicked(({ [id]: was, ...rest }) => (was === undefined ? { ...rest, [id]: words[0] ?? "buddies" } : rest))}
+              onClick={() => setPicked(({ [id]: was, ...rest }) => (was === undefined ? { ...rest, [id]: last } : rest))}
             >
               <PersonPicture look={look} width={64} height={68} crop="head" />
               <span>{name}</span>
             </button>
             {id in picked && (
-              <select aria-label={`How you know ${name}`} value={picked[id]} onChange={(event) => setPicked({ ...picked, [id]: event.target.value })}>
+              <select aria-label={`How you know ${name}`} value={picked[id]} onChange={(event) => {
+                  setPicked({ ...picked, [id]: event.target.value });
+                  setLast(event.target.value);
+                }}
+              >
                 {words.map((word) => <option key={word}>{word}</option>)}
               </select>
             )}
@@ -68,7 +74,7 @@ export function WhoYouKnow(props: Props) {
       </ul>
       <div className="popup-end">
         {!all && others.length > FACES && <button type="button" onClick={() => setAll(true)}>More faces</button>}
-        <button type="button" className="gold" onClick={() => onDone([...(first ?? []), ...ties])}>{ties.length ? "Done" : "Skip"}</button>
+        <button type="button" className="gold" onClick={() => onDone([...(first ?? []), ...ties], inviter)}>{ties.length ? "Done" : "Skip"}</button>
       </div>
     </section>
   );

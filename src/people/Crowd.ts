@@ -148,6 +148,20 @@ export class Crowd {
     });
   }
 
+  /** Someone new turns up next to whoever invited them. */
+  putBeside(id: string, hostId: string) {
+    const [w, host] = [id, hostId].map((each) => this.walkers.find(({ person }) => person.id === each));
+    if (!w || !host || host.flight || host.up) return;
+    // To the right if there's room, or else wherever there is.
+    const [right, down] = this.sight.right;
+    const spots = [0, Math.PI, -0.8, 0.8, 2.3, -2.3].map((turn): Flat => [host.x + (right * Math.cos(turn) - down * Math.sin(turn)) * 16, host.y + (down * Math.cos(turn) + right * Math.sin(turn)) * 16]);
+    const spot = spots.find((each) => this.clearWay(host, ...each));
+    if (!spot) return;
+    [w.x, w.y] = spot;
+    w.streets = undefined;
+    w.fresh = false;
+  }
+
   /**
    * Sends people to events, one spot for each person's id. "now" is for the start,
    * when they're already there. Everyone else is free to wander off.

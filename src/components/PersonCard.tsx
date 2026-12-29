@@ -62,7 +62,7 @@ export function PersonCard({ person, everyone, vouched, words, onKnow, onClose }
       {view === "words" && (
         <div className="person-end">
           <p>How do you know {name}?</p>
-          <WordPicker words={words} current={near === 1 ? how : undefined} onPick={(word) => say({ who: id, how: word })} />
+          <WordPicker words={words} current={near === 1 ? how : undefined} action="Done" onPick={(word) => say({ who: id, how: word })} />
         </div>
       )}
       {view === "more" && (

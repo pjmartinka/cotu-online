@@ -427,8 +427,9 @@ export function CityMap() {
           friends={friends ?? []}
           inviter={inviter}
           words={words ?? []}
-          onDone={(ties) => {
+          onDone={(ties, host) => {
             if (ties.length) know(ties);
+            if (host) world.current?.crowd.putBeside(MY_ID, host.id);
             setStage("play");
             setToFollow(MY_ID);
           }}
