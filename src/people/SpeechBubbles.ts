@@ -1,5 +1,5 @@
 import type { View } from "../map/View";
-import type { Walker } from "./Crowd";
+import { type Walker, sizeOf } from "./Crowd";
 import "./SpeechBubbles.css";
 
 const CLOSE = 16.6; // The zoom level where people start talking.
@@ -56,7 +56,7 @@ export class SpeechBubbles {
     if (!spot) return;
     const half = this.bubble.offsetWidth / 2 + EDGE;
     const x = Math.max(half, Math.min(view.width - half, spot.x));
-    this.bubble.style.translate = `calc(${x}px - 50%) calc(${spot.y - tall * 1.22}px - 100%)`;
+    this.bubble.style.translate = `calc(${x}px - 50%) calc(${spot.y - tall * sizeOf(spot.walker) * 1.22}px - 100%)`;
     this.bubble.style.setProperty("--tail", `${spot.x - x}px`);
   }
 

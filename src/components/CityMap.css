@@ -36,7 +36,8 @@
 }
 
 [data-stage="maker"] .wordmark,
-[data-stage="who"] .wordmark {
+[data-stage="who"] .wordmark,
+[data-stage="know"] .wordmark {
   visibility: hidden;
 }
 
@@ -72,6 +73,17 @@
   justify-items: center;
   gap: 14px;
   width: max-content;
+}
+
+.welcome-from {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 18px 2px 10px;
+  border-radius: 20px;
+  background: rgb(252 250 245 / 0.9);
+  font-size: 1.25rem;
 }
 
 .city .gold {
@@ -188,6 +200,20 @@
   color: var(--paper);
   font-size: 1.15rem;
   pointer-events: none;
+}
+
+/* Tapping it says more. */
+.city button.following {
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 4px 18px 6px;
+  border: 0;
+  border-radius: 16px;
+  background: rgb(43 42 53 / 0.82);
+  color: var(--paper);
+  font-size: 1.15rem;
+  line-height: 1.2;
+  pointer-events: auto;
 }
 
 .trouble {

@@ -3,7 +3,7 @@
 // each lasts, are in draw/together.ts.
 import type { Flat } from "../map/ground";
 import { type TogetherName, TOGETHER, togetherFor } from "./draw/together";
-import type { Crowd, Walker } from "./Crowd";
+import { type Crowd, type Walker, sizeOf } from "./Crowd";
 import { knockOver } from "./play";
 
 export type Group = {
@@ -31,10 +31,10 @@ const lately: TogetherName[] = [];
 
 const isReady = (crowd: Crowd, w: Walker) => crowd.groups.length < MOST && crowd.isFree(w);
 
-/** Everyone else who's free, closest first. */
+/** Everyone else who's free, closest first. Only those drawn the same size, or the two wouldn't line up. */
 function others(crowd: Crowd, w: Walker) {
   const away = (o: Walker) => Math.hypot(o.x - w.x, o.y - w.y);
-  return crowd.walkers.filter((o) => o !== w && crowd.isFree(o)).sort((a, b) => away(a) - away(b)).map((o) => ({ o, far: away(o) }));
+  return crowd.walkers.filter((o) => o !== w && crowd.isFree(o) && sizeOf(o) === sizeOf(w)).sort((a, b) => away(a) - away(b)).map((o) => ({ o, far: away(o) }));
 }
 
 /** Finds someone with a like mind, or two, within this many meters. Says whether it worked. */
@@ -111,7 +111,7 @@ export function carryOnTogether(crowd: Crowd, group: Group, seconds: number, awa
   const { tall, steep } = crowd.sight;
   members.forEach((w, i) => {
     [w.x, w.y] = spotOf(crowd, group, i);
-    w.up = ((TOGETHER[name].spots[i][1] ?? 0) * tall) / PERSON / steep;
+    w.up = ((TOGETHER[name].spots[i][1] ?? 0) * tall * sizeOf(w)) / PERSON / steep;
   });
   return true;
 }
@@ -130,7 +130,7 @@ function begin(crowd: Crowd, group: Group, lasts: [number, number]) {
 function spotOf(crowd: Crowd, { name, members, at, meeting }: Group, i: number): Flat {
   const { tall, right } = crowd.sight;
   const way = !meeting && facesLeft(members[0], crowd) ? -1 : 1;
-  const off = (TOGETHER[name].spots[i][0] * way * tall) / PERSON;
+  const off = (TOGETHER[name].spots[i][0] * way * tall * sizeOf(members[0])) / PERSON;
   return [at[0] + right[0] * off, at[1] + right[1] * off];
 }
 

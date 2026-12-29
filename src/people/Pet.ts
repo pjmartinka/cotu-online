@@ -31,14 +31,14 @@ const PETS: PetKind[] = [
   { name: "Raf", home: [-122.654, 45.514], roam: 340, draw: drawCat({ white: "#fffdf7", whiskers: "#fffdf7", eyes: "#f2b632" }), speed: 3.2, pouncy: 0, sleepy: 0.45 },
   // Hangs around the block Hopscotch is on.
   { name: "Spoon", home: [-122.65549, 45.51559], roam: 90, draw: drawCat({ whiskers: "#77747f", eyes: "#ffe03d" }), speed: 3.2, pouncy: 0.75, sleepy: 0.2 },
-  // Lives with someone in the shared town, so only their friends see her.
+  // Lives with someone in the shared town, so only whoever may see their home sees her.
   { name: "Mollie", home: "8d04a1d8-f18a-463e-9454-43f4206c05df", roam: 200, draw: drawDog, speed: 1.3, stamina: 14, pouncy: 0, sleepy: 0.6, old: true },
 ];
 
 /** Every pet with a home in this town. Whoever is still where they were stays as they are. */
 export function petsFor(crowd: Crowd, people: Person[], known: Pet[]): Pet[] {
   return PETS.flatMap((kind) => {
-    const spot = typeof kind.home === "string" ? people.find((person: Me) => person.id === kind.home || person.townId === kind.home)?.home : kind.home;
+    const spot = typeof kind.home === "string" ? people.find((person: Me) => (person.id === kind.home || person.townId === kind.home) && !person.homeHidden)?.home : kind.home;
     if (!spot) return [];
     const home = toMeters(...spot);
     return known.find((pet) => pet.kind === kind && `${pet.home}` === `${home}`) ?? new Pet(crowd, kind, home);

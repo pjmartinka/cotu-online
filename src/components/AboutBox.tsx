@@ -88,9 +88,9 @@ const SOURCES: { heading: string; entries: Entry[] }[] = [
         spec: "The next six weeks, read only, with an invite. Otherwise made up.",
       },
       {
-        what: "Characters, speech bubbles, who’s going, vouches",
+        what: "Characters, speech bubbles, who’s going, vouches, who knows whom",
         from: [["A Google Sheet"]],
-        spec: "Shared with an invite, and otherwise kept only in your browser. Homes are saved as a rough circle, never the spot you tapped.",
+        spec: "Shared with an invite, and otherwise kept only in your browser. Homes are saved as a rough circle, never the spot you tapped, and only reach people you both say you know. Vouches reach friends and their friends.",
       },
     ],
   },

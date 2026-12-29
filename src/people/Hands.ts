@@ -2,7 +2,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { type Flat, toMeters } from "../map/ground";
 import { metersPerPixel } from "../map/View";
 import type { Ball } from "./Ball";
-import type { Crowd, Walker } from "./Crowd";
+import { type Crowd, type Walker, sizeOf } from "./Crowd";
 import { type PeopleLayer, heightAt } from "./PeopleLayer";
 import { standOn } from "./piles";
 import { letGo, pickUp } from "./play";
@@ -165,7 +165,7 @@ export class Hands {
   private carry({ walker, path }: Touch, x: number, y: number) {
     const { play } = walker;
     if (play?.kind !== "held") return;
-    [[walker.x, walker.y], walker.up] = this.hangingFrom(x, y + heightAt(this.map.getZoom()) * HANG);
+    [[walker.x, walker.y], walker.up] = this.hangingFrom(x, y + heightAt(this.map.getZoom()) * sizeOf(walker) * HANG);
     const swing = Math.max(-0.9, Math.min(0.9, this.speed({ path })[0] * 0.0009));
     play.angle += (swing - play.angle) * 0.3;
     this.map.triggerRepaint();
@@ -234,7 +234,7 @@ export class Hands {
       const here = this.at(event);
       touch.path = this.recent(touch, event);
       const [right, down] = this.speed(touch);
-      const head = Math.hypot(right, down) < GENTLE && this.people.headUnder(here.x, here.y + heightAt(this.map.getZoom()) * HANG, walker);
+      const head = Math.hypot(right, down) < GENTLE && this.people.headUnder(here.x, here.y + heightAt(this.map.getZoom()) * sizeOf(walker) * HANG, walker);
       if (head) {
         standOn(this.crowd, head.walker, walker, head.off, head.drop);
         this.map.triggerRepaint();

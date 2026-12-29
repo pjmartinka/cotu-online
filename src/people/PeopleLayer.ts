@@ -3,7 +3,7 @@ import { type Box, type Cell, PictureSheet } from "../map/PictureSheet";
 import { type Corners, Quads } from "../map/Quads";
 import { View, byZoom, metersPerPixel } from "../map/View";
 import type { Ball } from "./Ball";
-import type { Crowd, Walker } from "./Crowd";
+import { type Crowd, type Walker, sizeOf } from "./Crowd";
 import type { Pet } from "./Pet";
 import { type Group, facesLeft } from "./mingle";
 import type { Puff } from "./play";
@@ -107,15 +107,18 @@ export class PeopleLayer implements CustomLayerInterface {
 
   /** Whoever is drawn at this spot on the screen, or within a few pixels of it. */
   personAt(x: number, y: number, margin: number): Walker | undefined {
-    const tall = heightAt(this.map.getZoom());
+    const usual = heightAt(this.map.getZoom());
     const outside = (value: number, low: number, high: number) => Math.max(low - value, value - high, 0);
     return this.placed
-      .map(({ walker, x: left, y: feet }) => ({
-        walker,
-        gap: Math.hypot(outside(x, left - tall * 0.2, left + tall * 0.2), outside(y, feet - tall, feet)),
-        distance: Math.hypot(left - x, feet - tall / 2 - y),
-      }))
-      .filter(({ walker, gap }) => gap < margin && (walker.isMe || !this.behindBuilding(walker, tall)))
+      .map(({ walker, x: left, y: feet }) => {
+        const tall = usual * sizeOf(walker);
+        return {
+          walker,
+          gap: Math.hypot(outside(x, left - tall * 0.2, left + tall * 0.2), outside(y, feet - tall, feet)),
+          distance: Math.hypot(left - x, feet - tall / 2 - y),
+        };
+      })
+      .filter(({ walker, gap }) => gap < margin && (walker.isMe || !this.behindBuilding(walker, usual)))
       .sort((a, b) => a.gap - b.gap || a.distance - b.distance)[0]?.walker;
   }
 
@@ -131,7 +134,7 @@ export class PeopleLayer implements CustomLayerInterface {
       .filter(({ walker }) => walker !== dropped && this.canCarry(walker))
       .map(({ walker, x: left, y: feet }) => {
         const angle = walker.play?.angle ?? 0;
-        const head = headHeight(walker.person.look) * tall;
+        const head = headHeight(walker.person.look) * tall * sizeOf(walker);
         return { walker, off: (x - left - Math.sin(angle) * head) / tall, drop: (feet - Math.cos(angle) * head - y) / tall };
       })
       .filter(({ walker, off, drop }) => Math.abs(off) < REACH && drop < 1.1 && drop > -0.6 && (walker.isMe || !this.behindBuilding(walker, tall)) && !crowd.piles.some(({ members }) => members.slice(0, -1).some((member) => member.walker === walker)))
@@ -318,7 +321,8 @@ export class PeopleLayer implements CustomLayerInterface {
     const { quads, crowd } = this;
     const { play, person, isMe } = walker;
     const { look } = person;
-    const scale = heightAt(view.zoom) / 150;
+    const bigness = sizeOf(walker);
+    const scale = (heightAt(view.zoom) / 150) * bigness;
     const left = walker.dx * Math.cos(view.bearing) + walker.dy * Math.sin(view.bearing) < -0.1;
     const phase = i * 1.7;
     const standing = view.standingAt(walker.x, walker.y, walker.up);
@@ -348,7 +352,7 @@ export class PeopleLayer implements CustomLayerInterface {
     }
 
     if (balloon > 0) {
-      const size = BALLOON_SCALE * balloon * (0.75 + 0.25 * clamp((view.zoom - 11) / 3));
+      const size = BALLOON_SCALE * bigness * balloon * (0.75 + 0.25 * clamp((view.zoom - 11) / 3));
       const handX = x + HAND.x * scale * (left ? -1 : 1);
       const handY = y + HAND.y * scale;
       const knotX = handX + Math.sin(time * 1.3 + phase) * 4;
@@ -392,7 +396,7 @@ export class PeopleLayer implements CustomLayerInterface {
     // Between two people, a name would cover the face below.
     const named = onTop ? 0 : isMe ? 1 : Math.max(clamp((view.zoom - NAMES_FROM) * 3), play ? 1 : 0);
     if (named > 0) {
-      const size = isMe ? 0.5 : 0.42;
+      const size = isMe ? 0.5 : bigness < 1 ? 0.35 : 0.42;
       const wide = (NAME.width * size) / 2;
       const name = sheet.get("name", `${i}`, (pen) => drawName(pen, person.name, isMe));
       quads.addBox(view, name, x - wide, y + 6, x + wide, y + 6 + NAME.height * size, { depth, solid: named, hides: isMe ? 0 : hides });
@@ -405,7 +409,7 @@ export class PeopleLayer implements CustomLayerInterface {
     const { x, y } = view.place(...at, 0);
     if (x < -250 || y < -150 || x > view.width + 250 || y > view.height + 450) return;
     const { loop, spots, alias } = TOGETHER[name];
-    const scale = heightAt(view.zoom) / 150;
+    const scale = (heightAt(view.zoom) / 150) * sizeOf(members[0]);
     const left = facesLeft(members[0], crowd);
     const looks = members.map(({ person }) => person.look);
     const redrawn = left && looks.some(hasWords);

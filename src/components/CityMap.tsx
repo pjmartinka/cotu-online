@@ -17,34 +17,39 @@ import type { MapStatus } from "../map/types";
 import { type Person, crew } from "../people/crew";
 import type { Look } from "../people/look";
 import { HOME_RADIUS, MY_ID, blurHome } from "../people/me";
+import { sayTie } from "../town/ties";
 import { useTown } from "../town/useTown";
 import type { Emanata } from "../vouches/Emanata";
 import { watchTraffic } from "../traffic/feed";
 import { AboutBox } from "./AboutBox";
 import { EventsPanel } from "./EventsPanel";
 import { HomeScreenTip } from "./HomeScreenTip";
+import { LinkBox } from "./LinkBox";
 import { Logo } from "./Logo";
 import { Maker } from "./Maker";
+import { PersonCard } from "./PersonCard";
 import { PersonPicture } from "./PersonPicture";
 import { RequestBox } from "./RequestBox";
 import { SayBox } from "./SayBox";
 import { SearchBar } from "./SearchBar";
 import { WeatherCorner, WeatherSky, useWeather } from "./WeatherSky";
 import { WhoAreYou } from "./WhoAreYou";
+import { WhoYouKnow } from "./WhoYouKnow";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./CityMap.css";
 
 // It needs the map library, which only works inside a browser.
 const PlaceCard = dynamic(() => import("./PlaceCard").then((all) => all.PlaceCard), { ssr: false });
 
-/** Opening screen, "which one is you?", character maker, picking two spots, then the map itself. */
-type Stage = "welcome" | "who" | "maker" | "home" | "favorite" | "play";
+/** Opening screen, "which one is you?", character maker, picking two spots, "who do you know?", then the map itself. */
+type Stage = "welcome" | "who" | "maker" | "home" | "favorite" | "know" | "play";
 type Draft = Partial<Person>;
 
 const WHOLE_CITY = { center: [-122.665, 45.53] as LngLat, zoom: 11.9 };
 const LEAST_GUESTS = 2;
 const FAVORITE_RADIUS = 130;
 const EVENT_ZOOM = 16.7;
+const TAP_LINE = 8000; // Milliseconds to show who was tapped.
 
 // Down the screen, in the map's own directions.
 const TOWARD_US = Math.PI / 2 + (START.bearing * Math.PI) / 180;
@@ -60,6 +65,7 @@ function placeInRing([longitude, latitude]: LngLat, i: number, count: number): F
 const TROUBLES = {
   unreachable: "Can’t reach your friends’ town right now.",
   link: "This invite link has been replaced. Ask for the new one.",
+  worn: "This invite link has worn out. Ask for a new one.",
   full: "The town is full, so your character is only on this device.",
 };
 
@@ -80,14 +86,18 @@ export function CityMap() {
   const gathered = useRef(false);
   const summonedFor = useRef<string>(undefined);
   const [arrived, setArrived] = useState(false);
-  const { loaded, me, save, claim, invite, friends, everyone, mute, events, go, vouched, vouch, vouchesWait, waiting, trouble, retry, dismiss } = useTown();
+  const { loaded, me, save, claim, invite, friends, everyone, cast, seek, words, know, inviter, mayClaim, arriving, mute, events, go, vouched, vouch, vouchesWait, waiting, trouble, retry, dismiss } = useTown();
   const invited = invite !== undefined;
   const weather = useWeather();
   const [panel, setPanel] = useState(false);
   const [pickedId, setPickedId] = useState<string>();
   const [spotKey, setSpotKey] = useState<string>();
   /** The box in the middle of the screen, when one is open. */
-  const [box, setBox] = useState<"request" | "about">();
+  const [box, setBox] = useState<"request" | "about" | "invite" | "device">();
+  /** Someone who was just tapped. */
+  const [tappedId, setTappedId] = useState<string>();
+  /** Whose card is open. */
+  const [cardId, setCardId] = useState<string>();
   /** The box for giving my character something to say, when it's open. */
   const [saying, setSaying] = useState<"shown" | "typing">();
   const [typing, setTyping] = useState(false);
@@ -120,9 +130,15 @@ export function CityMap() {
       made.hands.onTap = (walker) => {
         setSaying(walker.isMe ? "shown" : undefined);
         setHere(undefined);
+        setTappedId(walker.isMe ? undefined : walker.person.id);
+        setCardId(undefined);
       };
       // Only reached when nobody was tapped.
-      made.map.on("click", () => setSaying(undefined));
+      made.map.on("click", () => {
+        setSaying(undefined);
+        setTappedId(undefined);
+        setCardId(undefined);
+      });
 
       // The library reports "load" even when the city data failed to arrive, so
       // an earlier failure has to win.
@@ -161,12 +177,12 @@ export function CityMap() {
   // from the shared town starts over.
   const known = me !== undefined;
   useEffect(() => {
-    if (loaded) setStage((now) => (now === undefined || now === "play" ? (known ? "play" : "welcome") : now));
+    if (loaded) setStage((now) => (known ? (now === undefined || now === "welcome" ? "play" : now) : now === undefined || now === "play" ? "welcome" : now));
   }, [loaded, known]);
 
   useEffect(() => {
-    if (arrived && loaded) world.current?.crowd.setPeople(everyone, MY_ID);
-  }, [arrived, loaded, everyone]);
+    if (arrived && loaded) world.current?.crowd.setPeople(cast, MY_ID);
+  }, [arrived, loaded, cast]);
 
   useEffect(() => {
     if (arrived && loaded) emanata.current?.update(vouched);
@@ -183,10 +199,16 @@ export function CityMap() {
   useEffect(() => {
     const camera = world.current?.camera;
     if (!ready || !camera) return;
-    camera.allow(stage === "welcome" || (stage === "play" && !panel && !box && !typing && !searching && !here));
+    camera.allow(stage === "welcome" || (stage === "play" && !panel && !box && !typing && !searching && !here && !cardId));
     if (stage === "welcome") camera.begin();
     else if (stage !== "play") camera.stop();
-  }, [ready, stage, panel, box, typing, searching, here]);
+  }, [ready, stage, panel, box, typing, searching, here, cardId]);
+
+  useEffect(() => {
+    if (!tappedId) return;
+    const timer = window.setTimeout(() => setTappedId(undefined), TAP_LINE);
+    return () => window.clearTimeout(timer);
+  }, [tappedId]);
 
   const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
 
@@ -223,7 +245,7 @@ export function CityMap() {
     if (guestList !== summonedFor.current) crowd.summon(guests);
     summonedFor.current = guestList;
     gathered.current = true;
-  }, [ready, spots, picked, everyone]);
+  }, [ready, spots, picked, cast]);
 
   const lookAt = (event?: TownEvent) => {
     setHere(undefined);
@@ -281,19 +303,22 @@ export function CityMap() {
 
   const moveIn = (person: Person) => {
     save(person);
+    // Someone new says who they know first, if there's anyone to know.
+    if (!me && words && friends?.length) return setStage("know");
     setStage("play");
-    setToFollow(true);
+    setToFollow(MY_ID);
   };
 
-  // Once the new character is really on the map, go see them.
-  const [toFollow, setToFollow] = useState(false);
+  // Once they're really on the map, go see them.
+  const [toFollow, setToFollow] = useState<string>();
   useEffect(() => {
-    const walker = toFollow && world.current?.crowd.walkers.find((w) => w.isMe);
+    const walker = toFollow && world.current?.crowd.walkers.find(({ person }) => person.id === toFollow);
     if (!walker) return;
-    setToFollow(false);
-    setSaying("shown");
+    setToFollow(undefined);
+    setHere(undefined);
+    if (walker.isMe) setSaying("shown");
     world.current?.camera.followWalker(walker);
-  }, [toFollow, everyone]);
+  }, [toFollow, cast]);
 
   const finishMaker = (name: string, look: Look) => {
     if (me) moveIn({ ...me, name, look });
@@ -309,11 +334,9 @@ export function CityMap() {
   };
 
   const goTo = (id: string) => {
-    const walker = world.current?.crowd.walkers.find(({ person }) => person.id === id);
-    if (!walker) return;
-    setHere(undefined);
-    if (walker.isMe) setSaying("shown");
-    world.current?.camera.followWalker(walker);
+    // In a big town, they may not be out today.
+    if (id !== MY_ID) seek(id);
+    setToFollow(id);
   };
   const findMe = () => goTo(MY_ID);
 
@@ -325,7 +348,16 @@ export function CityMap() {
   };
 
   const closeCard = useCallback(() => setHere(undefined), []);
+  const closePerson = useCallback(() => setCardId(undefined), []);
   const closeBox = useCallback(() => setBox(undefined), []);
+
+  /** For someone without a character who wants to do more than look. */
+  const needCharacter = () => setStage(mayClaim ? "who" : "maker");
+  const card = everyone.find(({ id }) => id === cardId);
+  // The line at the bottom: whoever was tapped, or the camera is following.
+  const shown = everyone.find(({ id }) => id === (tappedId ?? followed?.id));
+  const tie = shown && sayTie(shown, everyone);
+  const line = shown && (shown.id === MY_ID ? "There you are" : tie && (tappedId || shown.near !== 1 || shown.asks) ? tie : tappedId ? undefined : `Following ${shown.name}`);
 
   const favoriteName = draft.favorite && namedPlace(draft.favorite)?.name;
 
@@ -340,8 +372,14 @@ export function CityMap() {
 
       {stage === "welcome" && status !== "failed" && (
         <div className="welcome">
-          <button type="button" className="gold big" disabled={!ready} onClick={() => setStage("maker")}>
-            {ready ? "Create your character" : "Sketching the city…"}
+          {inviter && (
+            <p className="welcome-from">
+              <PersonPicture look={inviter.look} width={48} height={50} crop="head" />
+              {inviter.name} saved you a spot
+            </p>
+          )}
+          <button type="button" className="gold big" disabled={!ready || arriving} onClick={() => setStage("maker")}>
+            {!ready ? "Sketching the city…" : arriving ? "Finding you…" : "Create your character"}
           </button>
           {invited && <button type="button" disabled={!ready} onClick={() => setStage("who")}>I already have one</button>}
           <button type="button" disabled={!ready} onClick={() => setStage("play")}>Just look around</button>
@@ -351,10 +389,11 @@ export function CityMap() {
       {stage === "who" && (
         <WhoAreYou
           friends={friends}
-          onClaim={(friend) => {
-            claim(friend);
+          locked={friends !== undefined && !mayClaim}
+          onClaim={async (friend) => {
+            await claim(friend);
             setStage("play");
-            setToFollow(true);
+            setToFollow(MY_ID);
           }}
           onNew={() => setStage("maker")}
           onCancel={() => setStage(me ? "play" : "welcome")}
@@ -371,7 +410,28 @@ export function CityMap() {
             if (me) findMe();
           }}
           onMove={me && ((name, look) => startPicking({ ...me, name, look }))}
-          onNotMe={me && invited ? () => setStage("who") : undefined}
+          onNotMe={me && mayClaim ? () => setStage("who") : undefined}
+          onElsewhere={
+            me && words
+              ? (name, look) => {
+                  finishMaker(name, look);
+                  setBox("device");
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {stage === "know" && (
+        <WhoYouKnow
+          friends={friends ?? []}
+          inviter={inviter}
+          words={words ?? []}
+          onDone={(ties) => {
+            if (ties.length) know(ties);
+            setStage("play");
+            setToFollow(MY_ID);
+          }}
         />
       )}
 
@@ -420,10 +480,11 @@ export function CityMap() {
 
       {stage === "play" && !panel && (
         <div className="corner">
-          <button type="button" className="portrait" onClick={() => setStage(me || !invited ? "maker" : "who")}>
+          <button type="button" className="portrait" onClick={() => (me ? setStage("maker") : needCharacter())}>
             {me ? <PersonPicture look={me.look} width={56} height={58} crop="head" /> : null}
             <span>{me ? me.name : "Create your character"}</span>
           </button>
+          {me && words && <button type="button" onClick={() => setBox("invite")}>Invite someone</button>}
           {weather && <WeatherCorner weather={weather} />}
         </div>
       )}
@@ -441,7 +502,7 @@ export function CityMap() {
           onGo={me ? go : undefined}
           onNeedCharacter={() => {
             setPanel(false);
-            setStage(invited ? "who" : "maker");
+            needCharacter();
           }}
           onClose={() => setPanel(false)}
         />
@@ -458,7 +519,7 @@ export function CityMap() {
           onVouch={me ? vouch : undefined}
           onNeedCharacter={() => {
             setHere(undefined);
-            setStage(invited ? "who" : "maker");
+            needCharacter();
           }}
           onClose={closeCard}
         />
@@ -466,6 +527,12 @@ export function CityMap() {
 
       {stage === "play" && box === "request" && <RequestBox invite={invite} from={me?.name} onClose={closeBox} />}
       {stage === "play" && box === "about" && <AboutBox onRequest={() => setBox("request")} onClose={closeBox} />}
+
+      {stage === "play" && invite && (box === "invite" || box === "device") && <LinkBox invite={invite} kind={box} onClose={closeBox} />}
+
+      {card?.near && stage === "play" && !panel && !box && !searching && !here && (
+        <PersonCard key={card.id} person={card} everyone={everyone} vouched={vouched} words={words ?? []} onKnow={me && words ? (tie) => know([tie]) : undefined} onClose={closePerson} />
+      )}
 
       {me && saying && !searching && stage === "play" && !panel && !box && (
         <SayBox
@@ -480,9 +547,14 @@ export function CityMap() {
       )}
 
       {/* Kept here all along, to catch Chrome's offer whenever it comes. */}
-      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !box && !searching && trouble === "ok"} />
+      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !box && !searching && !card && !line && trouble === "ok"} />
 
-      {followed && !saying && !searching && stage === "play" && !panel && <p className="following">{followed.id === MY_ID ? "There you are" : `Following ${followed.name}`}</p>}
+      {shown && line && !card && !saying && !searching && stage === "play" && !panel && !here && !box &&
+        (shown.near ? (
+          <button type="button" className="following" data-stays onClick={() => setCardId(shown.id)}>{line}</button>
+        ) : (
+          <p className="following">{line}</p>
+        ))}
 
       {trouble !== "ok" && (stage === "play" || stage === "welcome") && (
         <div className="trouble" role="status">

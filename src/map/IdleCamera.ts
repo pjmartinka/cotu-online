@@ -107,7 +107,12 @@ export class IdleCamera {
     this.start("approach", star);
   }
 
-  private touch = () => {
+  // Reading about whoever it's following isn't a reason to lose them.
+  private touch = (event?: Event) => {
+    if (event?.target instanceof Element && event.target.closest("[data-stays]")) {
+      this.lastTouch = performance.now() / 1000;
+      return;
+    }
     this.resting = false;
     this.lastTouch = performance.now() / 1000;
     if (!this.shot) return;

@@ -60,6 +60,8 @@ Every change to the `main` branch is published automatically by
 | Standing on heads, and how easily piles fall | `src/people/piles.ts` |
 | Soccer balls, and heading, kicking and juggling them | `src/people/Ball.ts` |
 | The cats and the old dog, and where each one hangs around | `src/people/Pet.ts`, and the drawings in `src/people/draw/cat.ts` and `dog.ts` |
+| Who knows whom, in words | `src/town/ties.ts` |
+| Who is out on the map in a big town | `src/town/cast.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
 | Big boats, opening bridges, and who waits for whom | `src/traffic/Drawbridges.ts` |
 | PDX, its gates and its made-up planes | `src/traffic/airport.ts` |
@@ -358,9 +360,18 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 
 - **Two towns:** visitors without an invite see made-up people and events. The
   invite link opens the real town, kept in a Google Sheet. See "The shared town".
-- **No sign-in.** Each browser remembers its character. On another device, "I
-  already have one" lists everyone, and you tap yourself. Anyone with the link
-  could tap someone else, which is fine among friends.
+- **No sign-in.** Each browser remembers its character and a key that proves it's
+  theirs. "Use on another device", in the character maker, makes a private link
+  that carries the key along. The link on the Sheet's Invite link tab also works
+  for anyone, with a list to tap yourself in, so keep it for people who lost theirs.
+- **Who knows whom:** tap anyone, and a line says how you're connected, like "Bo
+  knows Ana from soccer". Tap the line to see more, or to say you know them too.
+- **People you haven't met** are drawn a bit smaller, unless you're both going to
+  the same event. Up to 40 people are out at once. Past that, your friends always
+  are, and everyone else takes turns by the day. Search finds everybody.
+- **What stays with friends:** where someone lives is only passed on once both
+  people say they know each other, or the Sheet says so. Vouches reach friends and
+  their friends. The script decides this, so nothing else ever leaves the Sheet.
 - **Neighbors:** made-up people fill the real town until 12 friends are in it.
 - **Home stays private.** The spot someone taps is swapped at once for a random
   one nearby, and the original is never saved.
@@ -448,6 +459,22 @@ The invite link holds the script's address and a secret word, so neither is in
 this public code. Changing the word in the Sheet turns the old link off. After
 changing the script, choose Deploy, Manage deployments, Edit, New version, so the
 link stays the same.
+
+Everyone in town can also make their own invite link, which works for ten people
+or two weeks. The Sheet has three tabs for all this:
+
+- **Groups:** a checkbox for everyone in each group. The word at the top of a
+  column is what people see, and columns can be added, renamed or doubled up.
+- **Connections:** one pair to a row, for anything Groups doesn't cover. A row here
+  beats Groups. "don't know each other" and "keep apart" work as words too, and
+  the second one hides two people from each other until the row is deleted.
+- **Invites:** every link and who made it. Writing anything under Stop turns off
+  that person's invites.
+
+Old pages keep working with a new script, and new pages with an old one, but the
+connections only show up once both are new. Once most people have something in the
+Key column of the People tab, the secret word can be changed, and nobody with a
+key will notice.
 
 ## Credits
 

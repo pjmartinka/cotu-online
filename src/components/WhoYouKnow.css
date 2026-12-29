@@ -1,0 +1,32 @@
+.know-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.know-who h2 {
+  margin: 0;
+}
+
+.know li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.city .who.know li button {
+  height: auto;
+}
+
+.know select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}

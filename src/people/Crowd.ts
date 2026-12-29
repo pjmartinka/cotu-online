@@ -26,6 +26,9 @@ const FLY_HEIGHT = 70;
 const MIDDLE = toMeters(-122.6655, 45.5205);
 const ROAM = 2300;
 
+/** People the visitor hasn't met are a bit smaller. */
+export const sizeOf = ({ person }: { person: Person }) => (person.small ? 0.72 : 1);
+
 /** Something they're busy with, such as a picnic. */
 export type Busy = { name: ActName; start: number; until: number; /** Picks the words on a sign. */ which: number; /** Which way they float, for anything on the water. */ heading: number };
 
@@ -115,7 +118,8 @@ export class Crowd {
     this.pets = petsFor(this, people, this.pets);
     this.walkers = people.map((person) => {
       const known = this.walkers.find((w) => w.person.id === person.id);
-      const stayed = known && `${known.person.home}${known.person.favorite}` === `${person.home}${person.favorite}`;
+      // Only the visitor's own character has a reason to start over at home.
+      const stayed = known && (!known.isMe || `${known.person.home}${known.person.favorite}` === `${person.home}${person.favorite}`);
       if (known && stayed) return Object.assign(known, { person });
       // Someone new starts at home. The rest are already out and about.
       const isMe = person.id === myId;

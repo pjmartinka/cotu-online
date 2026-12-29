@@ -6,7 +6,7 @@
 // https://webkit.org/?p=14787
 
 /** Everything the home screen version should start out with. */
-const KEYS = ["cotu-online.me", "cotu-online.invite", "cotu-online.plans"];
+const KEYS = ["cotu-online.me", "cotu-online.invite", "cotu-online.invite-before", "cotu-online.pass", "cotu-online.plans"];
 const ASKED = "cotu-online.home-screen-tip";
 /** Long enough to follow the steps. Cookies go along with every request, so not longer. */
 const PACKED_FOR = 60 * 60;

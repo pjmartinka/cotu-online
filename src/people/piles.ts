@@ -2,7 +2,7 @@
 // person added makes it sway more, and landing off center tips it to that side.
 // Lengths here are in people: 1 is as tall as everyone is drawn.
 import type { Flat } from "../map/ground";
-import type { Crowd, Walker } from "./Crowd";
+import { type Crowd, type Walker, sizeOf } from "./Crowd";
 import { headHeight } from "./drawPerson";
 import { begin } from "./play";
 
@@ -103,7 +103,7 @@ export function balance(crowd: Crowd, pile: Pile, seconds: number): boolean {
       walker.up = base.up + ((up + members[i].drop) * tall) / steep;
     }
     walker.play!.angle = angle;
-    const head = headHeight(walker.person.look);
+    const head = headHeight(walker.person.look) * sizeOf(walker);
     across += Math.sin(angle) * head;
     up += Math.cos(angle) * head;
   });

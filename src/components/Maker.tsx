@@ -17,10 +17,12 @@ type Props = {
   onMove?: (name: string, look: Look) => void;
   /** For a device that thinks it belongs to someone else. */
   onNotMe?: () => void;
+  /** For bringing this character to another device. */
+  onElsewhere?: (name: string, look: Look) => void;
 };
 
 /** The character maker. */
-export function Maker({ start, action, onDone, onCancel, onMove, onNotMe }: Props) {
+export function Maker({ start, action, onDone, onCancel, onMove, onNotMe, onElsewhere }: Props) {
   const [look, setLook] = useState<Look>(() => start?.look ?? starterLook());
   const [name, setName] = useState(start?.name ?? "");
   const [tab, setTab] = useState(0);
@@ -91,6 +93,7 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe }: Prop
             Go back
           </button>
         </div>
+        {onElsewhere && <button type="button" className="maker-not-me" onClick={() => finish(onElsewhere)}>Use on another device</button>}
         {onNotMe && <button type="button" className="maker-not-me" onClick={onNotMe}>This isn’t me</button>}
       </div>
 

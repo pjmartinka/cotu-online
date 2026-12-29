@@ -12,6 +12,22 @@ export type Person = {
   favorite: LngLat;
   /** Pops up in a speech bubble when someone gets close. */
   says?: string;
+} & Partial<Tie>;
+
+/** How the visitor is connected to someone. Missing in the made-up town. */
+export type Tie = {
+  /** 1 for a friend, 2 for a friend's friend, 3 for anyone further off. */
+  near: 1 | 2 | 3;
+  /** Where the visitor knows a friend from. */
+  how: string;
+  /** This friend says they know the visitor, who hasn't said so yet. */
+  asks: boolean;
+  /** The friend in between, where the two know each other from, and how many others there are. */
+  via: [id: string, how: string, others: number];
+  /** Where they live isn't passed on, so `home` is their favorite place. */
+  homeHidden: boolean;
+  /** Drawn a bit smaller, because the visitor hasn't met them. */
+  small: boolean;
 };
 
 const PARK_BLOCKS: LngLat = [-122.6832, 45.5152];

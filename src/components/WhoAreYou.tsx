@@ -8,15 +8,31 @@ import "./WhoAreYou.css";
 type Props = {
   /** Missing while the town is still loading. */
   friends?: Person[];
-  onClaim: (friend: Person) => void;
+  /** Only a private link can show who someone is. */
+  locked: boolean;
+  /** Settles once the town has answered. */
+  onClaim: (friend: Person) => Promise<void>;
   onNew: () => void;
   onCancel: () => void;
 };
 
 /** For someone already in town, on a device that doesn't know them yet. */
-export function WhoAreYou({ friends, onClaim, onNew, onCancel }: Props) {
+export function WhoAreYou({ friends, locked, onClaim, onNew, onCancel }: Props) {
   const [pickedId, setPickedId] = useState<string>();
   const picked = friends?.find(({ id }) => id === pickedId);
+  const [asking, setAsking] = useState(false);
+  if (locked) {
+    return (
+      <section className="popup who" role="dialog" aria-label="Already have a character?">
+        <h2>Bring your character over</h2>
+        <p>On the device you made it with, tap your name in the corner, then “Use on another device”. Open the link it gives you here.</p>
+        <div className="popup-end">
+          <button type="button" onClick={onCancel}>Back</button>
+          <button type="button" onClick={onNew}>I’m new here</button>
+        </div>
+      </section>
+    );
+  }
   const sorted = [...(friends ?? [])].sort((a, b) => a.name.localeCompare(b.name));
   return (
     <section className="popup who" role="dialog" aria-label="Which one is you?">
@@ -36,7 +52,19 @@ export function WhoAreYou({ friends, onClaim, onNew, onCancel }: Props) {
       <div className="popup-end">
         <button type="button" onClick={onCancel}>Back</button>
         <button type="button" onClick={onNew}>I’m new here</button>
-        <button type="button" className="gold" disabled={!picked} onClick={() => picked && onClaim(picked)}>That’s me</button>
+        <button
+          type="button"
+          className="gold"
+          disabled={!picked || asking}
+          onClick={async () => {
+            if (!picked) return;
+            setAsking(true);
+            await onClaim(picked);
+            setAsking(false);
+          }}
+        >
+          {asking ? "One moment…" : "That’s me"}
+        </button>
       </div>
     </section>
   );

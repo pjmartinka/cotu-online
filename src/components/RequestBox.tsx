@@ -11,6 +11,7 @@ const ANSWERS: Record<RequestAnswer | "failed", string> = {
   noted: "Got it. It’s on the list.",
   old: "The Sheet’s script needs updating before it can take requests.",
   link: "This invite link has been replaced. Ask for the new one.",
+  worn: "This invite link has worn out. Ask for a new one.",
   full: "The list is full. Someone should probably build a few of these first.",
   failed: "That didn’t go through. Try again in a minute.",
 };
