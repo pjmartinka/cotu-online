@@ -31,7 +31,7 @@ type Props = {
   onClose: () => void;
 };
 
-const MOODS: Record<Mood, string> = { gold: "Folks are going", gray: "No takers yet" };
+const MOODS: Record<Mood, string> = { gold: "What’s on!", gray: "Perchance?" };
 
 /** The list of what's coming up, everywhere or at one spot, or one event from it. */
 export function EventsPanel({ events, spot, picked, mood, real, waiting, people, onPick, onBack, onGo, onNeedCharacter, onClose }: Props) {
@@ -51,7 +51,7 @@ export function EventsPanel({ events, spot, picked, mood, real, waiting, people,
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
           </button>
         </header>
-        <h2 ref={heading} tabIndex={-1}>{picked ? picked.title : spot ? `What’s on at ${place}` : mood ? MOODS[mood] : "What’s on"}</h2>
+        <h2 ref={heading} tabIndex={-1}>{picked ? picked.title : spot ? `What’s on at ${place}` : mood ? MOODS[mood] : "All events"}</h2>
         {picked ? (
           <div className="event-detail">
             <p className="event-when">{whenText(picked)}{picked.place && <><br />{picked.place}</>}</p>

@@ -68,7 +68,7 @@
   display: grid;
   gap: 4px;
   box-sizing: border-box;
-  width: 250px;
+  width: 214px;
   padding: 12px;
   border: 3px solid var(--ink);
   border-radius: 20px 14px 22px 12px / 14px 22px 12px 20px;
@@ -193,7 +193,7 @@
   bottom: 0;
   left: 0;
   width: 200px;
-  height: 346px;
+  height: 416px;
   overflow: visible;
   fill: none;
   stroke: var(--ink);
@@ -267,9 +267,23 @@
 }
 
 /* Where the vines end, less half a square. */
-.bud:nth-child(1) { --over: 14px; --up: 254px; --wait: 0.3s; }
-.bud:nth-child(2) { --over: 62px; --up: 170px; --wait: 0.22s; }
-.bud:nth-child(3) { --over: 98px; --up: 86px; --wait: 0.14s; }
+.bud:nth-child(1) { --over: 14px; --up: 324px; --wait: 0.32s; }
+.bud:nth-child(2) { --over: 54px; --up: 244px; --wait: 0.25s; }
+.bud:nth-child(3) { --over: 88px; --up: 164px; --wait: 0.18s; }
+.bud:nth-child(4) { --over: 108px; --up: 84px; --wait: 0.11s; }
+
+/* Lit up while it's on. */
+.bud[aria-pressed="true"] .tile {
+  --wash: #e3a72f;
+}
+
+.bud[aria-pressed="true"] > span:last-child {
+  background: #ffe08a;
+}
+
+.bud .tile-icon {
+  stroke-width: 1.9;
+}
 
 .city [data-open] .bud {
   visibility: visible;
@@ -301,6 +315,7 @@
 }
 
 .bud small {
+  margin-top: 2px;
   display: block;
   font-size: 0.95rem;
 }

@@ -2,7 +2,6 @@ import { type ReactNode, useState } from "react";
 import type { TownEvent } from "../events/events";
 import type { MapView } from "../map/createMap";
 import type { Person } from "../people/crew";
-import { MY_ID } from "../people/me";
 import type { Weather } from "../weather/weather";
 import { PersonPicture } from "./PersonPicture";
 import { Rose } from "./Rose";
@@ -46,6 +45,8 @@ const Margin = () => (
   </svg>
 );
 
+const WEB = icon("M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M12 8.600q1.200 1.700 3 1.700-1 1.700 0 3.400-1.800 0-3 1.700-1.200-1.700-3-1.700 1-1.700 0-3.400 1.800 0 3-1.700zM12 4.500q2.300 3.500 6.500 3.750-2 3.750 0 7.500-4.200.250-6.500 3.750-2.300-3.500-6.500-3.750 2-3.750 0-7.500 4.200-.250 6.500-3.750z");
+
 type CardProps = MenuProps & {
   me: Person;
   onMaker: (tab: "Body" | "Hat") => void;
@@ -69,15 +70,15 @@ export function NameCard({ me, open, onToggle, onMaker, onSay, onMove, onElsewhe
       <div id="card-menu" className="card-menu">
         <button type="button" onClick={() => onMaker("Body")}>
           <Tile color="blue"><PersonPicture look={me.look} width={42} height={42} crop="face" /></Tile>
-          <span>Face and body</span>
+          <span>Look</span>
         </button>
         <button type="button" onClick={() => onMaker("Hat")}>
           <Tile color="red"><PersonPicture look={me.look} width={42} height={42} crop="chest" /></Tile>
-          <span>Clothes and hats</span>
+          <span>Garb</span>
         </button>
         <button type="button" onClick={onSay}>
           <Tile color="green">{BUBBLE}</Tile>
-          <span>Your message</span>
+          <span>Thoughts</span>
         </button>
         <button type="button" aria-expanded={settings} onClick={() => setSettings(!settings)}>
           <Tile color="gray">{KEY}</Tile>
@@ -101,11 +102,14 @@ type Vine = [from: Spot, bend: Spot, bend: Spot, to: Spot];
 
 // In pixels, from the middle of the rose. Each one ends at the square it holds up.
 const VINES: Vine[] = [
-  [[0, 0], [-52, -72], [44, -150], [4, -244]],
-  [[0, 0], [-6, -84], [98, -70], [52, -160]],
-  [[0, 0], [34, -52], [58, -14], [88, -76]],
+  [[0, 0], [-56, -92], [48, -190], [4, -314]],
+  [[0, 0], [-34, -110], [82, -130], [44, -234]],
+  [[0, 0], [2, -78], [112, -66], [78, -154]],
+  [[0, 0], [40, -50], [66, -10], [98, -74]],
 ];
-const CURLS = ["M-8 -190c-14 6-24-6-17-15 6-7 17-1 13 7-2 4-8 3-7-1", "M66 -108c16 4 27-7 21-17-5-8-17-4-14 5 2 4 8 4 8 0", "M52 -40c8 13 23 12 25 1 1-9-11-12-13-4-1 5 5 7 7 3", "M8 -276c2-17 20-21 25-10 4 9-7 16-12 9-2-4 2-8 5-5"];
+const CURLS = ["M-6 -196c-14 6-24-6-17-15 6-7 17-1 13 7-2 4-8 3-7-1", "M50 -176c16 4 27-7 21-17-5-8-17-4-14 5 2 4 8 4 8 0", "M84 -100c14 6 26-3 22-13-4-9-16-6-14 3 1 4 7 5 8 1", "M8 -346c2-17 20-21 25-10 4 9-7 16-12 9-2-4 2-8 5-5"];
+/** The one that holds up the invite, which not everyone has. */
+const INVITE = VINES.length - 1;
 
 /** Where a vine is after a share of the way, and which way it's growing. */
 function along([a, b, c, d]: Vine, t: number) {
@@ -118,43 +122,50 @@ function along([a, b, c, d]: Vine, t: number) {
 type RoseProps = MenuProps & {
   events?: TownEvent[];
   onEvents: (mood: Mood) => void;
+  /** Whether the lines between people show. */
+  webbed: boolean;
+  onWeb: () => void;
   /** Missing without a character or an invite. */
   onInvite?: () => void;
 };
 
 /** Everything about COTU itself, at the ends of the thorny vines that grow out of the rose. */
-export function RoseMenu({ open, onToggle, events = [], onEvents, onInvite }: RoseProps) {
+export function RoseMenu({ open, onToggle, events = [], webbed, onWeb, onEvents, onInvite }: RoseProps) {
   const taken = events.filter(({ there }) => there.length > 0).length;
-  const vines = onInvite ? VINES : VINES.slice(0, 2);
+  const vines = onInvite ? VINES : VINES.slice(0, INVITE);
   return (
     <div className="rose-menu" data-open={open || undefined}>
-      <svg className="vines" viewBox="-36 -310 200 346" aria-hidden="true">
+      <svg className="vines" viewBox="-36 -380 200 416" aria-hidden="true">
         {["vine-edge", "vine"].map((name) => (
           <g key={name} className={name}>
             {vines.map(([a, b, c, d], i) => <path key={i} pathLength="1" d={`M${a}C${b} ${c} ${d}`} />)}
-            {CURLS.map((d, i) => (i === 2 && !onInvite ? null : <path key={d} pathLength="1" className="curl" d={d} />))}
+            {CURLS.map((d) => <path key={d} pathLength="1" className="curl" d={d} />)}
           </g>
         ))}
         {vines.map((vine, i) => (
           <g key={i} className="thorns">
-            {[0.34, 0.47, 0.6, 0.73].slice(i === 2 ? 2 : 0).map((t, n) => <path key={t} className="thorn" transform={`${along(vine, t)} scale(1 ${n % 2 ? -1 : 1})`} d="M-5 -2.500L5 -12L5 -2.500z" />)}
+            {[0.34, 0.47, 0.6, 0.73].slice(i === INVITE ? 2 : 0).map((t, n) => <path key={t} className="thorn" transform={`${along(vine, t)} scale(1 ${n % 2 ? -1 : 1})`} d="M-5 -2.500L5 -12L5 -2.500z" />)}
             <path className="leaf" transform={`${along(vine, 0.66)} rotate(${i % 2 ? 50 : -50})`} d="M0 0C4 -10 16 -11 24 -3C17 5 6 7 0 0zM4 -1L17 -3" />
           </g>
         ))}
       </svg>
       <div id="rose-buds">
         <button type="button" className="bud" onClick={() => onEvents("gold")}>
-          <Tile color="blue"><b className="mark" data-mood="gold">{events.some(({ there }) => there.includes(MY_ID)) ? "!" : "?"}</b></Tile>
-          <span>What’s on<small>{events.length ? `${taken} with folks going` : "Folks are going"}</small></span>
+          <Tile color="blue"><b className="mark" data-mood="gold">!</b></Tile>
+          <span>What’s on!<small>{events.length ? `${taken} with folks going` : "Folks are going"}</small></span>
         </button>
         <button type="button" className="bud" onClick={() => onEvents("gray")}>
           <Tile color="red"><b className="mark" data-mood="gray">?</b></Tile>
-          <span>What’s on<small>{events.length ? `${events.length - taken} with no takers yet` : "No takers yet"}</small></span>
+          <span>Perchance?<small>{events.length ? `${events.length - taken} with no takers yet` : "No takers yet"}</small></span>
+        </button>
+        <button type="button" className="bud" aria-pressed={webbed} onClick={onWeb}>
+          <Tile color="gray">{WEB}</Tile>
+          <span>The web</span>
         </button>
         {onInvite && (
           <button type="button" className="bud" onClick={onInvite}>
             <Tile color="green">{FRIEND}</Tile>
-            <span>Invite someone</span>
+            <span>Invite a friend</span>
           </button>
         )}
       </div>

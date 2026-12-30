@@ -216,7 +216,8 @@ export class PeopleLayer implements CustomLayerInterface {
     for (const pet of pets) this.addPet(sheet, view, pet, now / 1000);
     for (const puff of crowd.puffs) this.addPuff(sheet, view, puff);
     this.placed = placed;
-    this.quads.draw(sheet);
+    // With the web on, people and their lines keep their color in every view.
+    this.quads.draw(sheet, this.city.faded * (1 - this.web.strength));
     const tall = heightAt(view.zoom);
     this.bubbles.update(placed, view, tall, (walker) => !walker.isMe && walker !== this.followed && this.behindBuilding(walker, tall));
 

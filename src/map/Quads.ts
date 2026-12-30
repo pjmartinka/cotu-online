@@ -94,8 +94,8 @@ export class Quads {
     this.add(view, box, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], show);
   }
 
-  /** Draws everything added since last time, in that order. */
-  draw(sheet: PictureSheet<string>) {
+  /** Draws everything added since last time, in that order. It fades along with the city, or less if asked. */
+  draw(sheet: PictureSheet<string>, faded = this.city.faded) {
     const { gl, program } = this;
     sheet.finish();
     gl.useProgram(program.program);
@@ -105,7 +105,7 @@ export class Quads {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.city.depth);
     gl.uniform1i(program.at("u_depth"), 1);
-    gl.uniform1f(program.at("u_faded"), this.city.faded);
+    gl.uniform1f(program.at("u_faded"), faded);
     // The same range the city was drawn with, so the two can be compared.
     gl.depthRange(0, 1);
     gl.disable(gl.DEPTH_TEST);

@@ -142,13 +142,15 @@ Worth reading:
 
 ## Decisions so far
 
-- **Three views, one drawing:** the coin on the road sign flips between the whole town, who
-  knows whom, and places of note. In the second, a line joins everyone who knows each
-  other, colored by how: gold for buddies, blue for school, green for sports, orange for
-  work, red for family, neighbors and roommates, purple for dinner and clubs, teal for
-  apps and happenstance, and gray for anything else. Tapping someone picks out
-  their lines. In the third, everything fades except places somebody vouches for and
+- **Two views, one drawing:** the coin on the road sign flips between the whole town
+  and places of note, where everything fades except places somebody vouches for and
   places with an event coming up. Their buildings turn gold if they were white.
+- **The web:** a switch on the rose, for either view. A line joins everyone who knows
+  each other, colored by how: gold for buddies, blue for school, green for sports,
+  orange for work, red for family, neighbors and roommates, purple for dinner and clubs,
+  teal for apps and happenstance, and gray for anything else. Your own lines are thicker
+  than the ones between other people, and some lines loop the loop. Tapping someone
+  picks out their lines.
 - **Three menus, one search bar:** the bottom row stays the same however much gets
   added. The rose holds everything about COTU and its people, the road sign everything
   about the map, and the name card everything about your own character. They're meant
@@ -443,7 +445,7 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   where its number falls along the block, usually within 100 meters, going by the
   city's street list. That's refreshed with `node scripts/update-addresses.mjs`. There are no zoom buttons: pinch,
   scroll, or press + and - on a keyboard.
-- **Speech bubbles:** tap your own character, or "Your message" on your name card,
+- **Speech bubbles:** tap your own character, or "Thoughts" on your name card,
   to give them something to say. The pencil beside it opens the character maker. It pops up for a few seconds whenever anyone gets close, one person at a
   time. In the real town it's kept in the People tab, in the Says column.
 - **Size:** people are drawn many times larger than life, or they'd be specks.

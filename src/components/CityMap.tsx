@@ -114,6 +114,8 @@ export function CityMap() {
   /** Which of the menus on the home screen is open. */
   const [menu, setMenu] = useState<Menu>();
   const [makerTab, setMakerTab] = useState<string>();
+  /** Whether the lines between people show. They can go with any view. */
+  const [webbed, setWebbed] = useState(false);
   const [mapView, setMapView] = useState<MapView>("town");
 
   useEffect(() => {
@@ -224,8 +226,10 @@ export function CityMap() {
   }, [arrived, shownView]);
 
   useEffect(() => {
-    if (arrived && world.current) world.current.people.web.pairs = pairs;
-  }, [arrived, pairs]);
+    if (!arrived || !world.current) return;
+    world.current.people.web.pairs = pairs;
+    world.current.people.web.shown = webbed && stage === "play";
+  }, [arrived, pairs, webbed, stage]);
 
   // Tapping someone picks out their own lines.
   const litId = tappedId ?? followed?.id;
@@ -250,10 +254,10 @@ export function CityMap() {
   useEffect(() => {
     const camera = world.current?.camera;
     if (!ready || !camera) return;
-    camera.allow(stage === "welcome" || (stage === "play" && mapView === "town" && !panel && !box && !menu && !typing && !searching && !here && !cardId));
+    camera.allow(stage === "welcome" || (stage === "play" && mapView === "town" && !webbed && !panel && !box && !menu && !typing && !searching && !here && !cardId));
     if (stage === "welcome") camera.begin();
     else if (stage !== "play") camera.stop();
-  }, [ready, stage, panel, box, menu, typing, searching, here, cardId, mapView]);
+  }, [ready, stage, panel, box, menu, typing, searching, here, cardId, mapView, webbed]);
 
   useEffect(() => {
     if (!tappedId) return;
@@ -533,6 +537,11 @@ export function CityMap() {
               open={menu === "rose"}
               onToggle={() => toggle("rose")}
               events={events}
+              webbed={webbed}
+              onWeb={() => {
+                navigator.vibrate?.(12);
+                setWebbed(!webbed);
+              }}
               onEvents={(mood) => showEvents({ mood })}
               onInvite={me && words ? () => openBox("invite") : undefined}
             />
