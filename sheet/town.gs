@@ -21,17 +21,15 @@ const MOST_VOUCHES = 5000;
 const VOUCHES_AT_ONCE = 50;
 const PLACE_LENGTH = 100;
 const COLUMNS = ["Name", "Near home", "Favorite place", "Look", "ID", "Last changed", "Says", "Key", "Invited by"];
-// Who knows whom. Groups has a checkbox for everyone in each group, and the word at
-// the top of a column is what people see. Connections has one pair to a row, and wins.
-// The same pair can have a few rows there, for a few words.
-const GROUPS = "Groups";
-const GROUP_WORDS = ["buddies", "soccer", "work", "school", "neighbors", "roommates", "family"];
+// Who knows whom, one pair to a row, with a word for how. There are no groups on
+// purpose: "school" is a different school for every pair. The same pair can have a
+// few rows, for a few words.
 const CONNECTIONS = "Connections";
 const CONNECTION_COLUMNS = ["Person", "Knows", "From where", "Said by", "Since", "Person ID", "Knows ID"];
 const MOST_CONNECTIONS = 10000;
 const TIES_AT_ONCE = 60;
-// Offered to people along with the words at the top of Groups.
-const MORE_WORDS = ["apps", "dinners", "happenstance"];
+// Offered to everyone, along with whatever a few pairs came up with themselves.
+const WORDS = ["buddies", "soccer", "work", "school", "neighbors", "roommates", "family", "apps", "dinner", "happenstance"];
 const WORDS_LENGTH = 60; // It can be several, with commas between them.
 const MOST_WORDS = 3;
 const NOT_REALLY = "don't know each other";
@@ -77,11 +75,8 @@ function setUp() {
   requestsTab(book);
   goingTab(book);
   vouchesTab(book);
-  groupsTab(book);
   connectionsTab(book);
   invitesTab(book);
-  // Anyone who moved in before there were groups.
-  readPeople(book.getSheetByName(PEOPLE)).forEach(({ id, name }) => listInGroups(book, id, name));
   const found = readCalendar(new Date()).length;
   console.log("All set. Found " + found + " upcoming events in " + CALENDAR + ".");
 }
@@ -102,7 +97,6 @@ function peopleTab(book) {
 const requestsTab = (book) => listTab(book, REQUESTS, REQUEST_COLUMNS, [160, 120, 600]);
 const goingTab = (book) => listTab(book, GOING, GOING_COLUMNS, [260, 160, 120, 160, 260, 260]);
 const vouchesTab = (book) => listTab(book, VOUCHES, VOUCH_COLUMNS, [260, 100, 160, 120, 160, 260]);
-const groupsTab = (book) => listTab(book, GROUPS, ["Name", ...GROUP_WORDS, "ID"], [120]);
 const connectionsTab = (book) => listTab(book, CONNECTIONS, CONNECTION_COLUMNS, [150, 150, 150, 120, 160, 260, 260]);
 const invitesTab = (book) => listTab(book, INVITES, INVITE_COLUMNS, [120, 120, 160, 80, 80, 260]);
 
@@ -156,7 +150,7 @@ function reply(asked) {
   if (asked.going && isTheirs(asked.going)) saveGoing(book, asked.going, people, events || []);
   if (asked.vouch && isTheirs(asked.vouch)) saveVouches(book, asked.vouch, people);
   // Whoever came with a friend's link knows that friend, unless they say otherwise.
-  if (who.invite && me) saveTies(book, [{ who: who.invite.person, how: GROUP_WORDS[0], unlessKnown: true }], me, people);
+  if (who.invite && me) saveTies(book, [{ who: who.invite.person, how: WORDS[0], unlessKnown: true }], me, people);
   if (asked.ties && me) saveTies(book, asked.ties, me, people);
   const going = readGoing(book, events || []);
   const vouches = readVouches(book);
@@ -356,7 +350,6 @@ function savePerson(book, sheet, asked, { me, master, invite }) {
       .setNumberFormat("@")
       .setValues([[name, writeSpot(home), writeSpot(favorite), JSON.stringify(Object.fromEntries(choices)), id, timeNow(), says, key || goodKey(asked.key), invitedBy]]);
     if (known < 0 && invite) countJoin(book, invite);
-    if (known < 0 || String(before[0]) !== name) listInGroups(book, id, name);
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
@@ -389,40 +382,11 @@ function readTable(tab, first) {
   return top < 0 ? { titles: [], rows: [], from: 1 } : { titles: values[top].map((title) => String(title).trim()), rows: values.slice(top + 1), from: top + 2 };
 }
 
-/** Puts someone new on the Groups tab, in no group yet, or changes their name there. */
-function listInGroups(book, id, name) {
-  const tab = groupsTab(book);
-  const { titles, rows, from } = readTable(tab, "Name");
-  const column = titles.indexOf("ID");
-  if (column < 0) return;
-  const known = rows.findIndex((row) => String(row[column]) === id);
-  const last = rows.reduce((found, row, i) => (row[0] || row[column] ? i : found), -1);
-  const row = from + (known < 0 ? last + 1 : known);
-  tab.getRange(row, 1).setNumberFormat("@").setValue(name);
-  if (known >= 0) return;
-  tab.getRange(row, column + 1).setNumberFormat("@").setValue(id);
-  if (column > 1) tab.getRange(row, 2, 1, column - 1).insertCheckboxes();
-}
-
 const pairOf = (a, b) => [a, b].sort().join(" ");
 
 /** Every pair of people with something to say about them, and what. */
 function readTies(book, people) {
   const ties = new Map();
-  const ids = new Set(people.map(({ id }) => id));
-  const groups = readTable(groupsTab(book), "Name");
-  const column = groups.titles.indexOf("ID");
-  groups.titles.forEach((how, i) => {
-    if (i === 0 || i === column || !how) return;
-    const members = groups.rows.filter((row) => row[i] === true).map((row) => String(row[column])).filter((id) => ids.has(id));
-    members.forEach((a, n) =>
-      members.slice(n + 1).forEach((b) => {
-        const words = new Set((ties.get(pairOf(a, b)) || { how: how }).how.split(", "));
-        if (words.size < MOST_WORDS) words.add(how);
-        ties.set(pairOf(a, b), { how: [...words].join(", "), by: "" });
-      }),
-    );
-  });
   // Rows filled in by hand only have names. A name that was changed there wins over the ID beside it.
   const idFor = (name, id) => {
     const named = people.filter((person) => person.name === String(name).trim());
@@ -434,15 +398,14 @@ function readTies(book, people) {
     const [a, b] = [idFor(one, String(oneId || "")), idFor(other, String(otherId || ""))];
     if (!a || !b || a === b) return;
     if (a !== oneId || b !== otherId) tab.getRange(table.from + i, CONNECTION_COLUMNS.indexOf("Person ID") + 1, 1, 2).setNumberFormat("@").setValues([[a, b]]);
-    // With no word, a group they share says it.
     const said = String(how).trim().slice(0, WORDS_LENGTH);
-    const before = ties.get(pairOf(a, b)) || { how: GROUP_WORDS[0] };
-    const above = before.row ? [...before.above, before.row] : [];
+    const before = ties.get(pairOf(a, b));
+    const above = before ? [...before.above, before.row] : [];
     // Only the first person said so, unless it came from the Sheet or both agree.
     const sayer = by && by !== BOTH ? a : "";
     ties.set(pairOf(a, b), {
-      how: above.length ? bothWords(before.how, said) : said || before.how,
-      by: above.length && before.by !== sayer ? "" : sayer,
+      how: before ? bothWords(before.how, said) : said || WORDS[0],
+      by: before && before.by !== sayer ? "" : sayer,
       row: table.from + i,
       above,
     });
@@ -477,7 +440,7 @@ function saveTies(book, asked, me, people) {
       if (!how || (!one.apart && !one.no && (how === APART || how === NOT_REALLY))) continue;
       if (!tie && one.no) continue;
       const agreed = isTie(tie) && tie.by !== me.id;
-      const row = tie && tie.row ? tie.row : Math.max(tab.getLastRow(), 1) + 1;
+      const row = tie ? tie.row : Math.max(tab.getLastRow(), 1) + 1;
       if (row > MOST_CONNECTIONS) return;
       if (row > tab.getMaxRows()) tab.insertRowsAfter(tab.getMaxRows(), 200);
       tab
@@ -485,7 +448,7 @@ function saveTies(book, asked, me, people) {
         .setNumberFormat("@")
         .setValues([[me.name, friend.name, how, agreed && !one.no && !one.apart ? BOTH : me.name, timeNow(), me.id, friend.id]]);
       // This row says it all now.
-      if (tie && tie.above) tie.above.forEach((other) => tab.getRange(other, 1, 1, CONNECTION_COLUMNS.length).clearContent());
+      if (tie) tie.above.forEach((other) => tab.getRange(other, 1, 1, CONNECTION_COLUMNS.length).clearContent());
       ties.set(pairOf(me.id, friend.id), { how, by: agreed ? "" : me.id, row, above: [] });
     }
     SpreadsheetApp.flush();
@@ -570,7 +533,6 @@ function whatTheySee(book, me, { master, invite }, people, going, vouches) {
   });
   const visible = new Set([...shown.map(({ id }) => id), ...(me ? [me.id] : [])]);
   const close = new Set(shown.filter(({ near }) => near !== 3).map(({ id }) => id).concat(me ? me.id : []));
-  const groups = readTable(groupsTab(book), "Name").titles.filter((title, i) => i > 0 && title && title !== "ID");
   // Someone's own word is only offered to others once a second pair uses it.
   const uses = new Map();
   for (const known of ties.values()) if (isTie(known)) known.how.split(",").map((word) => word.trim()).forEach((word) => uses.set(word, (uses.get(word) || 0) + 1));
@@ -580,7 +542,7 @@ function whatTheySee(book, me, { master, invite }, people, going, vouches) {
     you: me && { id: me.id, key: me.key, name: me.name, look: me.look, home: me.home, favorite: me.favorite, says: me.says },
     going: going.filter(([, id]) => visible.has(id)),
     vouches: vouches.filter(([, , , id]) => close.has(id)),
-    words: [...new Set([...groups, ...MORE_WORDS, ...popular])],
+    words: [...new Set([...WORDS, ...popular])],
     // Whose link this is, until there's a character.
     inviter: !me && eyes ? eyes.id : undefined,
     // Whether they may say "that's me" about someone.

@@ -461,15 +461,14 @@ changing the script, choose Deploy, Manage deployments, Edit, New version, so th
 link stays the same.
 
 Everyone in town can also make their own invite link, which works for ten people
-or two weeks. The Sheet has three tabs for all this:
+or two weeks. The Sheet has two tabs for all this:
 
-- **Groups:** a checkbox for everyone in each group. The word at the top of a
-  column is what people see, and columns can be added, renamed or doubled up.
-  Newcomers pick from the same words, plus a few listed in `sheet/town.gs`. A word
-  someone typed comes up for others once two pairs use it.
-- **Connections:** one pair to a row, for anything Groups doesn't cover. A row here
-  beats Groups, and the same pair can have a few rows for a few words. "don't know each other" and "keep apart" work as words too, and
-  the second one hides two people from each other until the row is deleted.
+- **Connections:** who knows whom, one pair to a row, with a word for how. The word
+  belongs to that pair alone, so "school" can be a different school in every row.
+  The same pair can have a few rows for a few words. "don't know each other" and
+  "keep apart" work as words too, and the second one hides two people from each other
+  until the row is deleted. Newcomers pick from a few words listed in
+  `sheet/town.gs`, and a word someone typed comes up for others once two pairs use it.
 - **Invites:** every link and who made it. Writing anything under Stop turns off
   that person's invites.
 

@@ -10,6 +10,7 @@ import "./WhoAreYou.css";
 import "./WhoYouKnow.css";
 
 const howIn = (tie?: MyTie) => (tie && "how" in tie ? tie.how : undefined);
+const wordsIn = (how = "") => how.toLowerCase().split(", ").filter(Boolean);
 
 type Props = {
   friends: Person[];
@@ -26,8 +27,12 @@ export function WhoYouKnow(props: Props) {
   const [ties, setTies] = useState<MyTie[]>([]);
   const [asking, setAsking] = useState(inviter);
   const [asked, setAsked] = useState<string>();
-  // Whoever the inviter knows is likeliest.
-  const others = friends.filter(({ id }) => id !== inviter?.id).sort((a, b) => (a.near ?? 3) - (b.near ?? 3) || a.name.localeCompare(b.name));
+  // Whoever the inviter knows is likeliest, above all if it's from the same place.
+  const place = wordsIn(howIn(ties.find(({ who }) => who === inviter?.id)));
+  const samePlace = ({ via }: Person) => (wordsIn(via?.[1]).some((word) => place.includes(word)) ? 0 : 1);
+  const others = friends
+    .filter(({ id }) => id !== inviter?.id)
+    .sort((a, b) => (a.near ?? 3) - (b.near ?? 3) || samePlace(a) - samePlace(b) || a.name.localeCompare(b.name));
   const known = ties.filter(({ who }) => who !== inviter?.id);
 
   if (asking) {
