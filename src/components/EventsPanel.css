@@ -16,7 +16,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  /* Stays clear of the road sign. */
+  /* Stays clear of the signpost. */
   max-height: calc(100dvh - 150px);
   overflow-y: auto;
   padding: 14px 18px 16px;

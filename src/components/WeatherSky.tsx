@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { drawSky } from "../weather/drawSky";
-import { type Weather, askWeather, skyName } from "../weather/weather";
+import { type Weather, askWeather } from "../weather/weather";
 import "./WeatherSky.css";
 
 const CHECK_EVERY = 15 * 60_000;
@@ -50,25 +50,11 @@ export function WeatherSky({ weather }: { weather: Weather }) {
   return <canvas ref={canvas} className="sky" aria-hidden="true" />;
 }
 
-/** What it's doing out there, for the road sign. */
-export function WeatherBoard({ weather }: { weather: Weather }) {
-  const { now, high, low } = weather;
-  return (
-    <p className="weather">
-      <SkyPicture weather={weather} />
-      <span className="weather-now">{now}°</span>
-      <span className="weather-words">
-        {skyName(weather)}
-        <small>{high}° / {low}°</small>
-      </span>
-    </p>
-  );
-}
-
-function SkyPicture({ weather: { sky, night } }: { weather: Weather }) {
+/** What it's doing out there, for the signpost. */
+export function SkyPicture({ weather: { sky, night } }: { weather: Weather }) {
   const wet = sky === "drizzle" ? [22] : sky === "rain" || sky === "storm" ? [14, 23, 32] : [];
   return (
-    <svg viewBox="0 0 46 44" aria-hidden="true">
+    <svg className="weather" viewBox="0 0 46 44" aria-hidden="true">
       {(sky === "clear" || sky === "breaks") && (
         <g className="weather-light" transform={sky === "clear" ? "translate(23 22)" : "translate(30 16)"}>
           {night ? (

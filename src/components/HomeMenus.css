@@ -43,12 +43,17 @@
   text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1.5px 1.5px var(--ink), -1.5px 1.5px var(--ink), 1.5px -1.5px var(--ink), -1.5px -1.5px var(--ink), 0 4px var(--ink);
 }
 
+.mark[data-mood="white"] {
+  color: #fff6d8;
+}
+
 .mark[data-mood="gray"] {
   color: #d3d1d8;
 }
 
 .card-menu > button > span:last-child::first-letter,
-.bud > span:last-child::first-letter {
+.bud > .tile + span::first-letter,
+button.board .board-text > span::first-letter {
   color: #a51f49;
   font-size: 1.5em;
 }
@@ -61,41 +66,63 @@
   justify-items: end;
 }
 
+/* A scroll that unrolls from under your name. */
 .card-menu {
   position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
+  top: calc(100% + 11px);
+  right: 9px;
   display: grid;
-  gap: 4px;
+  gap: 5px;
   box-sizing: border-box;
-  width: 214px;
-  padding: 12px;
-  border: 3px solid var(--ink);
-  border-radius: 20px 14px 22px 12px / 14px 22px 12px 20px;
-  background: var(--parchment);
-  box-shadow: inset 0 0 0 3px var(--parchment), inset 0 0 0 4.5px #c99a3f, 0 5px 0 var(--ink);
+  width: 206px;
+  padding: 17px 13px 18px;
+  border: 2.5px solid var(--ink);
+  border-width: 0 2.5px;
+  background: linear-gradient(90deg, rgb(160 118 52 / 0.2), transparent 9% 91%, rgb(160 118 52 / 0.2)) var(--parchment);
   visibility: hidden;
-  transform: scale(0.3, 0.1) rotate(4deg);
-  transform-origin: calc(100% - 40px) -10px;
-  transition: transform 0.2s ease-in, visibility 0.2s;
+  transform: scaleY(0.05);
+  transform-origin: top;
+  transition: transform 0.18s ease-in, visibility 0.18s;
+}
+
+.card-menu::before,
+.card-menu::after {
+  content: "";
+  position: absolute;
+  right: -11px;
+  left: -11px;
+  height: 15px;
+  box-sizing: border-box;
+  border: 2.5px solid var(--ink);
+  border-radius: 9px;
+  background: linear-gradient(#fdf6e0, #e2c98e);
+}
+
+.card-menu::before {
+  top: -7px;
+}
+
+.card-menu::after {
+  bottom: -9px;
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 [data-open] > .card-menu {
   visibility: visible;
   transform: none;
-  transition: transform 0.36s cubic-bezier(0.3, 1.6, 0.5, 1), visibility 0s;
+  transition: transform 0.4s cubic-bezier(0.3, 1.45, 0.5, 1), visibility 0s;
 }
 
 .city .card-menu > button {
   display: flex;
   align-items: center;
   gap: 11px;
-  min-height: 58px;
+  min-height: 56px;
   padding: 2px 4px;
   border: 0;
   border-radius: 12px;
   background: none;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   text-align: left;
 }
 
@@ -273,30 +300,89 @@
 .bud:nth-child(4) { --over: 108px; --up: 84px; --wait: 0.11s; }
 
 /* Just the picture, in a circle. */
-.city .bud.web {
-  justify-content: center;
+.web-disc {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
   width: 54px;
-  min-height: 54px;
+  height: 54px;
   border: 2.5px solid var(--ink);
   border-radius: 50%;
-  background: var(--parchment);
-  box-shadow: 0 4px 0 var(--ink);
-}
-
-.bud.web .tile-icon {
-  width: 36px;
-  stroke: var(--ink);
-  stroke-width: 1.7;
+  background: #746f7f;
+  box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4.5px var(--ink), 0 4px 0 var(--ink);
+  transition: background 0.3s;
 }
 
 /* Lit up while it's on. */
-.city .bud.web[aria-pressed="true"],
-.city [data-open] .bud.web[aria-pressed="true"]:active {
-  background: var(--gold);
+[aria-pressed="true"] > .web-disc {
+  background: #2c6a86;
 }
 
-.city [data-open] .bud.web:active {
-  background: var(--parchment);
+.web-disc .tile-icon {
+  width: 38px;
+  stroke: #fff;
+  stroke-width: 1.7;
+}
+
+.spider {
+  position: absolute;
+  top: 27px;
+  left: 27px;
+  width: 0;
+  height: 0;
+  transform: rotate(120deg) translateY(-8px);
+}
+
+.spider svg {
+  position: absolute;
+  top: -11px;
+  left: -13px;
+  width: 26px;
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.spider .legs { fill: none; }
+.spider .legs + .legs { visibility: hidden; }
+.spider .eyes { stroke: #fff; }
+
+/* Out from behind, around the rim, and there it sits until the web goes off. */
+[data-spider="out"] > .spider {
+  transform: rotate(-52deg) translateY(-36px);
+  animation: spider-out 1.9s linear;
+}
+
+[data-spider="in"] > .spider {
+  animation: spider-in 0.7s linear;
+}
+
+[data-spider="out"] .legs { animation: legs 0.18s steps(1) 10; }
+[data-spider="in"] .legs { animation: legs 0.12s steps(1) 6; }
+[data-spider] .legs + .legs { animation-name: other-legs; }
+
+@keyframes spider-out {
+  0% { transform: rotate(120deg) translateY(-8px); }
+  16% { transform: rotate(112deg) translateY(-36px); }
+  44% { transform: rotate(40deg) translateY(-36px); }
+  56% { transform: rotate(36deg) translateY(-36px); }
+  100% { transform: rotate(-52deg) translateY(-36px); }
+}
+
+@keyframes spider-in {
+  0% { transform: rotate(-52deg) translateY(-36px); }
+  60% { transform: rotate(-110deg) translateY(-36px); }
+  100% { transform: rotate(-125deg) translateY(-8px); }
+}
+
+@keyframes legs {
+  50% { visibility: hidden; }
+}
+
+@keyframes other-legs {
+  50% { visibility: visible; }
 }
 
 .city [data-open] .bud {
@@ -318,7 +404,7 @@
 }
 
 /* A strip of parchment, tucked behind the square. */
-.bud > span:last-child {
+.bud > .tile + span {
   display: block;
   margin-left: -6px;
   padding: 3px 16px 6px 15px;
@@ -334,81 +420,125 @@
   font-size: 0.95rem;
 }
 
-/* The road sign */
+/* The signpost, a mirror image of the rose: squares up the post, boards pointing in */
 
-.pole {
+.post {
   position: absolute;
-  right: 4px;
-  bottom: 34px;
-  width: 64px;
-  height: 330px;
+  bottom: 6px;
+  left: 0;
+  width: 72px;
+  height: 420px;
   overflow: visible;
   fill: none;
-  stroke-width: 9;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   pointer-events: none;
   visibility: hidden;
-  transform: scaleY(0);
+  transform: scaleY(0.1);
   transform-origin: bottom;
-  transition: transform 0.2s ease-in 0.08s, visibility 0.3s;
+  transition: transform 0.2s ease-in 0.06s, visibility 0.26s;
 }
 
-[data-open] > .pole {
+[data-open] > .post {
   visibility: visible;
   transform: none;
-  transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1), visibility 0s;
+  transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1), visibility 0s;
 }
 
-.pole-edge { stroke: var(--ink); stroke-width: 14; stroke-linecap: round; }
-.pole-white { stroke: #fff6dc; }
-.pole-stripes { stroke: #d8434e; stroke-dasharray: 11 12; }
-.pole circle { fill: var(--gold); stroke: var(--ink); stroke-width: 2.5; }
+.post-wood { fill: #b98f58; }
+.post-grain { stroke: #8a6437; stroke-width: 1.4; }
+.post .vine-edge { stroke-width: 8; }
+.post .vine { stroke-width: 4; }
+.post .leaf { stroke-width: 2; }
 
-.city .plank {
+.crow {
+  fill: #3d3b4a;
+  opacity: 0;
+  transform: translate(30px, -26px);
+  transition: opacity 0.1s;
+}
+
+/* Lands once the post is up. */
+[data-open] .crow {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.15s 0.5s, transform 0.35s ease-out 0.5s;
+}
+
+.crow-wing { fill: none; stroke: #77748a; stroke-width: 1.6; }
+.crow circle { fill: #fff; stroke: none; }
+
+.city .board {
   position: absolute;
-  right: 6px;
+  right: 10px;
   bottom: var(--up);
-  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 52px;
-  padding: 0 44px 2px 30px;
+  min-height: 52px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--ink);
-  font-size: 1.25rem;
+  font-size: 1.2rem;
+  line-height: 1.05;
+  text-align: left;
   white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   visibility: hidden;
-  transform: rotate(-95deg) scale(0.4);
-  transform-origin: calc(100% - 30px) 50%;
+  transform: rotate(-90deg) scale(0.4);
+  transform-origin: calc(100% - 26px) 50%;
   transition: transform 0.16s ease-in, visibility 0.16s;
 }
 
-.plank:nth-last-child(1) { --up: 76px; --tilt: 2deg; --wait: 0.08s; }
-.plank:nth-last-child(2) { --up: 139px; --tilt: -2.5deg; --wait: 0.15s; }
-.plank:nth-last-child(3) { --up: 197px; --tilt: 2deg; --wait: 0.22s; }
-.plank:nth-last-child(4) { --up: 262px; --tilt: -2.5deg; --wait: 0.29s; }
+/* As high up as what's on the rose. */
+.board:nth-last-child(1) { --up: 84px; --tilt: 0.8deg; --wait: 0.11s; }
+.board:nth-last-child(2) { --up: 164px; --tilt: -1deg; --wait: 0.18s; }
+.board:nth-last-child(3) { --up: 244px; --tilt: 0.7deg; --wait: 0.25s; }
+.board:nth-last-child(4) { --up: 324px; --tilt: -0.8deg; --wait: 0.32s; }
 
-.city [data-open] .plank {
+.city [data-open] .board {
   visibility: visible;
   transform: rotate(var(--tilt));
-  transition: transform 0.5s cubic-bezier(0.3, 1.9, 0.5, 1) var(--wait), visibility 0s var(--wait);
+  transition: transform 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) var(--wait), visibility 0s var(--wait);
 }
 
-.city [data-open] button.plank:active {
+.city [data-open] button.board:active {
   background: none;
   color: var(--ink);
-  transform: rotate(calc(var(--tilt) - 5deg));
-  transition: transform 0.06s;
+  transform: translateY(4px) rotate(var(--tilt));
+  transition: transform 0.05s;
 }
 
-.plank > :not(.plank-wood) {
+.board .tile {
+  box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4.5px var(--ink), 0 4px 0 var(--ink);
+}
+
+.board > :last-child {
   position: relative;
+  z-index: 1;
 }
 
-.plank-wood {
+.board-text {
+  position: relative;
+  margin-right: -6px;
+  padding: 7px 18px 9px 24px;
+}
+
+.board-text > span {
+  position: relative;
+  display: block;
+}
+
+.board-text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.95rem;
+}
+
+.board-shape {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -417,60 +547,36 @@
   filter: drop-shadow(0 4px 0 var(--ink));
 }
 
-.plank-wood path {
-  fill: #7fcabd;
+.board-shape path {
+  fill: var(--parchment);
   stroke: var(--ink);
-  stroke-width: 2.5;
+  stroke-width: 2;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-.plank[data-color="gold"] path:only-child { fill: var(--gold); }
-.plank[data-color="pink"] .plank-wood path { fill: #f4a3a8; }
-
-.plank-what {
-  font-size: 2.3rem;
-  font-weight: 400;
-  line-height: 1;
-  rotate: 12deg;
-}
-
-.plank .bulb {
-  width: 28px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  rotate: -10deg;
-}
-
-.plank .bulb path:first-child {
-  fill: #fff2a8;
-}
-
-.city .plank.board {
-  height: 74px;
-  padding: 4px 44px 6px 14px;
-  border: 2.5px solid var(--ink);
-  border-radius: 14px 20px 12px 22px / 20px 12px 22px 14px;
-  background: var(--parchment);
-  box-shadow: inset 0 0 0 3px var(--parchment), inset 0 0 0 4.5px #7fb5a4, 0 4px 0 var(--ink);
-}
-
 .sign-button svg {
   overflow: visible;
+  fill: none;
   stroke: var(--ink);
   stroke-width: 2.5;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.sign-post {
-  fill: none;
-  stroke-width: 7;
+.grass { fill: #7fbf5a; }
+.blades { stroke: #4f8a3c; stroke-width: 1.6; }
+
+.little-boards {
+  transform-origin: 36px 40px;
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1) 0.12s, opacity 0.1s 0.12s;
 }
 
-[data-open] > .sign-button svg {
-  transform: rotate(-8deg);
+/* Only the foot of the post is left, in its grass. */
+[data-open] .little-boards {
+  opacity: 0;
+  transform: translateY(-22px) scale(0.4);
+  transition: transform 0.15s ease-in, opacity 0.12s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -478,5 +584,6 @@
   .rose-menu *,
   .sign-menu * {
     transition: none !important;
+    animation: none !important;
   }
 }

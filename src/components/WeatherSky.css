@@ -7,30 +7,12 @@
 }
 
 .weather {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 1.1rem;
-  line-height: 1.05;
-}
-
-.weather svg {
-  width: 48px;
+  width: 40px;
   fill: none;
   stroke: var(--ink);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.weather-now {
-  font-size: 1.9rem;
-}
-
-.weather small {
-  display: block;
-  font-size: 1rem;
 }
 
 .weather .weather-light {

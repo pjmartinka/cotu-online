@@ -61,8 +61,8 @@ Every change to the `main` branch is published automatically by
 | Soccer balls, and heading, kicking and juggling them | `src/people/Ball.ts` |
 | The cats and the old dog, and where each one hangs around | `src/people/Pet.ts`, and the drawings in `src/people/draw/cat.ts` and `dog.ts` |
 | Who knows whom, in words | `src/town/ties.ts` |
-| The three menus on the home screen: name card, rose and road sign. New features go in one of them | `src/components/HomeMenus.tsx` |
-| The views the coin on the road sign flips through | `src/components/ViewButton.tsx`, and what each does to the map in `look` in `src/map/createMap.ts` |
+| The three menus on the home screen: name card, rose and signpost. New features go in one of them | `src/components/HomeMenus.tsx` |
+| The views the coin on the signpost flips through | `src/components/ViewButton.tsx`, and what each does to the map in `look` in `src/map/createMap.ts` |
 | The lines between people, and their colors | `src/people/Web.ts` |
 | Which places stay bright when the map fades | `src/map/PlacesOfNote.ts`, drawn by `src/map/sketch/Spotlight.ts` |
 | Who is out on the map in a big town | `src/town/cast.ts` |
@@ -81,9 +81,9 @@ Every change to the `main` branch is published automatically by
 | The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
 | The Montgomery Park sign, and its red light at night | `src/traffic/montgomerySign.ts` |
-| Weather: the board on the road sign, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
+| Weather: the board on the signpost, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map, or follows whatever was tapped | `src/map/IdleCamera.ts` |
-| What "About this place" on the road sign says, which lists every data source | `src/components/AboutBox.tsx` |
+| What "About this place" on the signpost says, which lists every data source | `src/components/AboutBox.tsx` |
 | Buttons and messages | `src/components/` |
 | The picture and words when the link is shared, and the icon | `src/app/`: `opengraph-image.jpg`, `layout.tsx`, `icon.png` (a simpler drawing for browser tabs), `apple-icon.png` and `public/icons/` for home screens |
 
@@ -142,7 +142,7 @@ Worth reading:
 
 ## Decisions so far
 
-- **Two views, one drawing:** the coin on the road sign flips between the whole town
+- **Two views, one drawing:** the coin on the signpost flips between the whole town
   and places of note, where everything fades except places somebody vouches for and
   places with an event coming up. Their buildings turn gold if they were white.
 - **The web:** a switch on the rose, for either view. A line joins everyone who knows
@@ -152,7 +152,7 @@ Worth reading:
   a little thicker than the ones between other people, and all have a pencil's grain.
   Tapping someone picks out their lines.
 - **Three menus, one search bar:** the bottom row stays the same however much gets
-  added. The rose holds everything about COTU and its people, the road sign everything
+  added. The rose holds everything about COTU and its people, the signpost everything
   about the map, and the name card everything about your own character. They're meant
   to look a little comic and a little like an illuminated manuscript, with something
   silly in the margin.
@@ -456,7 +456,7 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 
 Everyone's characters live in a Google Sheet. A small script inside it,
 `sheet/town.gs`, passes them to the website and reads the shared calendar. The
-"Request a feature" plank on the road sign adds to its Feature requests tab, "I'm going" to its Going
+"Request a feature" board on the signpost adds to its Feature requests tab, "I'm going" to its Going
 tab, and "Vouch" to its Vouches tab, for anyone with an invite. It
 runs as the Sheet's owner, and is only allowed to use that Sheet, to read (never
 change) calendars, and to fetch the live traffic.

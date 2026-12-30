@@ -2,15 +2,15 @@ import { type ReactNode, useState } from "react";
 import type { TownEvent } from "../events/events";
 import type { MapView } from "../map/createMap";
 import type { Person } from "../people/crew";
-import type { Weather } from "../weather/weather";
+import { type Weather, skyName } from "../weather/weather";
 import { PersonPicture } from "./PersonPicture";
 import { Rose } from "./Rose";
 import { ViewButton } from "./ViewButton";
-import { WeatherBoard } from "./WeatherSky";
+import { SkyPicture } from "./WeatherSky";
 import "./HomeMenus.css";
 
 // The three menus on the home screen: your name card for your character, the rose
-// for everyone in COTU, and the road sign for the map. New features go in one of them.
+// for everyone in COTU, and the signpost for the map. New features go in one of them.
 
 export type Menu = "card" | "rose" | "sign";
 /** Which events: those with someone going, or those without, like the gold and gray marks on the map. */
@@ -46,6 +46,8 @@ const Margin = () => (
 );
 
 const WEB = icon("M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M12 8.600q1.200 1.700 3 1.700-1 1.700 0 3.400-1.800 0-3 1.700-1.200-1.700-3-1.700 1-1.700 0-3.400 1.800 0 3-1.700zM12 4.500q2.300 3.500 6.500 3.750-2 3.750 0 7.500-4.200.250-6.500 3.750-2.300-3.500-6.500-3.750 2-3.750 0-7.500 4.200-.250 6.500-3.750z");
+
+const BULB = icon("M9 17c0-2.400-3.400-3.600-3.400-7.600a6.400 6.400 0 0 1 12.800 0c0 4-3.400 5.200-3.400 7.600zM9.600 20.500h4.800");
 
 type CardProps = MenuProps & {
   me: Person;
@@ -119,6 +121,19 @@ function along([a, b, c, d]: Vine, t: number) {
   return `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(1)})`;
 }
 
+/** Lives behind the web. Two sets of legs take turns while it walks. */
+const Spider = () => (
+  <span className="spider" aria-hidden="true">
+    <svg viewBox="-15 -13 30 26">
+      <path className="legs" d="M-3 -2Q-7 -11 -12 -8M-1 -3Q-3 -13 -6 -12M2 -3Q5 -13 8 -11M4 -2Q9 -9 13 -7M-3 2Q-8 9 -11 11M-1 3Q-1 11 -4 12M2 3Q3 12 7 12M4 2Q10 7 12 10" />
+      <path className="legs" d="M-3 -2Q-9 -9 -13 -4M-1 -3Q-5 -12 -9 -11M2 -3Q3 -13 5 -12M4 -2Q8 -11 11 -10M-3 2Q-6 11 -8 12M-1 3Q-3 12 -7 12M2 3Q5 11 9 11M4 2Q11 5 13 7" />
+      <ellipse cx="4" rx="6" ry="5.200" />
+      <circle cx="-4" r="3.600" />
+      <path className="eyes" d="M-5.800 -1.200h.01M-5.800 1.200h.01" />
+    </svg>
+  </span>
+);
+
 type RoseProps = MenuProps & {
   events?: TownEvent[];
   onEvents: (mood: Mood) => void;
@@ -131,6 +146,8 @@ type RoseProps = MenuProps & {
 
 /** Everything about COTU itself, at the ends of the thorny vines that grow out of the rose. */
 export function RoseMenu({ open, onToggle, events = [], webbed, onWeb, onEvents, onInvite }: RoseProps) {
+  // Which way the spider went last. It hides behind the web until the first tap.
+  const [spider, setSpider] = useState<"out" | "in" | undefined>(webbed ? "out" : undefined);
   const taken = events.filter(({ there }) => there.length > 0).length;
   const vines = onInvite ? VINES : VINES.slice(0, INVITE);
   return (
@@ -150,7 +167,10 @@ export function RoseMenu({ open, onToggle, events = [], webbed, onWeb, onEvents,
         ))}
       </svg>
       <div id="rose-buds">
-        <button type="button" className="bud web" aria-label="Who knows whom" title="Who knows whom" aria-pressed={webbed} onClick={onWeb}>{WEB}</button>
+        <button type="button" className="bud web" aria-label="Who knows whom" title="Who knows whom" aria-pressed={webbed} data-spider={spider} onClick={() => { setSpider(webbed ? "in" : "out"); onWeb(); }}>
+          <Spider />
+          <span className="web-disc">{WEB}</span>
+        </button>
         <button type="button" className="bud" onClick={() => onEvents("gold")}>
           <Tile color="blue"><b className="mark" data-mood="gold">!</b></Tile>
           <span>What’s on!<small>{events.length ? `${taken} with folks going` : "Folks are going"}</small></span>
@@ -173,46 +193,61 @@ export function RoseMenu({ open, onToggle, events = [], webbed, onWeb, onEvents,
   );
 }
 
-/** Drawn a little crooked. Stretches to whatever is written on it. */
-const Plank = () => (
-  <svg className="plank-wood" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M22 4C70 9 124 0 196 5C200 18 193 30 197 44C140 40 80 49 25 44L4 26z" />
+/** A board nailed to the post, cut to a point. Stretches to whatever is written on it. */
+const BoardShape = () => (
+  <svg className="board-shape" viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M15 3C70 1.500 140 4 198 2L197 48C140 46 70 49 15 47L2.500 25z" />
   </svg>
 );
 
 type SignProps = MenuProps & { weather?: Weather; view: MapView; onView: (view: MapView) => void; onAbout: () => void; onRequest: () => void };
 
-/** Everything about the map, on a crooked road sign that springs up. */
+/** Everything about the map, on a signpost that grows out of the grass. */
 export function SignMenu({ open, onToggle, weather, view, onView, onAbout, onRequest }: SignProps) {
   return (
     <div className="sign-menu" data-open={open || undefined}>
-      <svg className="pole" viewBox="0 0 64 330" aria-hidden="true">
-        {["pole-edge", "pole-white", "pole-stripes"].map((name) => <path key={name} className={name} d="M32 330C20 280 46 236 33 180S24 80 36 12" />)}
-        <circle cx="36" cy="10" r="8" />
+      <svg className="post" viewBox="0 0 72 420" aria-hidden="true">
+        <path className="post-wood" d="M30.500 412C29 300 31.500 160 30 34L36 26L42 34C43 160 40.500 300 42 412z" />
+        <path className="post-grain" d="M35 60C34 90 36 100 35 128M38 208C39 180 37 170 38 150M34 300C35 270 33 262 34 238M38 392C37 372 39 350 38 330" />
+        {["vine-edge", "vine"].map((name) => <path key={name} className={name} d="M44 404C62 388 58 366 38 362C20 358 18 340 30 334" />)}
+        <path className="leaf" transform="translate(54 382) rotate(-40)" d="M0 0C4 -10 16 -11 24 -3C17 5 6 7 0 0zM4 -1L17 -3" />
+        <path className="leaf" transform="translate(23 352) rotate(200)" d="M0 0C3 -8 12 -9 18 -2C13 4 5 5 0 0zM3 -1L13 -2" />
+        <g className="crow">
+          <path d="M20 14C22 4 32 0 40 4C43 0 51 0 53 5L61 8L53 10C52 18 44 24 34 23C27 23 20 24 9 29C11 22 15 18 20 14z" />
+          <path className="crow-wing" d="M26 12C31 19 39 18 42 12M34 23V28M39 22V27" />
+          <circle cx="49" cy="6" r="1.300" />
+        </g>
       </svg>
-      <div id="sign-planks">
-        {weather && <div className="plank board"><WeatherBoard weather={weather} /></div>}
-        <ViewButton view={view} onChange={onView}><Plank /></ViewButton>
-        <button type="button" className="plank" data-color="gold" onClick={onAbout}>
-          <Plank />
-          <b className="plank-what" aria-hidden="true">?</b>
-          <span>About this place</span>
+      <div id="sign-boards">
+        {weather && (
+          <div className="board">
+            <span className="board-text">
+              <BoardShape />
+              <span>{weather.now}° {skyName(weather)}<small>{weather.high}° / {weather.low}°</small></span>
+            </span>
+            <Tile color="blue"><SkyPicture weather={weather} /></Tile>
+          </div>
+        )}
+        <ViewButton view={view} onChange={onView}><BoardShape /></ViewButton>
+        <button type="button" className="board" onClick={onAbout}>
+          <span className="board-text"><BoardShape /><span>About this place</span></span>
+          <Tile color="red"><b className="mark" data-mood="white">?</b></Tile>
         </button>
-        <button type="button" className="plank" data-color="pink" onClick={onRequest}>
-          <Plank />
-          <svg className="bulb" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 17c0-2.400-3.400-3.600-3.400-7.600a6.400 6.400 0 0 1 12.800 0c0 4-3.400 5.200-3.400 7.600z" />
-            <path d="M9.400 20h5.200M10.600 22.600h2.800" />
-          </svg>
-          <span>Request a feature</span>
+        <button type="button" className="board" onClick={onRequest}>
+          <span className="board-text"><BoardShape /><span>Request a feature</span></span>
+          <Tile color="green">{BULB}</Tile>
         </button>
       </div>
-      <button type="button" className="sign-button" aria-label="The map: weather, views and about" title="The map" aria-expanded={open} aria-controls="sign-planks" onClick={onToggle}>
-        <svg viewBox="0 0 64 72" aria-hidden="true">
-          <path className="sign-post" d="M30 68C25 50 37 38 32 6" />
-          <path fill="#ef8f98" d="M55 7L18 10 7 18l12 7 37-2q-3-8-1-16z" />
-          <path fill="#5fbdb0" d="M12 29l36-2 11 8-10 9-36 1q3-8-1-16z" />
-          <path fill="#8ebf4d" d="M8 69q6-11 14-8 8-7 17 0 12-3 17 8z" />
+      <button type="button" className="sign-button" aria-label="The map: weather, views and about" title="The map" aria-expanded={open} aria-controls="sign-boards" onClick={onToggle}>
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <path className="post-wood" d="M31 64C30 44 32 24 31 10L36 5L41 10C42 24 40 44 41 64z" />
+          {/* These give way to the big ones. */}
+          <g className="little-boards">
+            <path fill="#cf5b4d" d="M59 13C46 11.500 30 14 17 12.500L9 20L17 27.500C32 26 46 28.500 59 27z" />
+            <path fill="#4c86a3" d="M13 33C28 31.500 42 34 55 32.500L63 40L55 47.500C40 46 26 48.500 13 47z" />
+          </g>
+          <path className="grass" d="M8 67C10 60 14 57 17 60C17 53 21 50 25 57C27 50 31 49 33 56C36 49 41 49 42 57C45 50 50 51 50 59C54 54 60 57 63 67C46 71 24 71 8 67z" />
+          <path className="blades" d="M22 65C22 61 21 60 20 59M36 66C36 61 37 59 38 57M50 65C51 62 53 61 54 61" />
         </svg>
       </button>
     </div>

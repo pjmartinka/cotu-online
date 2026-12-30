@@ -41,7 +41,7 @@ export function ViewButton({ view, onChange, children }: { view: MapView; onChan
   return (
     <button
       type="button"
-      className="view-button plank"
+      className="view-button board"
       aria-label={`Map view: ${name}. Switch to ${next.name}`}
       onClick={() => {
         // A small tick in the hand, on phones that have one.
@@ -51,7 +51,7 @@ export function ViewButton({ view, onChange, children }: { view: MapView; onChan
         onChange(next.view);
       }}
     >
-      {children}
+      <span className="board-text">{children}<span>{name}</span></span>
       <span className="view-toss" data-toss={turns ? turns % 2 : undefined}>
         <span className="view-coin" style={{ transform: `rotateY(${turns * 180}deg)` }}>
           {EDGE.map((deep) => <span key={deep} className="view-edge" style={{ transform: `translateZ(${deep}px)` }} />)}
@@ -60,7 +60,6 @@ export function ViewButton({ view, onChange, children }: { view: MapView; onChan
           ))}
         </span>
       </span>
-      <span>{name}</span>
     </button>
   );
 }

@@ -3,8 +3,8 @@
 .view-toss {
   display: block;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 52px;
+  height: 52px;
   perspective: 260px;
   border-radius: 50%;
   box-shadow: 0 3px 0 var(--ink);
