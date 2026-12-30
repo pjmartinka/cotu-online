@@ -215,11 +215,13 @@ export class PeopleLayer implements CustomLayerInterface {
     for (const ball of balls) this.addBall(sheet, view, ball, seconds);
     for (const pet of pets) this.addPet(sheet, view, pet, now / 1000);
     for (const puff of crowd.puffs) this.addPuff(sheet, view, puff);
-    this.placed = placed;
-    // With the web on, people and their lines keep their color in every view.
-    this.quads.draw(sheet, this.city.faded * (1 - this.web.strength));
+    // Nobody's out while places stand out, unless the web is on to show who knows whom.
+    const solid = 1 - this.city.faded * (1 - this.web.strength);
+    this.quads.draw(sheet, solid);
+    this.placed = solid < 0.5 ? [] : placed;
+    if (solid < 0.5) this.ballSpots = this.petSpots = [];
     const tall = heightAt(view.zoom);
-    this.bubbles.update(placed, view, tall, (walker) => !walker.isMe && walker !== this.followed && this.behindBuilding(walker, tall));
+    this.bubbles.update(this.placed, view, tall, (walker) => !walker.isMe && walker !== this.followed && this.behindBuilding(walker, tall));
 
     // Keeps things moving, at half the usual pace to go easy on the battery.
     clearTimeout(this.timer);

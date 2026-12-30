@@ -231,6 +231,11 @@ export function CityMap() {
     world.current.people.web.shown = webbed && stage === "play";
   }, [arrived, pairs, webbed, stage]);
 
+  // No use staying with someone who can't be seen.
+  useEffect(() => {
+    if (shownView === "places" && !webbed && followed) world.current?.camera.stop();
+  }, [shownView, webbed, followed]);
+
   // Tapping someone picks out their own lines.
   const litId = tappedId ?? followed?.id;
   useEffect(() => {
@@ -379,8 +384,10 @@ export function CityMap() {
     setToFollow(undefined);
     setHere(undefined);
     if (walker.isMe) setSaying("shown");
+    // They can't be seen in the other view.
+    if (!webbed) setMapView("town");
     world.current?.camera.followWalker(walker);
-  }, [toFollow, cast]);
+  }, [toFollow, cast, webbed]);
 
   const finishMaker = (name: string, look: Look) => {
     if (me) moveIn({ ...me, name, look });

@@ -25,7 +25,7 @@ const SPOT_ZOOM = 15.5;
 const CHASE_ZOOM = { plane: 15.5, bus: 17.2, car: 17.8, person: 18.3 };
 const FINGER = window.matchMedia("(pointer: coarse)").matches ? 24 : 12; // Pixels a tap can miss by.
 
-/** The plain map, or the places of note. */
+/** The plain map, or the places of note, which visitors know as psychogeography. */
 export type MapView = "town" | "places";
 
 type Raised = { x: number; y: number; up: number };

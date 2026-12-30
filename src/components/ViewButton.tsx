@@ -6,7 +6,7 @@ import "./ViewButton.css";
 const VIEWS: { view: MapView; name: string; icon: React.ReactNode }[] = [
   {
     view: "town",
-    name: "Whole town",
+    name: "View mode",
     icon: (
       <>
         <path className="view-white" d="M3 16.500C7.500 9.500 11.800 7 16 7s8.500 2.500 13 9.500C24.500 22.800 20.200 25 16 25S7.500 22.800 3 16.500z" />
@@ -17,7 +17,7 @@ const VIEWS: { view: MapView; name: string; icon: React.ReactNode }[] = [
   },
   {
     view: "places",
-    name: "Places of note",
+    name: "Psychogeography",
     icon: (
       <>
         <path className="view-pin" d="M16 29C11 22 7 17.500 7 12.200a9 9 0 0 1 18 0C25 17.500 21 22 16 29z" />
@@ -42,7 +42,7 @@ export function ViewButton({ view, onChange, children }: { view: MapView; onChan
     <button
       type="button"
       className="view-button board"
-      aria-label={`Map view: ${name}. Switch to ${next.name}`}
+      aria-label={`${name}. Switch to ${next.name}`}
       onClick={() => {
         // A small tick in the hand, on phones that have one.
         navigator.vibrate?.(12);

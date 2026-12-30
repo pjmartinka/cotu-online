@@ -142,10 +142,11 @@ Worth reading:
 
 ## Decisions so far
 
-- **Two views, one drawing:** the coin on the signpost flips between the whole town
-  and places of note, where everything fades except places somebody vouches for and
-  places with an event coming up. Their buildings turn gold if they were white.
-- **The web:** a switch on the rose, for either view. A line joins everyone who knows
+- **Two views, one drawing:** the coin on the signpost flips between the plain map
+  ("View mode") and "Psychogeography", where everybody is out of sight and everything
+  fades except places somebody vouches for and places with an event coming up. Their buildings turn gold if they were white.
+- **The web:** a switch on the rose, for either view. It brings people
+  back in Psychogeography. A line joins everyone who knows
   each other, colored by how: gold for buddies, blue for school, green for sports,
   orange for work, red for family, neighbors and roommates, purple for dinner and clubs,
   teal for apps and happenstance, and gray for anything else. Your own lines are

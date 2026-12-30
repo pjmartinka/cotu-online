@@ -91,9 +91,11 @@ export class StreetLifeLayer implements CustomLayerInterface {
     for (const [mover, from] of everyone) {
       const spot = view.place(mover.x, mover.y, mover.up);
       const solid = mover.solid * clamp((view.zoom - from) * 3) * clamp(insideBy([mover.x, mover.y]) / 3000 + 1);
-      if (this.calm ? false : solid <= 0) continue;
+      // Cars fade with the city, but people go away altogether.
+      const out = mover.kind === "car" ? 1 : 1 - this.city.faded;
+      if (out <= 0 || (!this.calm && solid <= 0)) continue;
       this.placed.push({ mover, x: spot.x, y: spot.y });
-      drawings.push({ y: spot.y, draw: () => this.addMover(view, mover, spot, this.calm ? 1 : solid) });
+      drawings.push({ y: spot.y, draw: () => this.addMover(view, mover, spot, (this.calm ? 1 : solid) * out) });
     }
     this.eachSign(view, now, (x, y, look) => {
       const spot = view.place(x, y, 0);

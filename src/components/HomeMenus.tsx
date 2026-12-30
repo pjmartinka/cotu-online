@@ -70,30 +70,36 @@ export function NameCard({ me, open, onToggle, onMaker, onSay, onMove, onElsewhe
         <span>{me.name}</span>
       </button>
       <div id="card-menu" className="card-menu">
-        <button type="button" onClick={() => onMaker("Body")}>
-          <Tile color="blue"><PersonPicture look={me.look} width={42} height={42} crop="face" /></Tile>
-          <span>Look</span>
-        </button>
-        <button type="button" onClick={() => onMaker("Hat")}>
-          <Tile color="red"><PersonPicture look={me.look} width={42} height={42} crop="chest" /></Tile>
-          <span>Garb</span>
-        </button>
-        <button type="button" onClick={onSay}>
-          <Tile color="green">{BUBBLE}</Tile>
-          <span>Thoughts</span>
-        </button>
-        <button type="button" aria-expanded={settings} onClick={() => setSettings(!settings)}>
-          <Tile color="gray">{KEY}</Tile>
-          <span>Settings</span>
-        </button>
-        {settings && (
-          <div className="card-settings">
-            <button type="button" onClick={onMove}>Move my spots</button>
-            {onElsewhere && <button type="button" onClick={onElsewhere}>Use on another device</button>}
-            {onNotMe && <button type="button" onClick={onNotMe}>This isn’t me</button>}
+        <div className="card-roll">
+          <div className="card-window">
+            <div className="card-paper">
+              <button type="button" onClick={() => onMaker("Body")}>
+                <Tile color="blue"><PersonPicture look={me.look} width={42} height={42} crop="face" /></Tile>
+                <span>Look</span>
+              </button>
+              <button type="button" onClick={() => onMaker("Hat")}>
+                <Tile color="red"><PersonPicture look={me.look} width={42} height={42} crop="chest" /></Tile>
+                <span>Garb</span>
+              </button>
+              <button type="button" onClick={onSay}>
+                <Tile color="green">{BUBBLE}</Tile>
+                <span>Thoughts</span>
+              </button>
+              <button type="button" aria-expanded={settings} onClick={() => setSettings(!settings)}>
+                <Tile color="gray">{KEY}</Tile>
+                <span>Settings</span>
+              </button>
+              {settings && (
+                <div className="card-settings">
+                  <button type="button" onClick={onMove}>Move my spots</button>
+                  {onElsewhere && <button type="button" onClick={onElsewhere}>Use on another device</button>}
+                  {onNotMe && <button type="button" onClick={onNotMe}>This isn’t me</button>}
+                </div>
+              )}
+              <Margin />
+            </div>
           </div>
-        )}
-        <Margin />
+        </div>
       </div>
     </div>
   );
@@ -109,7 +115,9 @@ const VINES: Vine[] = [
   [[0, 0], [2, -78], [112, -66], [78, -154]],
   [[0, 0], [40, -50], [66, -10], [98, -74]],
 ];
-const CURLS = ["M-6 -196c-14 6-24-6-17-15 6-7 17-1 13 7-2 4-8 3-7-1", "M50 -176c16 4 27-7 21-17-5-8-17-4-14 5 2 4 8 4 8 0", "M84 -100c14 6 26-3 22-13-4-9-16-6-14 3 1 4 7 5 8 1", "M8 -346c2-17 20-21 25-10 4 9-7 16-12 9-2-4 2-8 5-5"];
+/** Which vine each curl grows out of, how far along, and to which side. */
+const CURLS: [vine: number, at: number, side: 1 | -1][] = [[0, 0.56, -1], [1, 0.72, 1], [2, 0.8, 1]];
+const CURL = "M0 0C12 0 25 -3 26 -14C27 -25 12 -27 10 -17C9 -10 18 -8 19 -15";
 /** The one that holds up the invite, which not everyone has. */
 const INVITE = VINES.length - 1;
 
@@ -156,7 +164,9 @@ export function RoseMenu({ open, onToggle, events = [], webbed, onWeb, onEvents,
         {["vine-edge", "vine"].map((name) => (
           <g key={name} className={name}>
             {vines.map(([a, b, c, d], i) => <path key={i} pathLength="1" d={`M${a}C${b} ${c} ${d}`} />)}
-            {CURLS.map((d) => <path key={d} pathLength="1" className="curl" d={d} />)}
+            {CURLS.filter(([i]) => vines[i]).map(([i, at, side]) => <path key={i} pathLength="1" className="curl" transform={`${along(vines[i], at)} scale(1 ${-side})`} d={CURL} />)}
+            {/* Comes out from behind the web. */}
+            <path pathLength="1" className="curl" transform="translate(2 -322) rotate(-62)" d={CURL} />
           </g>
         ))}
         {vines.map((vine, i) => (
@@ -200,6 +210,30 @@ const BoardShape = () => (
   </svg>
 );
 
+const WING = "M40 12C37 -3 25 -14 7 -17C12 -12 12 -9 16 -5C15 -4 17 0 21 2C20 4 24 9 28 13z";
+
+/** Flies in, lands on the post and turns around. Now and then it caws or ruffles its feathers. */
+const Raven = () => (
+  <g className="raven">
+    <g className="raven-turn">
+      <path className="raven-wing far" d={WING} />
+      <path className="raven-legs" d="M34 22V29M39 21V28" />
+      <g className="raven-body">
+        <path d="M9 29C11 22 15 17 20 13C25 7 31 4 37 4C44 6 46 13 42 18C39 22 36 23 34 23C27 23 20 24 9 29z" />
+        <g className="raven-head">
+          <path className="raven-jaw" d="M51 8L59 9.500L50 12z" />
+          <path d="M51 4L61.500 8L51 9.500z" />
+          <path d="M34 9C36 2 41 -.500 46 .500C51 1 53 5 52 9.500C50 15 46 17 41 18" />
+          <circle cx="47" cy="5.800" r="1.300" />
+        </g>
+        <path className="raven-folded" d="M20 17C24 9 33 7 40 11C37 18 30 21 14 24z" />
+      </g>
+      <path className="raven-wing" d={WING} />
+      <path className="raven-caw" d="M64 1L69 -2M66 7H72M64 12L69 15" />
+    </g>
+  </g>
+);
+
 type SignProps = MenuProps & { weather?: Weather; view: MapView; onView: (view: MapView) => void; onAbout: () => void; onRequest: () => void };
 
 /** Everything about the map, on a signpost that grows out of the grass. */
@@ -212,11 +246,7 @@ export function SignMenu({ open, onToggle, weather, view, onView, onAbout, onReq
         {["vine-edge", "vine"].map((name) => <path key={name} className={name} d="M44 404C62 388 58 366 38 362C20 358 18 340 30 334" />)}
         <path className="leaf" transform="translate(54 382) rotate(-40)" d="M0 0C4 -10 16 -11 24 -3C17 5 6 7 0 0zM4 -1L17 -3" />
         <path className="leaf" transform="translate(23 352) rotate(200)" d="M0 0C3 -8 12 -9 18 -2C13 4 5 5 0 0zM3 -1L13 -2" />
-        <g className="crow">
-          <path d="M20 14C22 4 32 0 40 4C43 0 51 0 53 5L61 8L53 10C52 18 44 24 34 23C27 23 20 24 9 29C11 22 15 18 20 14z" />
-          <path className="crow-wing" d="M26 12C31 19 39 18 42 12M34 23V28M39 22V27" />
-          <circle cx="49" cy="6" r="1.300" />
-        </g>
+        <Raven />
       </svg>
       <div id="sign-boards">
         {weather && (

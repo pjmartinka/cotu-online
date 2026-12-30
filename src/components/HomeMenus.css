@@ -51,7 +51,7 @@
   color: #d3d1d8;
 }
 
-.card-menu > button > span:last-child::first-letter,
+.card-paper > button > span:last-child::first-letter,
 .bud > .tile + span::first-letter,
 button.board .board-text > span::first-letter {
   color: #a51f49;
@@ -66,23 +66,37 @@ button.board .board-text > span::first-letter {
   justify-items: end;
 }
 
-/* A scroll that unrolls from under your name. */
+/* A scroll that unrolls from under your name. The rolls stay the same size while the
+   paper between them gets longer, and it's only gone once it's rolled up. */
 .card-menu {
   position: absolute;
   top: calc(100% + 11px);
   right: 9px;
-  display: grid;
-  gap: 5px;
   box-sizing: border-box;
   width: 206px;
-  padding: 17px 13px 18px;
   border: 2.5px solid var(--ink);
   border-width: 0 2.5px;
   background: linear-gradient(90deg, rgb(160 118 52 / 0.2), transparent 9% 91%, rgb(160 118 52 / 0.2)) var(--parchment);
   visibility: hidden;
-  transform: scaleY(0.05);
-  transform-origin: top;
-  transition: transform 0.18s ease-in, visibility 0.18s;
+  opacity: 0;
+  transition: opacity 0.12s 0.32s, visibility 0s 0.44s;
+}
+
+.card-roll {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  transition: grid-template-rows 0.3s ease-in-out;
+}
+
+.card-window {
+  min-height: 0;
+}
+
+.card-paper {
+  display: grid;
+  gap: 5px;
+  padding: 17px 13px 18px;
 }
 
 .card-menu::before,
@@ -109,11 +123,16 @@ button.board .board-text > span::first-letter {
 
 [data-open] > .card-menu {
   visibility: visible;
-  transform: none;
-  transition: transform 0.4s cubic-bezier(0.3, 1.45, 0.5, 1), visibility 0s;
+  opacity: 1;
+  transition: opacity 0.07s;
 }
 
-.city .card-menu > button {
+[data-open] .card-roll {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.4, 0.2, 0.3, 1) 0.07s;
+}
+
+.city .card-paper > button {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -126,12 +145,12 @@ button.board .board-text > span::first-letter {
   text-align: left;
 }
 
-.card-menu > button > span:last-child {
+.card-paper > button > span:last-child {
   display: block;
 }
 
-.city .card-menu > button:hover,
-.city .card-menu > button:active {
+.city .card-paper > button:hover,
+.city .card-paper > button:active {
   background: #fff0bf;
   color: var(--ink);
 }
@@ -140,7 +159,7 @@ button.board .board-text > span::first-letter {
   transition: transform 0.2s cubic-bezier(0.3, 2, 0.5, 1);
 }
 
-.card-menu > button:active .tile {
+.card-paper > button:active .tile {
   transform: translateY(3px) rotate(-4deg);
 }
 
@@ -453,22 +472,96 @@ button.board .board-text > span::first-letter {
 .post .vine { stroke-width: 4; }
 .post .leaf { stroke-width: 2; }
 
-.crow {
+/* The raven */
+
+.raven {
   fill: #3d3b4a;
+  stroke-width: 2;
   opacity: 0;
-  transform: translate(30px, -26px);
   transition: opacity 0.1s;
 }
 
-/* Lands once the post is up. */
-[data-open] .crow {
+[data-open] .raven {
   opacity: 1;
-  transform: none;
-  transition: opacity 0.15s 0.5s, transform 0.35s ease-out 0.5s;
+  animation: raven-in 0.95s ease-out 0.3s backwards;
 }
 
-.crow-wing { fill: none; stroke: #77748a; stroke-width: 1.6; }
-.crow circle { fill: #fff; stroke: none; }
+/* Faces where it's going, and turns around once it's down. */
+.raven-turn { transform-origin: 36px 28px; }
+[data-open] .raven-turn { animation: raven-turn 1.55s 0.3s backwards; }
+
+.raven-wing { opacity: 0; transform-origin: 38px 11px; }
+.raven-wing.far { fill: #2f2d3a; translate: 5px 1px; }
+[data-open] .raven-wing { animation: raven-flying 0.95s 0.3s, raven-flap 0.13s ease-in-out 0.3s 8 alternate; }
+
+.raven-folded { fill: #4b495b; stroke: #77748a; stroke-width: 1.4; transform-origin: 39px 12px; }
+[data-open] .raven-legs { animation: raven-landed 0.95s 0.3s backwards; }
+[data-open] .raven-folded { animation: raven-landed 0.95s 0.3s backwards, raven-ruffle 13s 7s infinite; }
+
+.raven-body { transform-origin: 36px 24px; }
+[data-open] .raven-body { animation: raven-puff 13s 7s infinite; }
+
+.raven-head { transform-origin: 41px 13px; }
+[data-open] .raven-head { animation: raven-head 9s 2.6s infinite; }
+.raven-jaw { transform-origin: 50px 9px; }
+[data-open] .raven-jaw { animation: raven-jaw 9s 2.6s infinite; }
+.raven-head circle { fill: #fff; stroke: none; }
+
+.raven-caw { opacity: 0; }
+[data-open] .raven-caw { animation: raven-caw 9s 2.6s infinite; }
+
+@keyframes raven-in {
+  0% { opacity: 0; transform: translate(96px, -84px); }
+  8% { opacity: 1; }
+  70% { transform: translate(3px, -15px); }
+  100% { transform: none; }
+}
+
+@keyframes raven-turn {
+  0%, 76% { transform: scaleX(-1); }
+  88% { transform: translateY(-5px) scaleX(0.1); }
+  100% { transform: none; }
+}
+
+@keyframes raven-flying {
+  0%, 92% { opacity: 1; }
+}
+
+@keyframes raven-landed {
+  0%, 88% { opacity: 0; }
+}
+
+@keyframes raven-flap {
+  to { transform: scaleY(-0.7); }
+}
+
+/* Two caws. */
+@keyframes raven-head {
+  0%, 6%, 12%, 100% { transform: none; }
+  2%, 4.500%, 8%, 10.500% { transform: translate(1px, -1px) rotate(-16deg); }
+}
+
+@keyframes raven-jaw {
+  0%, 6%, 12%, 100% { transform: none; }
+  2%, 4.500%, 8%, 10.500% { transform: rotate(26deg); }
+}
+
+@keyframes raven-caw {
+  0%, 1.500%, 5.500%, 7.500%, 11.500%, 100% { opacity: 0; }
+  2%, 4.500%, 8%, 10.500% { opacity: 1; }
+}
+
+@keyframes raven-ruffle {
+  0%, 9%, 100% { transform: none; }
+  1.500%, 4.500%, 7.500% { transform: rotate(24deg); }
+  3%, 6% { transform: rotate(4deg); }
+}
+
+@keyframes raven-puff {
+  0%, 10%, 100% { transform: none; }
+  1.500%, 4.500%, 7.500% { transform: scale(1.09, 1.13); }
+  3%, 6% { transform: scale(1.05, 1.07) rotate(-2deg); }
+}
 
 .city .board {
   position: absolute;

@@ -33,13 +33,14 @@ in vec2 v_show;
 uniform sampler2D u_pictures;
 uniform highp sampler2D u_depth; // how far away the drawn city is
 uniform float u_faded;
+uniform float u_solid;
 out vec4 out_color;
 void main() {
   float city = texelFetch(u_depth, ivec2(gl_FragCoord.xy), 0).r;
   float seen = city <= gl_FragCoord.z ? 1.0 - v_show.y : 1.0;
   out_color = texture(u_pictures, v_picture) * v_show.x * seen;
   out_color.rgb = mix(out_color.rgb, vec3(dot(out_color.rgb, vec3(0.3, 0.5, 0.2))), u_faded * 0.75);
-  out_color *= 1.0 - u_faded * 0.55;
+  out_color *= (1.0 - u_faded * 0.55) * u_solid;
 }
 `;
 
@@ -94,8 +95,8 @@ export class Quads {
     this.add(view, box, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], show);
   }
 
-  /** Draws everything added since last time, in that order. It fades along with the city, or less if asked. */
-  draw(sheet: PictureSheet<string>, faded = this.city.faded) {
+  /** Draws everything added since last time, in that order. It fades along with the city, unless told how solid to be. */
+  draw(sheet: PictureSheet<string>, solid?: number) {
     const { gl, program } = this;
     sheet.finish();
     gl.useProgram(program.program);
@@ -105,7 +106,8 @@ export class Quads {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.city.depth);
     gl.uniform1i(program.at("u_depth"), 1);
-    gl.uniform1f(program.at("u_faded"), faded);
+    gl.uniform1f(program.at("u_faded"), solid === undefined ? this.city.faded : 0);
+    gl.uniform1f(program.at("u_solid"), solid ?? 1);
     // The same range the city was drawn with, so the two can be compared.
     gl.depthRange(0, 1);
     gl.disable(gl.DEPTH_TEST);
