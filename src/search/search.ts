@@ -1,5 +1,6 @@
-// Finds places, people and addresses. Everything happens on the visitor's device,
+// Finds places, people, addresses and events. Everything happens on the visitor's device,
 // so nobody else learns what they were looking for.
+import type { TownEvent } from "../events/events";
 import { FOG_ZOOM, onTheMap } from "../events/faraway";
 import { isClear } from "../map/cityEdge";
 import type { LngLat } from "../map/ground";
@@ -8,7 +9,7 @@ import { areas, places } from "../map/places";
 import type { Person } from "../people/crew";
 import { type Street, findNumber, readAddress } from "./addresses";
 
-export type Found = { key: string; name: string } & ({ person: Person } | { kind?: string; at: LngLat; zoom: number });
+export type Found = { key: string; name: string } & ({ person: Person } | { event: TownEvent } | { kind?: string; at: LngLat; zoom: number });
 
 /** A name, all its spots, and the words someone might type for it. */
 type Entry = { name: string; kind?: string; spots: LngLat[]; zoom: number; words: string[]; plain: string; behind: number };
@@ -90,14 +91,25 @@ function fit(asked: string, plain: string, words: string[]): number | undefined 
   return plain.startsWith(short) || plain.replace(WAY, "").startsWith(short) ? 1 : 2;
 }
 
+/** An event answers to its name, or a little less eagerly to where it is. */
+function fitEvent(asked: string, { title, place = "" }: TownEvent): number | undefined {
+  const fits = [title, place, `${title} ${place}`].flatMap((text, i) => {
+    const plain = plainly(text);
+    const short = shorten(plain);
+    const score = fit(asked, short, [...plain.split(" "), ...short.split(" ")]);
+    return score === undefined ? [] : [i ? score + 0.6 : score];
+  });
+  return fits.length ? Math.min(...fits) : undefined;
+}
+
 /** Something under the clouds is only pointed at, like an event out there. */
 function orInTheFog(found: Found): Found {
-  if ("person" in found || isClear(found.at)) return found;
+  if (!("at" in found) || isClear(found.at)) return found;
   return { ...found, kind: "out in the fog", at: onTheMap(found.at).at, zoom: FOG_ZOOM };
 }
 
 /** The best few matches. The closer one wins when two are as good. */
-export function search(text: string, people: Person[], placesListed: Entry[], streets: Numbered[], around: LngLat): Found[] {
+export function search(text: string, people: Person[], events: TownEvent[], placesListed: Entry[], streets: Numbered[], around: LngLat): Found[] {
   const asked = plainly(text);
   if (!asked) return [];
   const found: { score: number; found: Found; at?: LngLat }[] = [];
@@ -105,6 +117,11 @@ export function search(text: string, people: Person[], placesListed: Entry[], st
     const plain = plainly(person.name);
     const score = fit(asked, plain, plain.split(" "));
     if (score !== undefined) found.push({ score: score - 0.1, found: { key: person.id, name: person.name, person } });
+  }
+  // Soonest first already, and the sort keeps it that way.
+  for (const event of events) {
+    const score = fitEvent(asked, event);
+    if (score !== undefined) found.push({ score, found: { key: `event ${event.id}`, name: event.title, event } });
   }
   for (const { name, kind, spots, zoom, plain, words, behind } of [...ours, ...placesListed]) {
     const score = fit(asked, plain, words);

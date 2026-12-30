@@ -52,6 +52,7 @@ const WHOLE_CITY = { center: [-122.665, 45.53] as LngLat, zoom: 11.9 };
 const LEAST_GUESTS = 2;
 const FAVORITE_RADIUS = 130;
 const EVENT_ZOOM = 16.7;
+const NOTHING: TownEvent[] = [];
 const TAP_LINE = 8000; // Milliseconds to show who was tapped.
 const HINT_TIME = 3500;
 
@@ -557,12 +558,14 @@ export function CityMap() {
             />
           )}
           <SearchBar
-            // Picking a spot is about places. After that, people count too.
+            // Picking a spot is about places. After that, people and events count too.
             people={stage === "play" ? everyone : []}
+            events={(stage === "play" && events) || NOTHING}
             disabled={!ready}
             around={() => world.current?.map.getCenter().toArray() ?? WHOLE_CITY.center}
             onOpen={setSearching}
             onPerson={goTo}
+            onEvent={(id) => showEvents({ id })}
             onPlace={({ name, at, zoom }) => world.current?.visit(name, at, zoom)}
           />
           {stage === "play" && (
