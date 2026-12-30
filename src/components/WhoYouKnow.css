@@ -12,25 +12,3 @@
 .city .know h2 {
   font-size: 1.45rem;
 }
-
-.know li {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-}
-
-.city .who.know li button {
-  height: auto;
-}
-
-.know select {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 36px;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  font-size: 1rem;
-}

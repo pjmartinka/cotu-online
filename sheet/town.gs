@@ -23,6 +23,7 @@ const PLACE_LENGTH = 100;
 const COLUMNS = ["Name", "Near home", "Favorite place", "Look", "ID", "Last changed", "Says", "Key", "Invited by"];
 // Who knows whom. Groups has a checkbox for everyone in each group, and the word at
 // the top of a column is what people see. Connections has one pair to a row, and wins.
+// The same pair can have a few rows there, for a few words.
 const GROUPS = "Groups";
 const GROUP_WORDS = ["buddies", "soccer", "work", "school", "neighbors", "roommates", "family"];
 const CONNECTIONS = "Connections";
@@ -434,11 +435,26 @@ function readTies(book, people) {
     if (!a || !b || a === b) return;
     if (a !== oneId || b !== otherId) tab.getRange(table.from + i, CONNECTION_COLUMNS.indexOf("Person ID") + 1, 1, 2).setNumberFormat("@").setValues([[a, b]]);
     // With no word, a group they share says it.
-    const word = String(how).trim().slice(0, WORDS_LENGTH) || (ties.get(pairOf(a, b)) || { how: GROUP_WORDS[0] }).how;
+    const said = String(how).trim().slice(0, WORDS_LENGTH);
+    const before = ties.get(pairOf(a, b)) || { how: GROUP_WORDS[0] };
+    const above = before.row ? [...before.above, before.row] : [];
     // Only the first person said so, unless it came from the Sheet or both agree.
-    ties.set(pairOf(a, b), { how: word, by: by && by !== BOTH ? a : "", row: table.from + i, ids: [a, b] });
+    const sayer = by && by !== BOTH ? a : "";
+    ties.set(pairOf(a, b), {
+      how: above.length ? bothWords(before.how, said) : said || before.how,
+      by: above.length && before.by !== sayer ? "" : sayer,
+      row: table.from + i,
+      above,
+    });
   });
   return ties;
+}
+
+/** What two rows about the same pair come to. */
+function bothWords(one, other) {
+  if (one === APART || other === APART) return APART;
+  if (!other || one === NOT_REALLY || other === NOT_REALLY) return other || one;
+  return [...new Set(`${one}, ${other}`.split(", "))].slice(0, MOST_WORDS).join(", ");
 }
 
 const isTie = (tie) => tie !== undefined && tie.how !== NOT_REALLY && tie.how !== APART;
@@ -468,7 +484,9 @@ function saveTies(book, asked, me, people) {
         .getRange(row, 1, 1, CONNECTION_COLUMNS.length)
         .setNumberFormat("@")
         .setValues([[me.name, friend.name, how, agreed && !one.no && !one.apart ? BOTH : me.name, timeNow(), me.id, friend.id]]);
-      ties.set(pairOf(me.id, friend.id), { how, by: agreed ? "" : me.id, row });
+      // This row says it all now.
+      if (tie && tie.above) tie.above.forEach((other) => tab.getRange(other, 1, 1, CONNECTION_COLUMNS.length).clearContent());
+      ties.set(pairOf(me.id, friend.id), { how, by: agreed ? "" : me.id, row, above: [] });
     }
     SpreadsheetApp.flush();
   } finally {
@@ -553,12 +571,16 @@ function whatTheySee(book, me, { master, invite }, people, going, vouches) {
   const visible = new Set([...shown.map(({ id }) => id), ...(me ? [me.id] : [])]);
   const close = new Set(shown.filter(({ near }) => near !== 3).map(({ id }) => id).concat(me ? me.id : []));
   const groups = readTable(groupsTab(book), "Name").titles.filter((title, i) => i > 0 && title && title !== "ID");
+  // Someone's own word is only offered to others once a second pair uses it.
+  const uses = new Map();
+  for (const known of ties.values()) if (isTie(known)) known.how.split(",").map((word) => word.trim()).forEach((word) => uses.set(word, (uses.get(word) || 0) + 1));
+  const popular = [...uses.keys()].filter((word) => word && uses.get(word) > 1).sort((a, b) => uses.get(b) - uses.get(a));
   return {
     people: shown,
     you: me && { id: me.id, key: me.key, name: me.name, look: me.look, home: me.home, favorite: me.favorite, says: me.says },
     going: going.filter(([, id]) => visible.has(id)),
     vouches: vouches.filter(([, , , id]) => close.has(id)),
-    words: [...new Set([...groups, ...MORE_WORDS])],
+    words: [...new Set([...groups, ...MORE_WORDS, ...popular])],
     // Whose link this is, until there's a character.
     inviter: !me && eyes ? eyes.id : undefined,
     // Whether they may say "that's me" about someone.

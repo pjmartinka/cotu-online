@@ -18,7 +18,7 @@ export type Town = {
   vouches?: Vouch[];
   /** The visitor, as the town knows them. */
   you?: Person & { key: string };
-  /** Ways to know someone. Missing when the Sheet's script is from before people had connections. */
+  /** Ways to know someone, the usual ones first. Missing when the Sheet's script is from before people had connections. */
   words?: string[];
   /** Whoever sent the invite, as long as the visitor has no character. */
   inviter?: string;

@@ -465,9 +465,10 @@ or two weeks. The Sheet has three tabs for all this:
 
 - **Groups:** a checkbox for everyone in each group. The word at the top of a
   column is what people see, and columns can be added, renamed or doubled up.
-  Newcomers pick from the same words, plus a few listed in `sheet/town.gs`.
+  Newcomers pick from the same words, plus a few listed in `sheet/town.gs`. A word
+  someone typed comes up for others once two pairs use it.
 - **Connections:** one pair to a row, for anything Groups doesn't cover. A row here
-  beats Groups. "don't know each other" and "keep apart" work as words too, and
+  beats Groups, and the same pair can have a few rows for a few words. "don't know each other" and "keep apart" work as words too, and
   the second one hides two people from each other until the row is deleted.
 - **Invites:** every link and who made it. Writing anything under Stop turns off
   that person's invites.
