@@ -100,6 +100,8 @@ export function CityMap() {
   const [box, setBox] = useState<"request" | "about" | "invite" | "device">();
   /** Someone who was just tapped. */
   const [tappedId, setTappedId] = useState<string>();
+  /** Says how to get to a friend's card, the first time one is tapped. */
+  const [hint, setHint] = useState(false);
   /** Whose card is open. */
   const [cardId, setCardId] = useState<string>();
   /** The box for giving my character something to say, when it's open. */
@@ -132,14 +134,18 @@ export function CityMap() {
         if (walker && !walker.isMe) setSaying(undefined);
       };
       let lastTap = { id: "", at: 0 };
+      let hinted = false;
       made.hands.onTap = (walker) => {
-        const { id } = walker.person;
+        const { id, near } = walker.person;
         const now = performance.now();
         const twice = lastTap.id === id && now - lastTap.at < DOUBLE_TAP;
         lastTap = { id, at: now };
         setSaying(walker.isMe ? "shown" : undefined);
         setHere(undefined);
         setTappedId(walker.isMe ? undefined : id);
+        const isFriend = !walker.isMe && near === 1;
+        setHint(isFriend && !hinted);
+        hinted ||= isFriend;
         // Friends have no line to tap, so this is the way to their card.
         setCardId(twice && !walker.isMe ? id : undefined);
       };
@@ -366,7 +372,7 @@ export function CityMap() {
   const card = everyone.find(({ id }) => id === cardId);
   // The line at the bottom: whoever was tapped, or the camera is following.
   const shown = everyone.find(({ id }) => id === (tappedId ?? followed?.id));
-  const line = shown && (shown.id === MY_ID ? "There you are" : sayTie(shown, everyone) ?? (tappedId ? undefined : `Following ${shown.name}`));
+  const line = shown && (shown.id === MY_ID ? "There you are" : sayTie(shown, everyone) ?? (tappedId ? (hint ? "Double tap for settings" : undefined) : `Following ${shown.name}`));
 
   const favoriteName = draft.favorite && namedPlace(draft.favorite)?.name;
 
