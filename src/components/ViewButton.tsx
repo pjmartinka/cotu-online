@@ -38,6 +38,8 @@ const VIEWS: { view: MapView; name: string; icon: React.ReactNode }[] = [
   },
 ];
 
+const EDGE = [-2, -1, 0, 1, 2]; // Pixels. Discs stacked up, for a coin with some thickness.
+
 /** A coin with a picture of the view on it, that flips to the next one. */
 export function ViewButton({ view, onChange }: { view: MapView; onChange: (view: MapView) => void }) {
   const at = VIEWS.findIndex((each) => each.view === view);
@@ -54,15 +56,20 @@ export function ViewButton({ view, onChange }: { view: MapView; onChange: (view:
       aria-label={`Map view: ${name}. Switch to ${next.name}`}
       title={name}
       onClick={() => {
+        // A small tick in the hand, on phones that have one.
+        navigator.vibrate?.(12);
         setLast(at);
         setTurns(turns + 1);
         onChange(next.view);
       }}
     >
-      <span className="view-coin" style={{ transform: `rotateY(${turns * 180}deg)` }}>
-        {sides.map((which, i) => (
-          <svg key={i} viewBox="0 0 32 32" aria-hidden="true">{VIEWS[which].icon}</svg>
-        ))}
+      <span className="view-toss" data-toss={turns ? turns % 2 : undefined}>
+        <span className="view-coin" style={{ transform: `rotateY(${turns * 180}deg)` }}>
+          {EDGE.map((deep) => <span key={deep} className="view-edge" style={{ transform: `translateZ(${deep}px)` }} />)}
+          {sides.map((which, i) => (
+            <svg key={i} viewBox="0 0 32 32" aria-hidden="true">{VIEWS[which].icon}</svg>
+          ))}
+        </span>
       </span>
     </button>
   );

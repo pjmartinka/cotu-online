@@ -5,11 +5,60 @@
   border: 0;
   border-radius: 50%;
   background: none;
-  perspective: 260px;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .city .view-button:active {
   background: none;
+}
+
+/* Goes up and comes down while the coin turns over. The two are the same, so that
+   every tap starts a new one. */
+.view-toss {
+  display: block;
+  width: 100%;
+  height: 100%;
+  perspective: 260px;
+  border-radius: 50%;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: translate 0.08s, box-shadow 0.08s;
+}
+
+.view-button:active .view-toss {
+  translate: 0 3px;
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.view-toss[data-toss="0"] {
+  animation: toss-a 0.62s;
+}
+
+.view-toss[data-toss="1"] {
+  animation: toss-b 0.62s;
+}
+
+@keyframes toss-a {
+  0% { transform: translateY(2px) scale(0.94); box-shadow: 0 1px 0 var(--ink); }
+  40% { transform: translateY(-26px) scale(1.14); box-shadow: 0 30px 8px -10px rgb(43 42 53 / 0.28); }
+  78% { transform: translateY(2px) scale(1.06, 0.92); box-shadow: 0 1px 0 var(--ink); }
+  90% { transform: translateY(-3px); box-shadow: 0 6px 0 -1px var(--ink); }
+  100% { transform: none; }
+}
+
+@keyframes toss-b {
+  0% { transform: translateY(2px) scale(0.94); box-shadow: 0 1px 0 var(--ink); }
+  40% { transform: translateY(-26px) scale(1.14); box-shadow: 0 30px 8px -10px rgb(43 42 53 / 0.28); }
+  78% { transform: translateY(2px) scale(1.06, 0.92); box-shadow: 0 1px 0 var(--ink); }
+  90% { transform: translateY(-3px); box-shadow: 0 6px 0 -1px var(--ink); }
+  100% { transform: none; }
+}
+
+.view-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ink);
 }
 
 .view-coin {
@@ -18,7 +67,7 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition: transform 0.48s cubic-bezier(0.35, 0.1, 0.5, 1);
 }
 
 .view-coin svg {
@@ -37,10 +86,11 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transform: translateZ(2.5px);
 }
 
 .view-coin svg:last-child {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(2.5px);
 }
 
 .view-coin .view-white {
@@ -62,5 +112,9 @@
 @media (prefers-reduced-motion: reduce) {
   .view-coin {
     transition: none;
+  }
+
+  .view-toss[data-toss] {
+    animation: none;
   }
 }
