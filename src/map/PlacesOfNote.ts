@@ -5,14 +5,15 @@ import type { WhatsHere } from "./WhatsHere";
 
 /** Somewhere that keeps its color while the rest of the map fades. */
 export type Note = { at: LngLat; /** Known to be out in the open, like a park. */ open?: boolean; /** How far its patch of color goes, in meters, if not the usual. */ reach?: number };
-/** Its outlines on the ground, in meters, if it's a building, and how far around it the ground pulls color in. */
+/** Its outlines on the ground, in meters, if it's a building, and how much ground around it keeps its color. */
 export type Lit = { at: Flat; rings: Flat[][]; reach: number };
 
-// Meters. By itself, a patch goes about 60% this far. See Spotlight.ts.
-const PARK = 320;
-const AROUND = 180;
-export const HOME = 580;
-export const FAVORITE = 360;
+// How much ground keeps its color, in meters. For a building, that's from its walls.
+const PARK = 65;
+const AROUND = 20;
+const UNKNOWN = 40; // From the middle, until its walls are known.
+export const HOME = 110;
+export const FAVORITE = 60;
 const SAME = 60;
 const WHOLE_FROM = 14; // Farther out, the map data lumps neighboring buildings together.
 
@@ -57,9 +58,7 @@ export class PlacesOfNote {
       this.notes.map(({ at, reach }) => {
         const spot = toMeters(...at);
         const rings = this.known.get(at.join()) ?? [];
-        // Measured from the walls, so a big building gets as much ground as a small one.
-        const size = Math.max(0, ...rings.flat().map(([x, y]) => Math.hypot(x - spot[0], y - spot[1])));
-        return { at: spot, rings, reach: reach ?? (isPark(at) ? PARK : AROUND + size) };
+        return { at: spot, rings, reach: reach ?? (isPark(at) ? PARK : rings.length ? AROUND : UNKNOWN) };
       }),
     );
   }

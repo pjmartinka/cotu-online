@@ -784,6 +784,8 @@ void main() {
     // Most buildings are paper white, which wouldn't stand out, so those get a wash of gold.
     float plain = 1.0 - smoothstep(0.08, 0.35, max(result.r, max(result.g, result.b)) - min(result.r, min(result.g, result.b)));
     result *= mix(vec3(1.0), vec3(1.0, 0.86, 0.45), u_faded * inside * plain);
+    // A little warmth on the rest of the patch, so its shape holds together across white roofs.
+    result *= mix(vec3(1.0), vec3(1.0, 0.96, 0.80), u_faded * plain * (keep - inside));
     vec3 pale = mix(vec3(dot(result, vec3(0.3, 0.5, 0.2))), vec3(1.0), 0.62) * u_paper;
     result = mix(result, pale, u_faded * (1.0 - keep));
   }

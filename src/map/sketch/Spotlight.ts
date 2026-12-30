@@ -3,10 +3,15 @@ import type { Flat } from "../ground";
 import type { Lit } from "../PlacesOfNote";
 import { type Program, compile } from "./compile";
 
-const FLOATS = 5;
+const FLOATS = 7;
 const SKY = 300; // Meters, over the top of anything.
-const AROUND = 32;
-const LEAST = 34; // Pixels. Patches never reach less far than this, or they'd be gone from far away.
+const AROUND = 48;
+const EDGE = 0.606; // How much of a patch, from the middle out, pulls hard enough to keep its color. See the paper step.
+const LEAST = 20; // Pixels. Patches never reach less far than this, or they'd be gone from far away.
+// Goo between places, in meters.
+const STICKY = 380; // The widest gap it stretches across.
+const NECK = [32, 14]; // Half its width in the middle, for places that touch and for the farthest apart.
+const PIECES = 16;
 
 // Works out which parts of the screen belong to certain places. A column stands
 // on each outline, up past the roof. Looking along any line of sight, whatever
@@ -16,32 +21,34 @@ const LEAST = 34; // Pixels. Patches never reach less far than this, or they'd b
 //
 // The ground around them works like metaballs: every place pulls color in, less
 // and less farther out, and it all adds up. Wherever that comes to enough, the
-// ground keeps its color, so patches that are close reach out and melt together.
+// ground keeps its color, so patches that are close melt together. Ones a bit
+// farther apart are joined by strands of goo, thinner the farther they stretch.
 const vertex = /* glsl */ `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 a_spot;
 layout(location = 1) in vec2 a_out; // which way is out
-layout(location = 2) in float a_up; // for a circle, how far it reaches, with nothing in the middle
+layout(location = 2) in float a_up; // for a patch, how far out it goes
+layout(location = 3) in vec2 a_pull; // for a patch, how far from its middle this is, and its share of the least size
 uniform mat4 u_matrix;
-uniform bool u_circle;
+uniform bool u_patch;
 uniform float u_wider; // meters
 uniform float u_least;
-out vec2 v_out;
+out float v_far;
 void main() {
-  vec2 spot = a_spot + a_out * (u_circle ? max(a_up, u_least) : u_wider);
-  v_out = a_out;
-  gl_Position = u_matrix * vec4(spot, u_circle ? 0.0 : a_up, 1.0);
+  vec2 spot = a_spot + a_out * (u_patch ? max(a_up, u_least * a_pull.y) : u_wider);
+  v_far = a_pull.x;
+  gl_Position = u_matrix * vec4(spot, u_patch ? 0.0 : a_up, 1.0);
 }
 `;
 
 const fragment = /* glsl */ `#version 300 es
 precision highp float;
-in vec2 v_out;
-uniform bool u_circle;
+in float v_far;
+uniform bool u_patch;
 out vec4 out_count;
 void main() {
-  float left = max(0.0, 1.0 - dot(v_out, v_out));
-  out_count = u_circle ? vec4(0.0, 0.0, left * left, 0.0) : gl_FrontFacing ? vec4(${(1 / 15).toFixed(5)}, 0.0, 0.0, 0.0) : vec4(0.0, ${(1 / 15).toFixed(5)}, 0.0, 0.0);
+  float left = max(0.0, 1.0 - v_far * v_far);
+  out_count = u_patch ? vec4(0.0, 0.0, left * left, 0.0) : gl_FrontFacing ? vec4(${(1 / 15).toFixed(5)}, 0.0, 0.0, 0.0) : vec4(0.0, ${(1 / 15).toFixed(5)}, 0.0, 0.0);
 }
 `;
 
@@ -65,7 +72,7 @@ export class Spotlight {
       const [vao, buffer] = [gl.createVertexArray()!, gl.createBuffer()!];
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      [2, 2, 1].reduce((offset, size, i) => {
+      [2, 2, 1, 2].reduce((offset, size, i) => {
         gl.vertexAttribPointer(i, size, gl.FLOAT, false, FLOATS * 4, offset * 4);
         gl.enableVertexAttribArray(i);
         return offset + size;
@@ -78,7 +85,7 @@ export class Spotlight {
 
   set(places: Lit[]) {
     const { gl } = this;
-    [places.flatMap(({ rings }) => rings.flatMap(column)), places.flatMap(circle)].forEach((data, i) => {
+    [places.flatMap(({ rings }) => rings.flatMap(column)), [...places.flatMap(patch), ...strands(places)]].forEach((data, i) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.parts[i].buffer);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
       this.parts[i].count = data.length / FLOATS;
@@ -88,7 +95,7 @@ export class Spotlight {
 
   /** Needs the depth of everything already drawn, and leaves it alone. */
   draw(matrix: Float32Array, depth: WebGLTexture, width: number, height: number, pixelsPerMeter: number, ratio: number) {
-    const { gl, program, parts: [columns, circles] } = this;
+    const { gl, program, parts: [columns, patches] } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
     // Only takes up room once it's needed.
     if (this.size !== `${width} ${height}`) {
@@ -109,13 +116,13 @@ export class Spotlight {
     gl.uniform1f(program.at("u_least"), (LEAST * ratio) / pixelsPerMeter);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
-    gl.uniform1i(program.at("u_circle"), 0);
+    gl.uniform1i(program.at("u_patch"), 0);
     gl.bindVertexArray(columns.vao);
     gl.drawArrays(gl.TRIANGLES, 0, columns.count);
     gl.disable(gl.DEPTH_TEST);
-    gl.uniform1i(program.at("u_circle"), 1);
-    gl.bindVertexArray(circles.vao);
-    gl.drawArrays(gl.TRIANGLES, 0, circles.count);
+    gl.uniform1i(program.at("u_patch"), 1);
+    gl.bindVertexArray(patches.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, patches.count);
     gl.disable(gl.BLEND);
   }
 
@@ -149,7 +156,7 @@ function column(outline: Flat[]): number[] {
     const stretch = Math.min(2, 2 / long) / long;
     return [nx * stretch, ny * stretch];
   });
-  const at = (i: number, up: number) => [...ring[i % ring.length], ...away[i % ring.length], up];
+  const at = (i: number, up: number) => [...ring[i % ring.length], ...away[i % ring.length], up, 0, 0];
   const walls = ring.flatMap((_, i) => [...at(i, -3), ...at(i, SKY), ...at(i + 1, SKY), ...at(i, -3), ...at(i + 1, SKY), ...at(i + 1, -3)]);
   const triangles = earcut(ring.flat());
   const lid: number[] = [];
@@ -161,7 +168,60 @@ function column(outline: Flat[]): number[] {
   return [...walls, ...lid];
 }
 
-function circle({ at, reach }: Lit): number[] {
-  const rim = (i: number) => [...at, Math.cos((i / AROUND) * Math.PI * 2), Math.sin((i / AROUND) * Math.PI * 2), reach];
-  return Array.from({ length: AROUND }, (_, i) => [...at, 0, 0, reach, ...rim(i), ...rim(i + 1)]).flat();
+/** A number from 0 to 1 that's always the same for the same spot. */
+const chance = ([x, y]: Flat, nth: number) => Math.abs(Math.sin(Math.round(x) * 12.99 + Math.round(y) * 78.23 + nth * 37.7) * 43758.5) % 1;
+
+/** How far a patch keeps its color in one direction. It follows the building, and no two bulge the same way. */
+function sizeOf({ at, rings, reach }: Lit, angle: number) {
+  const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+  const walls = Math.max(0, ...rings.flat().map(([x, y]) => (x - at[0]) * dx + (y - at[1]) * dy));
+  const bulge = [[2, 0.3], [3, 0.22], [5, 0.1]].reduce((sum, [waves, high], i) => sum + Math.sin(angle * waves + chance(at, i) * Math.PI * 2) * high * (0.5 + chance(at, i + 3)), 1);
+  return walls + reach * bulge;
+}
+
+function patch(place: Lit): number[] {
+  const { at } = place;
+  const rim = Array.from({ length: AROUND }, (_, i) => {
+    const angle = (i / AROUND) * Math.PI * 2;
+    return [...at, Math.cos(angle), Math.sin(angle), sizeOf(place, angle) / EDGE, 1, 1];
+  });
+  return rim.flatMap((corner, i) => [...at, 0, 0, 0, 0, 0, ...corner, ...rim[(i + 1) % AROUND]]);
+}
+
+/** Joins places into chains, each to whatever is closest, as long as that's close enough. */
+function strands(places: Lit[]): number[] {
+  const pairs = places
+    .flatMap((a, i) =>
+      places.slice(i + 1).map((b, k) => {
+        const angle = Math.atan2(b.at[1] - a.at[1], b.at[0] - a.at[0]);
+        const [long, from, to] = [Math.hypot(b.at[0] - a.at[0], b.at[1] - a.at[1]), sizeOf(a, angle), sizeOf(b, angle + Math.PI)];
+        return { i, j: i + 1 + k, angle, long, from, to, gap: Math.max(0, long - from - to) };
+      }),
+    )
+    .filter(({ gap }) => gap < STICKY)
+    .sort((a, b) => a.gap - b.gap);
+  const chain = places.map((_, i) => i);
+  return pairs.flatMap(({ i, j, angle, long, from, to, gap }) => {
+    // Already joined, by way of others.
+    if (chain[i] === chain[j]) return [];
+    const [kept, gone] = [chain[i], chain[j]];
+    chain.forEach((each, k) => each === gone && (chain[k] = kept));
+    if (long < 1) return [];
+    const { at } = places[i];
+    const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+    const neck = NECK[0] + (NECK[1] - NECK[0]) * (gap / STICKY);
+    // It droops to one side a little, and is thinnest somewhere near the middle.
+    const bend = (chance(at, 7) - 0.5) * Math.min(70, gap * 0.4);
+    const thin = 0.4 + chance(at, 8) * 0.2;
+    const edges = Array.from({ length: PIECES + 1 }, (_, k) => {
+      const t = k / PIECES;
+      const side = Math.sin(t * Math.PI) * bend;
+      const spot = [at[0] + dx * long * t - dy * side, at[1] + dy * long * t + dx * side];
+      const end = t < thin ? from : to;
+      const near = Math.abs(t < thin ? 1 - t / thin : (t - thin) / (1 - thin));
+      const half = (neck + Math.max(0, end * 0.8 - neck) * near ** 2.2) / EDGE;
+      return [[...spot, -dy, dx, half, 1, 0.45], [...spot, dy, -dx, half, -1, 0.45]];
+    });
+    return edges.slice(1).flatMap(([left, right], k) => [...edges[k][0], ...edges[k][1], ...right, ...edges[k][0], ...right, ...left]);
+  });
 }
