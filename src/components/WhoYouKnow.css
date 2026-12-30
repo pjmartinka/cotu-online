@@ -1,12 +1,29 @@
+/* The same size for every question. */
 .city .know {
-  width: min(420px, calc(100vw - 24px));
+  width: min(400px, calc(100vw - 24px));
   /* Leaves room for heads above it. */
-  max-height: calc(100dvh - 170px);
+  height: min(440px, calc(100dvh - 170px));
   padding: 14px 18px;
 }
 
-.city .who.know {
-  width: min(480px, calc(100vw - 24px));
+.know ul,
+.know .words {
+  flex: 1;
+  min-height: 0;
+}
+
+.know .words-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.city .know .words-end button,
+.city .know .popup-end button {
+  min-height: 42px;
+}
+
+.know .popup-end {
+  margin-top: 10px;
 }
 
 .city .know h2 {

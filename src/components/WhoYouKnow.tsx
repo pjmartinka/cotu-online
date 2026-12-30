@@ -9,8 +9,6 @@ import { WordPicker } from "./WordPicker";
 import "./WhoAreYou.css";
 import "./WhoYouKnow.css";
 
-const FACES = 12;
-
 const howIn = (tie?: MyTie) => (tie && "how" in tie ? tie.how : undefined);
 
 type Props = {
@@ -28,7 +26,6 @@ export function WhoYouKnow(props: Props) {
   const [ties, setTies] = useState<MyTie[]>([]);
   const [asking, setAsking] = useState(inviter);
   const [asked, setAsked] = useState<string>();
-  const [all, setAll] = useState(false);
   // Whoever the inviter knows is likeliest.
   const others = friends.filter(({ id }) => id !== inviter?.id).sort((a, b) => (a.near ?? 3) - (b.near ?? 3) || a.name.localeCompare(b.name));
   const known = ties.filter(({ who }) => who !== inviter?.id);
@@ -46,14 +43,13 @@ export function WhoYouKnow(props: Props) {
         <Heads people={[asking]} />
         <h2>How do you know {name}?</h2>
         {/* Whoever is next is likely from the same place. */}
-        <WordPicker words={words} current={howIn(said ?? known[known.length - 1])} action="Next" onPick={(how) => answer({ who: id, how })} />
-        <div className="popup-end">
-          {id === inviter?.id ? (
-            <button type="button" onClick={() => answer({ who: id, no: true })}>I don’t, someone passed this along</button>
+        <WordPicker words={words} current={howIn(said ?? known[known.length - 1])} action="Next" onPick={(how) => answer({ who: id, how })}>
+          {id === inviter?.id || said ? (
+            <button type="button" onClick={() => answer(id === inviter?.id ? { who: id, no: true } : undefined)}>I don’t know them</button>
           ) : (
-            <button type="button" onClick={() => answer()}>{said ? "I don’t know them" : "Back"}</button>
+            <button type="button" onClick={() => answer()}>Back</button>
           )}
-        </div>
+        </WordPicker>
       </section>
     );
   }
@@ -63,9 +59,9 @@ export function WhoYouKnow(props: Props) {
       <Heads people={known.slice(-5).flatMap(({ who }) => friends.find(({ id }) => id === who) ?? [])} />
       <h2>{inviter ? "Know anyone else here?" : "Who do you know here?"}</h2>
       <ul>
-        {others.slice(0, all ? undefined : FACES).map((friend) => (
+        {others.map((friend) => (
           <li key={friend.id}>
-            {/* Back where they were in a long list. */}
+            {/* Back where they were in the list. */}
             <button type="button" autoFocus={friend.id === asked} aria-pressed={known.some(({ who }) => who === friend.id)} onClick={() => setAsking(friend)}>
               <PersonPicture look={friend.look} width={64} height={68} crop="head" />
               <span>{friend.name}</span>
@@ -74,7 +70,6 @@ export function WhoYouKnow(props: Props) {
         ))}
       </ul>
       <div className="popup-end">
-        {!all && others.length > FACES && <button type="button" onClick={() => setAll(true)}>More faces</button>}
         <button type="button" className="gold" onClick={() => onDone(ties, inviter)}>{known.length ? "Done" : "Skip"}</button>
       </div>
     </section>
