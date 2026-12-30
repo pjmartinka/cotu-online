@@ -620,6 +620,12 @@ button.board .board-text > span::first-letter {
   padding: 7px 18px 9px 24px;
 }
 
+/* A coin has no corners to hide the end of the board, so this one reaches the post. */
+.view-button .board-text {
+  margin-right: -26px;
+  padding-right: 38px;
+}
+
 .board-text > span {
   position: relative;
   display: block;
