@@ -612,6 +612,8 @@ uniform vec3 u_wash;
 uniform vec3 u_cloud;
 uniform vec3 u_cloud_shade;
 uniform float u_meter;
+uniform sampler2D u_lit;     // where the places that keep their color are, see Spotlight.ts
+uniform float u_faded;       // how much everything else has faded
 out vec4 out_final;
 ${finished}
 
@@ -764,6 +766,17 @@ void main() {
   float strength = mix(0.3, 0.85, done) * mix(0.5, 1.0, u_near);
   vec3 lineColor = mix(mix(u_pencil, u_ink, 0.35 + 0.65 * done), tint.rgb * 0.42, tint.a);
   result = mix(result, lineColor, clamp(max(line, again) * strength, 0.0, 1.0));
+
+  if (u_faded > 0.0) {
+    vec4 lit = texture(u_lit, uv);
+    float inside = built ? step(0.03, lit.r - lit.g) : 0.0;
+    float keep = built ? max(inside, lit.a) : lit.b;
+    // Most buildings are paper white, which wouldn't stand out, so those get a wash of gold.
+    float plain = 1.0 - smoothstep(0.08, 0.35, max(result.r, max(result.g, result.b)) - min(result.r, min(result.g, result.b)));
+    result *= mix(vec3(1.0), vec3(1.0, 0.86, 0.45), u_faded * inside * plain);
+    vec3 pale = mix(vec3(dot(result, vec3(0.3, 0.5, 0.2))), vec3(1.0), 0.62) * u_paper;
+    result = mix(result, pale, u_faded * (1.0 - keep));
+  }
 
   result = cover(result, ground);
 

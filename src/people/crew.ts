@@ -32,6 +32,9 @@ export type Tie = {
   small: boolean;
 };
 
+/** Two people who know each other, by id, and where from. */
+export type Pair = [one: string, other: string, how: string];
+
 const PARK_BLOCKS: LngLat = [-122.6832, 45.5152];
 const WATERFRONT: LngLat = [-122.6715, 45.5205];
 const LADDS: LngLat = [-122.6494, 45.5085];
@@ -51,6 +54,14 @@ export const crew: Person[] = [
   { id: "tiuak", name: "Tiua’k", home: [-122.5865, 45.519], favorite: [-122.5945, 45.5122], look: repairLook({ skin: 6, face: 2, hair: 15, hairColor: 0, eyes: 4, brows: 7, mouth: 9, nose: 8, beard: 17, glasses: 2, hat: 11, hatColor: 15, top: 19, topColor: 16, topColor2: 0, bottom: 9, pantsColor: 6, shoes: 0, shoeColor: 4, extra: 19, extraColor: 12, balloonColor: 11, stature: 5, build: 6, belly: 3 }) },
   { id: "louise", name: "Louise", home: [-122.6225, 45.494], favorite: [-122.5865, 45.5495], look: repairLook({ skin: 9, face: 5, hair: 7, hairColor: 1, eyes: 18, mouth: 1, nose: 14, top: 51, topColor: 12, topColor2: 0, pantsColor: 6, bottom: 7, shoes: 0, shoeColor: 20, earring: 1, balloonColor: 25, stature: 5, build: 5, chest: 2, hat: 23, hatColor: 3 }) },
   { id: "hillalum", name: "Hillalum", home: [-122.7605, 45.5885], favorite: WATERFRONT, look: repairLook({ skin: 2, face: 3, hair: 20, hairColor: 16, eyes: 17, brows: 1, mouth: 0, nose: 8, beard: 16, age: 4, hat: 3, hatColor: 25, top: 17, topColor: 24, topColor2: 25, pantsColor: 4, shoes: 1, shoeColor: 26, balloonColor: 9, stature: 8, build: 4, extra: 12, extraColor: 6 }) },
+];
+
+/** Who knows whom in the made-up town. */
+export const crewPairs: Pair[] = [
+  ["heather", "emery", "roommates"], ["heather", "tamera", "soccer"], ["heather", "anna", "buddies"], ["emery", "renee", "work"], ["emery", "leon", "grad school"],
+  ["renee", "tamera", "dinner"], ["renee", "lydia", "work"], ["tamera", "anna", "soccer"], ["tamera", "tiuak", "neighbors"], ["anna", "louise", "family"],
+  ["louise", "mannie", "jug band"], ["louise", "tiuak", "apps"], ["mannie", "crosbie", "dinner"], ["crosbie", "lydia", "happenstance"], ["crosbie", "hillalum", "school"],
+  ["hillalum", "leon", "neighbors"], ["leon", "tiuak", "soccer"], ["lydia", "hillalum", "chess club"], ["mannie", "renee", "buddies"],
 ];
 
 const LIVELY = 12;

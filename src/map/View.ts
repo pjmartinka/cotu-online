@@ -1,6 +1,8 @@
 import type { CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl";
 import { METER, ORIGIN } from "./ground";
 
+type Raised = { x: number; y: number; up: number };
+
 /** What the map is showing right now, for working out where things land on the screen. */
 export class View {
   readonly width: number;
@@ -32,6 +34,17 @@ export class View {
     const w = m[3] * wx + m[7] * wy + m[11] * wz + m[15];
     const [across, high, depth] = [0, 1, 2].map((i) => (m[i] * wx + m[4 + i] * wy + m[8 + i] * wz + m[12 + i]) / w);
     return { x: (across * 0.5 + 0.5) * this.width, y: (0.5 - high * 0.5) * this.height, depth };
+  }
+
+  /** Both ends of a straight line between two spots, in pixels. One that's behind the camera is moved up to where it isn't. */
+  line(a: Raised, b: Raised) {
+    const m = this.matrix;
+    // How far ahead of the camera something is.
+    const [near, far] = [a, b].map(({ x, y }) => m[3] * (ORIGIN.x + x * METER) + m[7] * (ORIGIN.y + y * METER) + m[15]);
+    if (near <= 0 && far <= 0) return undefined;
+    const between = (from: Raised, to: Raised, t: number) => this.place(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, from.up + (to.up - from.up) * t);
+    const least = Math.max(near, far) / 10;
+    return [near < least ? between(a, b, (least - near) / (far - near)) : between(a, b, 0), far < least ? between(b, a, (least - far) / (near - far)) : between(b, a, 0)];
   }
 
   /** Which way something points on the screen when it's turned this far from our right, and climbs this many meters for every meter ahead. */

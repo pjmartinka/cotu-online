@@ -1,6 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl";
 import { type Box, type Cell, PictureSheet } from "../map/PictureSheet";
-import { type Corners, Quads } from "../map/Quads";
+import { type City, type Corners, Quads } from "../map/Quads";
 import { View, byZoom, metersPerPixel } from "../map/View";
 import type { Ball } from "./Ball";
 import { type Crowd, type Walker, sizeOf } from "./Crowd";
@@ -8,6 +8,7 @@ import type { Pet } from "./Pet";
 import { type Group, facesLeft } from "./mingle";
 import type { Puff } from "./play";
 import { REACH, isOnTop, isShaky } from "./piles";
+import { LINE, Web } from "./Web";
 import { SpeechBubbles } from "./SpeechBubbles";
 import { WATER } from "./buildGround";
 import { hasWords } from "./draw/body";
@@ -18,7 +19,7 @@ import { HAND, drawBalloon, drawPerson, drawPuff, headHeight } from "./drawPerso
 
 /** Hands back the picture with this name, drawing it if it's new. */
 type Draw = (name: string, draw: (pen: Pen) => void) => Box;
-type Picture = "person" | "act" | "together" | "name" | "puff" | "ball" | "count" | "pet";
+type Picture = "person" | "act" | "together" | "name" | "puff" | "ball" | "count" | "pet" | "line";
 
 // How much of the drawing each picture covers, in the units of drawPerson.ts.
 // What people are up to can take twice the width.
@@ -69,6 +70,9 @@ export class PeopleLayer implements CustomLayerInterface {
   /** Someone the camera is following, who keeps walking wherever they are. */
   followed?: Walker;
 
+  /** The lines between people who know each other. */
+  readonly web = new Web();
+
   private map!: MapLibreMap;
   private gl!: WebGL2RenderingContext;
   private quads!: Quads;
@@ -84,7 +88,7 @@ export class PeopleLayer implements CustomLayerInterface {
 
   constructor(
     private readonly crowd: Crowd,
-    private readonly depth: () => WebGLTexture,
+    private readonly city: City,
   ) {}
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
@@ -93,7 +97,7 @@ export class PeopleLayer implements CustomLayerInterface {
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.sheet = undefined;
     this.sheetFor = "";
-    this.quads = new Quads(this.gl, this.depth);
+    this.quads = new Quads(this.gl, this.city);
     this.bubbles?.remove();
     this.bubbles = new SpeechBubbles(map.getContainer(), () => map.triggerRepaint());
   }
@@ -118,7 +122,7 @@ export class PeopleLayer implements CustomLayerInterface {
           distance: Math.hypot(left - x, feet - tall / 2 - y),
         };
       })
-      .filter(({ walker, gap }) => gap < margin && (walker.isMe || !this.behindBuilding(walker, usual)))
+      .filter(({ walker, gap }) => gap < margin && (walker.isMe || this.web.shown || !this.behindBuilding(walker, usual)))
       .sort((a, b) => a.gap - b.gap || a.distance - b.distance)[0]?.walker;
   }
 
@@ -195,6 +199,7 @@ export class PeopleLayer implements CustomLayerInterface {
     }
 
     placed.sort((a, b) => b.depth - a.depth);
+    if (this.web.grow(seconds, this.calm)) this.web.draw(this.quads, view, placed.map(({ walker }) => walker), heightAt(view.zoom), (name, draw) => sheet.get("line", name, draw));
     this.ballSpots = [];
     const balls = crowd.balls.map((ball) => ({ ball, depth: view.depthAt(ball.x, ball.y, ball.up) })).sort((a, b) => b.depth - a.depth);
     this.petSpots = [];
@@ -237,6 +242,7 @@ export class PeopleLayer implements CustomLayerInterface {
       puff: { ...PUFF, count: Object.keys(PUFF_WIDTH).length + 2 },
       ball: { ...BALL, count: 1 },
       count: { ...COUNT, count: 3 },
+      line: LINE,
       pet: { ...PET, count: this.crowd.pets.length * 10 },
     };
     return (this.sheet = new PictureSheet(this.gl, cells));
@@ -329,7 +335,7 @@ export class PeopleLayer implements CustomLayerInterface {
     const swimming = play?.kind === "swim";
     // In a hand, they're in front of everything. You, and whoever the camera
     // follows, show faintly through buildings so they don't get lost.
-    const hides = play?.kind === "held" || (walker.guest && walker.gathering) ? 0 : isMe || walker === this.followed ? 0.65 : 1;
+    const hides = play?.kind === "held" || (walker.guest && walker.gathering) ? 0 : isMe || walker === this.followed ? 0.65 : 1 - this.web.strength * 0.5;
     const act = play ? undefined : walker.act;
     const onTop = play?.kind === "piled" && isOnTop(crowd, walker);
     // Only for flying across town. It blows up at the start, and shrinks at the end.
@@ -414,7 +420,7 @@ export class PeopleLayer implements CustomLayerInterface {
     const looks = members.map(({ person }) => person.look);
     const redrawn = left && looks.some(hasWords);
     const mine = members.some(({ isMe }) => isMe);
-    const hides = members.some(({ guest, gathering }) => guest && gathering) ? 0 : mine || members.some((w) => w === this.followed) ? 0.65 : 1;
+    const hides = members.some(({ guest, gathering }) => guest && gathering) ? 0 : mine || members.some((w) => w === this.followed) ? 0.65 : 1 - this.web.strength * 0.5;
     const depth = view.depthAt(...at, 0);
     for (const [off, up] of spots) {
       if (up) continue;

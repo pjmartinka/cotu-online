@@ -35,6 +35,13 @@
   opacity: 0.65;
 }
 
+/* On a phone the magnifying glass says enough, until there's room to write. */
+@media (max-width: 460px) {
+  .dock:has(.view-button):not([data-searching]) .search input::placeholder {
+    color: transparent;
+  }
+}
+
 .search input:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;

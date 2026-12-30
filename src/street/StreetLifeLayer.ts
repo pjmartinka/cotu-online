@@ -1,6 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl";
 import { type Cell, PictureSheet } from "../map/PictureSheet";
-import { type Corners, Quads, type Show } from "../map/Quads";
+import { type City, type Corners, Quads, type Show } from "../map/Quads";
 import { View, metersPerPixel } from "../map/View";
 import { insideBy } from "../map/cityEdge";
 import { type Flat, toMeters } from "../map/ground";
@@ -44,7 +44,7 @@ export class StreetLifeLayer implements CustomLayerInterface {
   constructor(
     readonly life: StreetLife,
     readonly freeways: FreewayLife,
-    private readonly depth: () => WebGLTexture,
+    private readonly city: City,
     private readonly bigOnes: () => Big[],
     /** Whoever the camera is with. They show faintly through buildings, so they don't get lost. */
     private readonly followed: () => unknown,
@@ -52,7 +52,7 @@ export class StreetLifeLayer implements CustomLayerInterface {
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
-    this.quads = new Quads(gl as WebGL2RenderingContext, this.depth);
+    this.quads = new Quads(gl as WebGL2RenderingContext, this.city);
     this.sheet = new PictureSheet(gl as WebGL2RenderingContext, CELLS);
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }

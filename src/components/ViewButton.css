@@ -1,0 +1,66 @@
+.city .view-button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  perspective: 260px;
+}
+
+.city .view-button:active {
+  background: none;
+}
+
+.view-coin {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.view-coin svg {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 5px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  backface-visibility: hidden;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.view-coin svg:last-child {
+  transform: rotateY(180deg);
+}
+
+.view-coin .view-white {
+  fill: #fff;
+}
+
+.view-coin .view-iris {
+  fill: #6fb5c9;
+}
+
+.view-coin .view-pupil {
+  fill: var(--ink);
+}
+
+.view-coin .view-pin {
+  fill: #ef6b4a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-coin {
+    transition: none;
+  }
+}

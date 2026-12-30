@@ -13,6 +13,7 @@ import { FIELD_OF_VIEW, MAX_ZOOM, MIN_ZOOM, PORTLAND_BOUNDS, START } from "./cam
 import { type LngLat, fromMeters, toMeters } from "./ground";
 import { IdleCamera } from "./IdleCamera";
 import { FIRST_LABEL, cityStyle } from "./layers";
+import { PlacesOfNote } from "./PlacesOfNote";
 import { SketchLayer } from "./sketch/SketchLayer";
 import { CITY, PICKING, ROUTE, WEATHER_CREDIT } from "./sources";
 import { type Here, WhatsHere } from "./WhatsHere";
@@ -24,6 +25,9 @@ const SPOT_ZOOM = 15.5;
 const CHASE_ZOOM = { plane: 15.5, bus: 17.2, car: 17.8, person: 18.3 };
 const FINGER = window.matchMedia("(pointer: coarse)").matches ? 24 : 12; // Pixels a tap can miss by.
 
+/** The plain map, who knows whom, or the places of note. */
+export type MapView = "town" | "people" | "places";
+
 type Raised = { x: number; y: number; up: number };
 
 export type World = {
@@ -34,6 +38,9 @@ export type World = {
   hands: Hands;
   traffic: Traffic;
   whatsHere: WhatsHere;
+  places: PlacesOfNote;
+  /** Changes what stands out on the map. */
+  look: (view: MapView) => void;
   /** Shows what's at a place that's known by name. */
   lookAt: (name: string, at: LngLat) => void;
   /** Shows a circle on the ground, while someone picks a spot. */
@@ -74,14 +81,15 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
   const crowd = new Crowd(() => map.getSource<VectorTileSource>(CITY)?.tiles?.[0]);
   const traffic = new Traffic();
   const sketch = new SketchLayer(basePath, (bridge) => traffic.bridges.openness(bridge));
-  const people = new PeopleLayer(crowd, () => sketch.depth);
+  const people = new PeopleLayer(crowd, sketch);
   const camera = new IdleCamera(map, () => crowd.walkers);
-  const vehicles = new TrafficLayer(traffic, () => sketch.depth);
+  const vehicles = new TrafficLayer(traffic, sketch);
   const streetLife = new StreetLife((middle, reach) => crowd.roadsAround(middle, reach), (bridge) => traffic.bridges.openness(bridge));
   const freewayLife = new FreewayLife((middle, reach) => crowd.roadsAround(middle, reach), (bridge) => traffic.bridges.openness(bridge));
-  const streets = new StreetLifeLayer(streetLife, freewayLife, () => sketch.depth, () => vehicles.onRoads(), () => camera.following);
+  const streets = new StreetLifeLayer(streetLife, freewayLife, sketch, () => vehicles.onRoads(), () => camera.following);
   const hands = new Hands(map, crowd, people, (x, y) => Boolean(vehicles.vehicleAt(x, y) ?? streets.moverAt(x, y, FINGER)), () => camera.stop());
   const whatsHere = new WhatsHere(map, (x, y) => crowd.groundAt(x, y));
+  const places = new PlacesOfNote(map, whatsHere, (lit) => sketch.light(lit));
   // Finding out can take a moment. Only the latest tap counts.
   let asked = 0;
   const show = (finding?: Promise<Here | undefined>) => {
@@ -124,7 +132,7 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
     if (!map.getLayer(streets.id)) map.addLayer(streets);
     if (!map.getLayer(vehicles.id)) map.addLayer(vehicles);
     if (!map.getLayer(people.id)) map.addLayer(people);
-    if (!map.getLayer("sky")) map.addLayer(new SkyLayer(() => sketch.depth));
+    if (!map.getLayer("sky")) map.addLayer(new SkyLayer(sketch));
   };
   map.on("style.load", addCustomLayers);
   map.getCanvas().addEventListener("webglcontextrestored", () => {
@@ -143,6 +151,12 @@ export async function createWorld(container: HTMLElement, onHere: (here?: Here) 
     hands,
     traffic,
     whatsHere,
+    places,
+    look(view) {
+      people.web.shown = view === "people";
+      places.shown = view === "places";
+      sketch.fade(view === "places");
+    },
     lookAt: (name, at) => show(whatsHere.around(at, name)),
     showCircle(center, radius = 0) {
       map.getSource<GeoJSONSource>(PICKING)?.setData({ type: "FeatureCollection", features: center ? [circle(center, radius)] : [] });

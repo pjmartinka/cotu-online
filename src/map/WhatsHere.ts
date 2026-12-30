@@ -14,6 +14,7 @@ const SHARED_FROM = 12;
 const TOWER_FROM = 30;
 const NEAR = 18; // Pixels between a tap on the street and something without a building.
 const NEAR_FROM = 16; // The zoom level where that starts to count.
+const BESIDE = 15; // Meters. An address is often on the sidewalk.
 const PARK_REACH = 200; // Meters from a tap in a park to the spot its name is at.
 
 // Things in the map data that nobody would call the name of a building.
@@ -144,6 +145,20 @@ export class WhatsHere {
     }
   }
 
+  /** The outlines of whatever building is at each of these spots, or right beside it, with every part of it. Empty where there's none. */
+  footprints(spots: LngLat[]): Flat[][][] {
+    const outlines = this.outlines();
+    return spots.map((at) => {
+      let main = outlines.filter((ring) => within(at, ring));
+      if (!main.length) {
+        const gaps = outlines.map((ring) => ({ ring, gap: gapTo(toMeters(...at), ring) })).sort((a, b) => a.gap - b.gap);
+        if (gaps[0]?.gap < BESIDE) main = [gaps[0].ring];
+      }
+      const parts = outlines.filter((ring) => !main.includes(ring) && main.some((outer) => within(middleOf(ring), outer)));
+      return [...main, ...parts].map((ring) => ring.map(([x, y]) => toMeters(x, y)));
+    });
+  }
+
   private outlines(): Position[][] {
     return this.map.querySourceFeatures(CITY, { sourceLayer: "building" }).flatMap(({ geometry }) =>
       geometry.type === "Polygon" ? [geometry.coordinates[0]] : geometry.type === "MultiPolygon" ? geometry.coordinates.map(([outer]) => outer) : [],
@@ -218,6 +233,18 @@ export class WhatsHere {
     return found ? { at, title: found.name, spots: [{ name: found.name, kind: found.kind, at: found.at }] } : undefined;
   }
 }
+
+/** How many meters it is to the closest wall. */
+function gapTo([x, y]: Flat, ring: Position[]) {
+  const corners = ring.map(([longitude, latitude]) => toMeters(longitude, latitude));
+  return corners.slice(1).reduce((least, [bx, by], i) => {
+    const [ax, ay] = corners[i];
+    const t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+    return Math.min(least, Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t));
+  }, Infinity);
+}
+
+const middleOf = (ring: Position[]): Position => [0, 1].map((k) => ring.reduce((sum, corner) => sum + corner[k], 0) / ring.length);
 
 function within([x, y]: Position, ring: Position[]) {
   let inside = false;

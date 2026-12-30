@@ -9,7 +9,7 @@ import { FOG_ZOOM } from "../events/faraway";
 import { bySpot } from "../events/spots";
 import { START } from "../map/camera";
 import { isClear, namedPlace } from "../map/cityEdge";
-import type { World } from "../map/createMap";
+import type { MapView, World } from "../map/createMap";
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { CITY } from "../map/sources";
 import type { Here } from "../map/WhatsHere";
@@ -33,6 +33,7 @@ import { PersonPicture } from "./PersonPicture";
 import { RequestBox } from "./RequestBox";
 import { SayBox } from "./SayBox";
 import { SearchBar } from "./SearchBar";
+import { ViewButton } from "./ViewButton";
 import { WeatherCorner, WeatherSky, useWeather } from "./WeatherSky";
 import { WhoAreYou } from "./WhoAreYou";
 import { WhoYouKnow } from "./WhoYouKnow";
@@ -91,7 +92,7 @@ export function CityMap() {
   const gathered = useRef(false);
   const summonedFor = useRef<string>(undefined);
   const [arrived, setArrived] = useState(false);
-  const { loaded, me, save, claim, invite, friends, everyone, cast, seek, words, know, inviter, mayClaim, arriving, mute, events, go, vouched, vouch, vouchesWait, waiting, trouble, retry, dismiss } = useTown();
+  const { loaded, me, save, claim, invite, friends, everyone, pairs, cast, seek, words, know, inviter, mayClaim, arriving, mute, events, go, vouched, vouch, vouchesWait, waiting, trouble, retry, dismiss } = useTown();
   const invited = invite !== undefined;
   const weather = useWeather();
   const [panel, setPanel] = useState(false);
@@ -109,6 +110,7 @@ export function CityMap() {
   const [saying, setSaying] = useState<"shown" | "typing">();
   const [typing, setTyping] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [mapView, setMapView] = useState<MapView>("town");
 
   useEffect(() => {
     let cancelled = false;
@@ -205,6 +207,32 @@ export function CityMap() {
     if (arrived && loaded) emanata.current?.update(vouched);
   }, [arrived, loaded, vouched]);
 
+  const spots = useMemo(() => bySpot(events ?? []), [events]);
+
+  // The other views are only for the plain map, not while picking a spot on it.
+  const shownView = stage === "play" ? mapView : "town";
+  useEffect(() => {
+    if (!arrived || !world.current) return;
+    world.current.look(shownView);
+    if (emanata.current) emanata.current.wide = shownView === "places";
+  }, [arrived, shownView]);
+
+  useEffect(() => {
+    if (arrived && world.current) world.current.people.web.pairs = pairs;
+  }, [arrived, pairs]);
+
+  // Tapping someone picks out their own lines.
+  const litId = tappedId ?? followed?.id;
+  useEffect(() => {
+    if (arrived && world.current) world.current.people.web.lit = litId;
+  }, [arrived, litId]);
+
+  useEffect(() => {
+    if (!arrived || !loaded) return;
+    const events = spots.filter(({ events }) => events.some(({ away }) => !away));
+    world.current?.places.update([...vouched.map(({ at, kind }) => ({ at, open: kind === "green" })), ...events.map(({ at }) => ({ at }))]);
+  }, [arrived, loaded, vouched, spots]);
+
   // Real buses, trains and planes, for people with an invite.
   useEffect(() => {
     if (!arrived || !invite) return;
@@ -216,10 +244,10 @@ export function CityMap() {
   useEffect(() => {
     const camera = world.current?.camera;
     if (!ready || !camera) return;
-    camera.allow(stage === "welcome" || (stage === "play" && !panel && !box && !typing && !searching && !here && !cardId));
+    camera.allow(stage === "welcome" || (stage === "play" && mapView === "town" && !panel && !box && !typing && !searching && !here && !cardId));
     if (stage === "welcome") camera.begin();
     else if (stage !== "play") camera.stop();
-  }, [ready, stage, panel, box, typing, searching, here, cardId]);
+  }, [ready, stage, panel, box, typing, searching, here, cardId, mapView]);
 
   useEffect(() => {
     if (!tappedId) return;
@@ -235,7 +263,6 @@ export function CityMap() {
 
   const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
 
-  const spots = useMemo(() => bySpot(events ?? []), [events]);
   // The sign that was tapped. Only one that several events share needs a list.
   const spot = panel ? spots.find(({ key, events }) => key === spotKey && events.length > 1) : undefined;
 
@@ -497,6 +524,7 @@ export function CityMap() {
               </svg>
             </button>
           )}
+          {stage === "play" && <ViewButton view={mapView} onChange={setMapView} />}
           {stage === "play" && <button type="button" className="round about-button" aria-label="About this place" title="About this place" onClick={() => setBox("about")}>?</button>}
         </div>
       )}

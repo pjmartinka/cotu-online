@@ -2,7 +2,7 @@
 // everyone's characters and reads the shared calendar.
 import { type RawEvent, isRawEvent } from "../events/calendar";
 import type { LngLat } from "../map/ground";
-import type { Person, Tie } from "../people/crew";
+import type { Pair, Person, Tie } from "../people/crew";
 import { type Look, repairLook } from "../people/look";
 import { NAME_LENGTH, SAYS_LENGTH, isSpot, loadMe } from "../people/me";
 import { type MyVouch, type Vouch, readSpot } from "../vouches/vouches";
@@ -20,6 +20,8 @@ export type Town = {
   you?: Person & { key: string };
   /** Ways to know someone, the usual ones first. Missing when the Sheet's script is from before people had connections. */
   words?: string[];
+  /** Who among the others knows whom. Missing when the Sheet's script is from before the network view. */
+  between?: Pair[];
   /** Whoever sent the invite, as long as the visitor has no character. */
   inviter?: string;
   /** Came with the link that can take over anyone's character, for getting back in. */
@@ -61,7 +63,7 @@ function readVouch(value: unknown): Vouch | undefined {
 }
 
 function readTown(value: unknown): Town | undefined {
-  const { people, events, going, vouches, you, words, inviter, master } = (value ?? {}) as Record<string, unknown>;
+  const { people, events, going, vouches, you, words, between, inviter, master } = (value ?? {}) as Record<string, unknown>;
   if (!Array.isArray(people)) return undefined;
   const mine = readPerson(you);
   const key = (you as { key?: unknown } | undefined)?.key;
@@ -72,6 +74,7 @@ function readTown(value: unknown): Town | undefined {
     vouches: Array.isArray(vouches) ? vouches.map(readVouch).filter((vouch) => vouch !== undefined) : undefined,
     you: mine && typeof key === "string" ? { ...mine, key } : undefined,
     words: Array.isArray(words) ? words.filter((word) => typeof word === "string") : undefined,
+    between: Array.isArray(between) ? between.filter((pair): pair is Pair => Array.isArray(pair) && pair.length === 3 && pair.every((part) => typeof part === "string")) : undefined,
     inviter: typeof inviter === "string" ? inviter : undefined,
     master: master === true,
   };

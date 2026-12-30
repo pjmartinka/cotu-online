@@ -1,6 +1,6 @@
 // Who knows whom, in words, and what the visitor has said about it that the
 // Sheet doesn't know yet.
-import type { Person } from "../people/crew";
+import type { Pair, Person } from "../people/crew";
 import { MY_ID } from "../people/me";
 import type { MyTie } from "./town";
 
@@ -34,6 +34,18 @@ export function withTies(friends: Person[], ties: MyTie[]): Person[] {
     const { how, asks, via, far, ...person } = friend;
     return "how" in tie ? { ...person, near: 1, how: tie.how } : { ...person, near: 3 };
   });
+}
+
+/** Every pair the visitor can see: their own, then those between other people. */
+export function pairsAmong(friends: Person[], between: Pair[] = []): Pair[] {
+  const pairs = new Map<string, Pair>();
+  const add = (pair: Pair) => pairs.set([pair[0], pair[1]].sort().join(" "), pair);
+  between.forEach(add);
+  for (const { id, near, how, via } of friends) {
+    if (near === 1) add([MY_ID, id, how ?? ""]);
+    else if (via) add([via[0], id, via[1]]);
+  }
+  return [...pairs.values()];
 }
 
 const list = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0]);

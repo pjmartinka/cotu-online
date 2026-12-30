@@ -11,6 +11,8 @@ import { METER, ORIGIN, fromMeters } from "../ground";
 import { BEAM_FLOATS, MESH_FLOATS, type Move, Shapes } from "./models/Shapes";
 import { addBridges } from "./models/bridges";
 import { addLandmarks } from "./models/landmarks";
+import type { Lit } from "../PlacesOfNote";
+import { Spotlight } from "./Spotlight";
 import { Spring } from "./Spring";
 import { EXTENT, type TileAddress, VERTEX_BYTES } from "./buildTile";
 import {
@@ -39,6 +41,7 @@ const FIRST_TREE_ZOOM = 14.2;
 const FETCH_CLOSER_FROM = 13.55;
 const FETCH_WIDER_UNTIL = 14.45;
 const RISE_MILLISECONDS = 500;
+const FADE_SECONDS = 0.6;
 
 /** Which quarters of a square to draw, one bit each: 1 and 2 are the top, 4 and 8 the bottom. */
 type Piece = { tile: Tile; quarters: number };
@@ -98,6 +101,11 @@ export class SketchLayer implements CustomLayerInterface {
   private framebuffer!: WebGLFramebuffer;
   /** How far away everything drawn is, so characters can walk behind buildings. */
   depth!: WebGLTexture;
+  /** How faded everything is, except the places in the spotlight. */
+  faded = 0;
+  private fading = false;
+  private spotlight!: Spotlight;
+  private lit: Lit[] = [];
   private mapPicture!: WebGLTexture;
   private colorPicture!: WebGLTexture;
   private facePicture!: WebGLTexture;
@@ -121,6 +129,20 @@ export class SketchLayer implements CustomLayerInterface {
   private treePieces: Piece[] = [];
   /** Finished squares waiting to go to the graphics card, one for each frame. */
   private arrived: TileReply[] = [];
+
+  /** Fades everything but a few places, or brings it all back. */
+  fade(on: boolean) {
+    this.fading = on;
+    this.map?.triggerRepaint();
+  }
+
+  /** Chooses the places that keep their color. */
+  light(places: Lit[]) {
+    this.lit = places;
+    this.spotlight?.set(places);
+    this.noteChange();
+    this.map?.triggerRepaint();
+  }
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
@@ -163,6 +185,8 @@ export class SketchLayer implements CustomLayerInterface {
     this.paper = compile(gl2, paperVertex, paperFragment);
     this.mesh = compile(gl2, meshVertex, modelFragment);
     this.beam = compile(gl2, beamVertex, modelFragment);
+    this.spotlight = new Spotlight(gl2);
+    this.spotlight.set(this.lit);
     this.noise = this.makeNoise();
     this.clear = this.makeClearShape();
     this.setUpPictures();
@@ -187,6 +211,7 @@ export class SketchLayer implements CustomLayerInterface {
     for (const texture of [this.noise, this.clear, this.mapPicture, this.colorPicture, this.facePicture, this.depth, this.finished]) {
       gl.deleteTexture(texture);
     }
+    this.spotlight.remove();
     gl.deleteFramebuffer(this.framebuffer);
     gl.deleteFramebuffer(this.finishedFramebuffer);
     gl.deleteBuffer(this.corners);
@@ -246,7 +271,9 @@ export class SketchLayer implements CustomLayerInterface {
     const moved = this.lastMatrix.some((value, i) => value !== matrix[i]);
     if (moved) this.lastMatrix.set(matrix);
     const bridgesMoved = this.moveBridges(moved);
-    const settled = !moved && !bridgesMoved && !this.rising && performance.now() - this.lastChange > 600 && this.map.areTilesLoaded();
+    const seconds = this.calm ? Infinity : Math.min(0.05, (performance.now() - this.lastFrame) / 1000);
+    const fadeMoved = this.moveFade(seconds);
+    const settled = !moved && !bridgesMoved && !fadeMoved && !this.rising && performance.now() - this.lastChange > 600 && this.map.areTilesLoaded();
     if (settled && this.hasFinished) {
       gl.disable(gl.SCISSOR_TEST);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.finishedFramebuffer);
@@ -283,6 +310,11 @@ export class SketchLayer implements CustomLayerInterface {
       this.drawModels(matrix, zoom);
     }
 
+    if (this.faded > 0) {
+      const ratio = this.width / this.map.getContainer().clientWidth;
+      this.spotlight.draw(moveAndScale(matrix, ORIGIN.x, ORIGIN.y, METER, METER), this.depth, this.width, this.height, METER * 512 * 2 ** zoom * ratio);
+    }
+
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.width, this.height);
     gl.disable(gl.DEPTH_TEST);
@@ -295,6 +327,16 @@ export class SketchLayer implements CustomLayerInterface {
       gl.bindTexture(gl.TEXTURE_2D, this.finished);
       gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, this.width, this.height);
     }
+  }
+
+  /** Whether the fading went any further. */
+  private moveFade(seconds: number) {
+    const goal = this.fading ? 1 : 0;
+    if (this.faded === goal) return false;
+    const step = seconds / FADE_SECONDS;
+    this.faded = this.fading ? Math.min(1, this.faded + step) : Math.max(0, this.faded - step);
+    this.map.triggerRepaint();
+    return true;
   }
 
   /** Whether a drawbridge that can be seen has moved since it was drawn. */
@@ -472,6 +514,7 @@ export class SketchLayer implements CustomLayerInterface {
       [1, "u_map", this.mapPicture],
       [2, "u_color", this.colorPicture],
       [3, "u_face", this.facePicture],
+      [5, "u_lit", this.spotlight.picture],
     ] as const) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -490,6 +533,7 @@ export class SketchLayer implements CustomLayerInterface {
     gl.uniform3fv(paper.at("u_cloud"), ink.cloud);
     gl.uniform3fv(paper.at("u_cloud_shade"), ink.cloudShade);
     gl.uniform1f(paper.at("u_meter"), METER);
+    gl.uniform1f(paper.at("u_faded"), this.faded);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

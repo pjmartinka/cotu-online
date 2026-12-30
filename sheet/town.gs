@@ -547,6 +547,14 @@ function whatTheySee(book, me, { master, invite }, people, going, vouches) {
   // Someone's own word is only offered to others once a second pair uses it.
   const uses = new Map();
   for (const known of ties.values()) if (isTie(known)) known.how.split(",").map((word) => word.trim()).forEach((word) => uses.set(word, (uses.get(word) || 0) + 1));
+  // Between two other people, only pairs with a friend in them, and only the usual
+  // words. What someone typed about a person stays with those two.
+  const usual = (how) => how.split(",").map((word) => WORDS.find((known) => word.toLowerCase().includes(known))).find(Boolean) || "";
+  const between = [...ties].flatMap(([pair, known]) => {
+    const [a, b] = pair.split(" ");
+    if (!me || !isTie(known) || a === me.id || b === me.id || !visible.has(a) || !visible.has(b)) return [];
+    return mine.includes(a) || mine.includes(b) ? [[a, b, usual(known.how)]] : [];
+  });
   const popular = [...uses.keys()].filter((word) => word && uses.get(word) > 1).sort((a, b) => uses.get(b) - uses.get(a));
   return {
     people: shown,
@@ -554,6 +562,7 @@ function whatTheySee(book, me, { master, invite }, people, going, vouches) {
     going: going.filter(([, id]) => visible.has(id)),
     vouches: vouches.filter(([, , , id]) => close.has(id)),
     words: [...new Set([...WORDS, ...popular])],
+    between,
     // Whose link this is, until there's a character.
     inviter: !me && eyes ? eyes.id : undefined,
     // Whether they may say "that's me" about someone.

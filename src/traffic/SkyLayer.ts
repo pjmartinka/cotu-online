@@ -1,6 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl";
 import { type Cell, PictureSheet } from "../map/PictureSheet";
-import { Quads } from "../map/Quads";
+import { type City, Quads } from "../map/Quads";
 import { View } from "../map/View";
 import { cableAt } from "../map/sketch/models/tram";
 import { turbines } from "../map/sketch/models/twelveWest";
@@ -54,11 +54,11 @@ export class SkyLayer implements CustomLayerInterface {
   private sheet!: PictureSheet<Picture>;
   private readonly calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  constructor(private readonly depth: () => WebGLTexture) {}
+  constructor(private readonly city: City) {}
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
-    this.quads = new Quads(gl as WebGL2RenderingContext, this.depth);
+    this.quads = new Quads(gl as WebGL2RenderingContext, this.city);
     this.sheet = new PictureSheet(gl as WebGL2RenderingContext, CELLS);
   }
 

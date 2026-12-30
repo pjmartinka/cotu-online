@@ -1,6 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl";
 import { type Cell, PictureSheet } from "../map/PictureSheet";
-import { Quads } from "../map/Quads";
+import { type City, Quads } from "../map/Quads";
 import { insideBy } from "../map/cityEdge";
 import { View, byZoom, metersPerPixel } from "../map/View";
 import { INK, type Pen, inside, shape } from "../people/draw/pen";
@@ -64,12 +64,12 @@ export class TrafficLayer implements CustomLayerInterface {
 
   constructor(
     private readonly traffic: Traffic,
-    private readonly depth: () => WebGLTexture,
+    private readonly city: City,
   ) {}
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
-    this.quads = new Quads(gl as WebGL2RenderingContext, this.depth);
+    this.quads = new Quads(gl as WebGL2RenderingContext, this.city);
     this.sheet = new PictureSheet(gl as WebGL2RenderingContext, CELLS);
   }
 

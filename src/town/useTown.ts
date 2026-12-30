@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fromCalendar } from "../events/calendar";
 import { type TownEvent, comingUp } from "../events/events";
 import { loadPlans, savePlans } from "../events/plans";
-import { type Person, crew, withNeighbors } from "../people/crew";
+import { type Person, crew, crewPairs, withNeighbors } from "../people/crew";
 import { MY_ID, type Me, loadMe, saveMe } from "../people/me";
 import { type MyVouch, type Spot, crewVouches, gatherVouches, loadVouches, saveVouches, withVouch } from "../vouches/vouches";
 import { unpackOnHomeScreen } from "./homeScreen";
 import { castFor } from "./cast";
 import { type Invite, forgetInvite, loadPass, reloadOnInvite, savePass, takeInvite } from "./invite";
-import { loadTies, saveTies, withTies } from "./ties";
+import { loadTies, pairsAmong, saveTies, withTies } from "./ties";
 import { type Going, type MyTie, type Refusal, type Town, askTown, keepCopy, loadCopy } from "./town";
 
 const CHECK_EVERY = 5 * 60_000;
@@ -200,6 +200,7 @@ export function useTown() {
     const real = me ? [...friends, me] : friends;
     return invite ? withNeighbors(real) : [...crew, ...(me ? [me] : [])];
   }, [invite, friends, me]);
+  const pairs = useMemo(() => (invite ? pairsAmong(friends, town?.between) : crewPairs), [invite, friends, town]);
   const known = me !== undefined;
   const mute = town?.people.some(({ id, says }) => id === me?.townId && says === undefined) ?? false;
   const myTownId = me?.townId;
@@ -240,6 +241,8 @@ export function useTown() {
     /** Everyone real except the visitor. Missing until the town first answers. */
     friends: town && friends,
     everyone,
+    /** Who knows whom, as far as the visitor may see. */
+    pairs,
     cast,
     seek: setSought,
     /** The ways to know someone. Missing until the town can keep connections. */

@@ -8,8 +8,9 @@ import "./Emanata.css";
 // The little marks that come off things in comics. Mort Walker named most of
 // them in The Lexicon of Comicana.
 const SHOWN_FROM = 15.2;
+const WIDE_FROM = 11; // While places are what the map is showing.
 // A little smaller from farther out, where places are closer together.
-const SIZES: [number, number][] = [[SHOWN_FROM, 0.7], [17, 1]];
+const SIZES: [number, number][] = [[WIDE_FROM, 0.4], [SHOWN_FROM, 0.7], [17, 1]];
 
 // A colored line with an ink edge, for things too thin to fill in.
 const ribbon = (d: string, color: string, at = "") => `<g transform="${at}"><path d="${d}" stroke-width="11"/><path d="${d}" stroke="${color}" stroke-width="5.500"/></g>`;
@@ -42,6 +43,7 @@ const DRAWINGS: Record<Kind, [string, string, string]> = {
 
 /** Floats a small mark by every place that somebody vouches for. */
 export class Emanata {
+  private from = SHOWN_FROM;
   private marks: { place: Vouched; marker: Marker; up: number }[] = [];
 
   constructor(
@@ -75,6 +77,12 @@ export class Emanata {
     this.settle();
   }
 
+  /** Shows them from farther out too, or not. */
+  set wide(on: boolean) {
+    this.from = on ? WIDE_FROM : SHOWN_FROM;
+    this.settle();
+  }
+
   remove() {
     this.map.off("zoom", this.arrange);
     this.map.off("idle", this.settle);
@@ -82,7 +90,7 @@ export class Emanata {
   }
 
   private get shown() {
-    return this.map.getZoom() >= SHOWN_FROM;
+    return this.map.getZoom() >= this.from;
   }
 
   private settle = () => {

@@ -61,6 +61,9 @@ Every change to the `main` branch is published automatically by
 | Soccer balls, and heading, kicking and juggling them | `src/people/Ball.ts` |
 | The cats and the old dog, and where each one hangs around | `src/people/Pet.ts`, and the drawings in `src/people/draw/cat.ts` and `dog.ts` |
 | Who knows whom, in words | `src/town/ties.ts` |
+| The views the round button flips through | `src/components/ViewButton.tsx`, and what each does to the map in `look` in `src/map/createMap.ts` |
+| The lines between people, and their colors | `src/people/Web.ts` |
+| Which places stay bright when the map fades | `src/map/PlacesOfNote.ts`, drawn by `src/map/sketch/Spotlight.ts` |
 | Who is out on the map in a big town | `src/town/cast.ts` |
 | Speech bubbles | `src/people/SpeechBubbles.ts` |
 | Big boats, opening bridges, and who waits for whom | `src/traffic/Drawbridges.ts` |
@@ -138,7 +141,14 @@ Worth reading:
 
 ## Decisions so far
 
-- **One view:** there's no switch between drawn and photo. Aerial photos would
+- **Three views, one drawing:** the round button flips between the whole town, who
+  knows whom, and places of note. In the second, a line joins everyone who knows each
+  other, colored by how: gold for buddies, blue for school, green for sports, orange for
+  work, red for family, neighbors and roommates, purple for dinner and clubs, teal for
+  apps and happenstance, and gray for anything else. Tapping someone picks out
+  their lines. In the third, everything fades except places somebody vouches for and
+  places with an event coming up. Their buildings turn gold if they were white.
+- **No photos:** there's no switch between drawn and photo. Aerial photos would
   mean loading a new batch of images with each move, so parks have drawn trees.
 - **Where it's clear:** one loose, hand-drawn line around the middle of Portland
   and the Vancouver waterfront, in `src/map/clearArea.json`. Everything inside is
@@ -371,7 +381,9 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   are, and everyone else takes turns by the day. Search finds everybody.
 - **What stays with friends:** where someone lives is only passed on once both
   people say they know each other, or the Sheet says so. Vouches reach friends and
-  their friends. The script decides this, so nothing else ever leaves the Sheet.
+  their friends. Lines between two other people only show if one of them is your
+  friend, and never what they typed about it. The script decides this, so nothing
+  else ever leaves the Sheet.
 - **Neighbors:** made-up people fill the real town until 12 friends are in it.
 - **Home stays private.** The spot someone taps is swapped at once for a random
   one nearby, and the original is never saved.

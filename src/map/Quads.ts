@@ -2,6 +2,14 @@ import { type Program, compile } from "./sketch/compile";
 import type { Box, PictureSheet } from "./PictureSheet";
 import type { View } from "./View";
 
+/** The drawn city, which these go in front of or behind. */
+export type City = {
+  /** How far away everything in it is. */
+  readonly depth: WebGLTexture;
+  /** How faded it is, from 0 to 1, so that a few places stand out. */
+  readonly faded: number;
+};
+
 const FLOATS = 7;
 
 const vertex = /* glsl */ `#version 300 es
@@ -24,11 +32,14 @@ in vec2 v_picture;
 in vec2 v_show;
 uniform sampler2D u_pictures;
 uniform highp sampler2D u_depth; // how far away the drawn city is
+uniform float u_faded;
 out vec4 out_color;
 void main() {
   float city = texelFetch(u_depth, ivec2(gl_FragCoord.xy), 0).r;
   float seen = city <= gl_FragCoord.z ? 1.0 - v_show.y : 1.0;
   out_color = texture(u_pictures, v_picture) * v_show.x * seen;
+  out_color.rgb = mix(out_color.rgb, vec3(dot(out_color.rgb, vec3(0.3, 0.5, 0.2))), u_faded * 0.75);
+  out_color *= 1.0 - u_faded * 0.55;
 }
 `;
 
@@ -52,7 +63,7 @@ export class Quads {
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
-    private readonly cityDepth: () => WebGLTexture,
+    private readonly city: City,
   ) {
     this.program = compile(gl, vertex, fragment);
     this.buffer = gl.createBuffer()!;
@@ -92,8 +103,9 @@ export class Quads {
     gl.bindTexture(gl.TEXTURE_2D, sheet.texture);
     gl.uniform1i(program.at("u_pictures"), 0);
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.cityDepth());
+    gl.bindTexture(gl.TEXTURE_2D, this.city.depth);
     gl.uniform1i(program.at("u_depth"), 1);
+    gl.uniform1f(program.at("u_faded"), this.city.faded);
     // The same range the city was drawn with, so the two can be compared.
     gl.depthRange(0, 1);
     gl.disable(gl.DEPTH_TEST);
