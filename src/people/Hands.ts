@@ -21,7 +21,7 @@ type Touch = { walker: Walker; startX: number; startY: number; began: number; ho
 /** Lets the visitor poke people, or pick them up and throw them. The ball too. */
 export class Hands {
   allowed = false;
-  onTap: (walker: Walker) => void = () => undefined;
+  onTap: (walker: Walker, at: { x: number; y: number }) => void = () => undefined;
   private touches = new Map<number, Touch>();
   /** The finger on the ball, and how far from its middle it came down. */
   private onBall?: Pick<Touch, "path" | "startX" | "startY" | "holding"> & { finger: number; ball: Ball; off: [number, number]; popped: boolean };
@@ -227,7 +227,7 @@ export class Hands {
       this.crowd.size = this.size;
       if (event.timeStamp - began < TAP_TIME) {
         this.crowd.poke(walker);
-        this.onTap(walker);
+        this.onTap(walker, this.at(event));
       }
     } else {
       // Holding still for a moment first means dropping, not throwing.
