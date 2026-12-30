@@ -541,7 +541,7 @@ export function CityMap() {
       {stage === "play" && me && invite && (box === "invite" || box === "device") && <LinkBox me={me} invite={invite} kind={box} onClose={closeBox} />}
 
       {card?.near && stage === "play" && !panel && !box && !searching && !here && (
-        <PersonCard key={card.id} person={card} everyone={everyone} vouched={vouched} words={words ?? []} onKnow={me && words ? (tie) => know([tie]) : undefined} onClose={closePerson} />
+        <PersonCard key={card.id} person={card} everyone={everyone} words={words ?? []} onKnow={me && words ? (tie) => know([tie]) : undefined} onClose={closePerson} />
       )}
 
       {me && saying && !searching && stage === "play" && !panel && !box && (

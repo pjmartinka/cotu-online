@@ -5,7 +5,7 @@
   transform: translateX(-50%);
   box-sizing: border-box;
   width: max-content;
-  min-width: 250px;
+  min-width: 180px;
   max-width: min(340px, calc(100vw - 24px));
   padding: 8px 12px 10px 16px;
   border: 3px solid var(--ink);
@@ -14,7 +14,7 @@
 }
 
 .person-card h2 {
-  margin: 0 32px 1px 0;
+  margin: 0 76px 1px 0;
   font-size: 1.3rem;
   font-weight: 400;
   line-height: 1.15;
@@ -27,11 +27,16 @@
   line-height: 1.28;
 }
 
-.city .person-close {
+.person-corner {
   position: absolute;
   top: 0;
   right: 0;
-  width: 44px;
+  display: flex;
+}
+
+.city .person-corner button {
+  width: 42px;
+  min-height: 42px;
   padding: 0;
   border: 0;
   background: none;
@@ -39,7 +44,11 @@
   line-height: 1;
 }
 
-.city .person-close:active {
+.city .person-corner .person-dots {
+  padding-bottom: 9px;
+}
+
+.city .person-corner button:active {
   background: none;
   color: var(--ink);
 }
@@ -54,6 +63,10 @@
 
 .person-end p {
   width: 100%;
+}
+
+.person-menu {
+  flex-direction: column;
 }
 
 .city .person-end button {
