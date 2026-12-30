@@ -10,19 +10,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  box-sizing: border-box;
-  height: 44px;
   margin: 0;
-  padding: 0 16px 0 10px;
-  border: 2px solid var(--ink);
-  border-radius: 24px 18px 26px 16px / 16px 26px 18px 24px;
-  background: var(--paper);
-  font-size: 1rem;
+  font-size: 1.1rem;
   line-height: 1.05;
 }
 
 .weather svg {
-  width: 36px;
+  width: 48px;
   fill: none;
   stroke: var(--ink);
   stroke-width: 2.4;
@@ -31,12 +25,12 @@
 }
 
 .weather-now {
-  font-size: 1.5rem;
+  font-size: 1.9rem;
 }
 
 .weather small {
   display: block;
-  font-size: 0.88rem;
+  font-size: 1rem;
 }
 
 .weather .weather-light {
@@ -54,25 +48,4 @@
 .weather .weather-drop {
   stroke: #3c78c3;
   stroke-width: 3;
-}
-
-@media (max-width: 560px) {
-  /* Next to the title there's only room for the picture and the number. */
-  .weather {
-    gap: 5px;
-    padding: 0 11px 0 7px;
-  }
-
-  .weather svg {
-    width: 32px;
-  }
-
-  .weather-words {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
 }

@@ -61,7 +61,8 @@ Every change to the `main` branch is published automatically by
 | Soccer balls, and heading, kicking and juggling them | `src/people/Ball.ts` |
 | The cats and the old dog, and where each one hangs around | `src/people/Pet.ts`, and the drawings in `src/people/draw/cat.ts` and `dog.ts` |
 | Who knows whom, in words | `src/town/ties.ts` |
-| The views the round button flips through | `src/components/ViewButton.tsx`, and what each does to the map in `look` in `src/map/createMap.ts` |
+| The three menus on the home screen: name card, rose and road sign. New features go in one of them | `src/components/HomeMenus.tsx` |
+| The views the coin on the road sign flips through | `src/components/ViewButton.tsx`, and what each does to the map in `look` in `src/map/createMap.ts` |
 | The lines between people, and their colors | `src/people/Web.ts` |
 | Which places stay bright when the map fades | `src/map/PlacesOfNote.ts`, drawn by `src/map/sketch/Spotlight.ts` |
 | Who is out on the map in a big town | `src/town/cast.ts` |
@@ -80,9 +81,9 @@ Every change to the `main` branch is published automatically by
 | The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
 | The Montgomery Park sign, and its red light at night | `src/traffic/montgomerySign.ts` |
-| Weather: the corner, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
+| Weather: the board on the road sign, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map, or follows whatever was tapped | `src/map/IdleCamera.ts` |
-| What the "?" button says, which lists every data source | `src/components/AboutBox.tsx` |
+| What "About this place" on the road sign says, which lists every data source | `src/components/AboutBox.tsx` |
 | Buttons and messages | `src/components/` |
 | The picture and words when the link is shared, and the icon | `src/app/`: `opengraph-image.jpg`, `layout.tsx`, `icon.png` (a simpler drawing for browser tabs), `apple-icon.png` and `public/icons/` for home screens |
 
@@ -141,13 +142,18 @@ Worth reading:
 
 ## Decisions so far
 
-- **Three views, one drawing:** the round button flips between the whole town, who
+- **Three views, one drawing:** the coin on the road sign flips between the whole town, who
   knows whom, and places of note. In the second, a line joins everyone who knows each
   other, colored by how: gold for buddies, blue for school, green for sports, orange for
   work, red for family, neighbors and roommates, purple for dinner and clubs, teal for
   apps and happenstance, and gray for anything else. Tapping someone picks out
   their lines. In the third, everything fades except places somebody vouches for and
   places with an event coming up. Their buildings turn gold if they were white.
+- **Three menus, one search bar:** the bottom row stays the same however much gets
+  added. The rose holds everything about COTU and its people, the road sign everything
+  about the map, and the name card everything about your own character. They're meant
+  to look a little comic and a little like an illuminated manuscript, with something
+  silly in the margin.
 - **No photos:** there's no switch between drawn and photo. Aerial photos would
   mean loading a new batch of images with each move, so parks have drawn trees.
 - **Where it's clear:** one loose, hand-drawn line around the middle of Portland
@@ -437,8 +443,8 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
   where its number falls along the block, usually within 100 meters, going by the
   city's street list. That's refreshed with `node scripts/update-addresses.mjs`. There are no zoom buttons: pinch,
   scroll, or press + and - on a keyboard.
-- **Speech bubbles:** tap your own character, your name in the corner or the chat
-  button to give them something to say. The pencil beside it opens the character maker. It pops up for a few seconds whenever anyone gets close, one person at a
+- **Speech bubbles:** tap your own character, or "Your message" on your name card,
+  to give them something to say. The pencil beside it opens the character maker. It pops up for a few seconds whenever anyone gets close, one person at a
   time. In the real town it's kept in the People tab, in the Says column.
 - **Size:** people are drawn many times larger than life, or they'd be specks.
 - **Reduced motion:** for visitors whose device asks for less movement, people
@@ -448,7 +454,7 @@ GitHub Pages with every request. Not yet tried on a real iPhone.
 
 Everyone's characters live in a Google Sheet. A small script inside it,
 `sheet/town.gs`, passes them to the website and reads the shared calendar. The
-lightbulb button, inside the "?" box, adds to its Feature requests tab, "I'm going" to its Going
+"Request a feature" plank on the road sign adds to its Feature requests tab, "I'm going" to its Going
 tab, and "Vouch" to its Vouches tab, for anyone with an invite. It
 runs as the Sheet's owner, and is only allowed to use that Sheet, to read (never
 change) calendars, and to fetch the live traffic.

@@ -65,22 +65,6 @@
   font-size: 1.2rem;
 }
 
-.city .about-request {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-right: auto;
-}
-
-.about-request svg {
-  width: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 @media (max-width: 560px) {
   .about dl > div {
     grid-template-columns: 1fr;

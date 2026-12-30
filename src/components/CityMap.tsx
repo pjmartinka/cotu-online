@@ -24,6 +24,7 @@ import { watchTraffic } from "../traffic/feed";
 import { AboutBox } from "./AboutBox";
 import { EventsPanel } from "./EventsPanel";
 import { Heads } from "./Heads";
+import { type Menu, type Mood, NameCard, RoseMenu, SignMenu } from "./HomeMenus";
 import { HomeScreenTip } from "./HomeScreenTip";
 import { LinkBox } from "./LinkBox";
 import { Logo } from "./Logo";
@@ -33,8 +34,7 @@ import { PersonPicture } from "./PersonPicture";
 import { RequestBox } from "./RequestBox";
 import { SayBox } from "./SayBox";
 import { SearchBar } from "./SearchBar";
-import { ViewButton } from "./ViewButton";
-import { WeatherCorner, WeatherSky, useWeather } from "./WeatherSky";
+import { WeatherSky, useWeather } from "./WeatherSky";
 import { WhoAreYou } from "./WhoAreYou";
 import { WhoYouKnow } from "./WhoYouKnow";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -98,6 +98,7 @@ export function CityMap() {
   const [panel, setPanel] = useState(false);
   const [pickedId, setPickedId] = useState<string>();
   const [spotKey, setSpotKey] = useState<string>();
+  const [mood, setMood] = useState<Mood>();
   /** The box in the middle of the screen, when one is open. */
   const [box, setBox] = useState<"request" | "about" | "invite" | "device">();
   /** Someone who was just tapped. */
@@ -110,6 +111,9 @@ export function CityMap() {
   const [saying, setSaying] = useState<"shown" | "typing">();
   const [typing, setTyping] = useState(false);
   const [searching, setSearching] = useState(false);
+  /** Which of the menus on the home screen is open. */
+  const [menu, setMenu] = useState<Menu>();
+  const [makerTab, setMakerTab] = useState<string>();
   const [mapView, setMapView] = useState<MapView>("town");
 
   useEffect(() => {
@@ -145,6 +149,7 @@ export function CityMap() {
         lastTap = { id, at: now };
         setSaying(walker.isMe ? "shown" : undefined);
         setHere(undefined);
+        setMenu(undefined);
         setTappedId(walker.isMe ? undefined : id);
         const isFriend = !walker.isMe && near === 1;
         setHint(isFriend && !hinted ? { x, y } : undefined);
@@ -154,6 +159,7 @@ export function CityMap() {
       };
       // Only reached when nobody was tapped.
       made.map.on("click", () => {
+        setMenu(undefined);
         setSaying(undefined);
         setTappedId(undefined);
         setCardId(undefined);
@@ -244,10 +250,10 @@ export function CityMap() {
   useEffect(() => {
     const camera = world.current?.camera;
     if (!ready || !camera) return;
-    camera.allow(stage === "welcome" || (stage === "play" && mapView === "town" && !panel && !box && !typing && !searching && !here && !cardId));
+    camera.allow(stage === "welcome" || (stage === "play" && mapView === "town" && !panel && !box && !menu && !typing && !searching && !here && !cardId));
     if (stage === "welcome") camera.begin();
     else if (stage !== "play") camera.stop();
-  }, [ready, stage, panel, box, typing, searching, here, cardId, mapView]);
+  }, [ready, stage, panel, box, menu, typing, searching, here, cardId, mapView]);
 
   useEffect(() => {
     if (!tappedId) return;
@@ -306,7 +312,9 @@ export function CityMap() {
     world.current?.map.flyTo({ center: event.at, zoom: event.away ? FOG_ZOOM : EVENT_ZOOM, offset: narrow ? [0, -window.innerHeight * 0.2] : [-160, 0] });
   };
   /** Opens everything that's on, everything at one spot, or one event. */
-  const showEvents = ({ spot: key, id }: { spot?: string; id?: string } = {}) => {
+  const showEvents = ({ spot: key, id, mood }: { spot?: string; id?: string; mood?: Mood } = {}) => {
+    setMenu(undefined);
+    setMood(mood);
     setPanel(true);
     setSpotKey(key);
     setPickedId(id);
@@ -401,8 +409,31 @@ export function CityMap() {
   const closePerson = useCallback(() => setCardId(undefined), []);
   const closeBox = useCallback(() => setBox(undefined), []);
 
+  /** Opens a menu and closes any other, with a small tick in the hand on phones that have one. */
+  const toggle = (which: Menu) => {
+    navigator.vibrate?.(12);
+    setHere(undefined);
+    setSaying(undefined);
+    setCardId(undefined);
+    setMenu(menu === which ? undefined : which);
+  };
+  const openBox = (which: typeof box) => {
+    setMenu(undefined);
+    setBox(which);
+  };
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => event.key === "Escape" && setMenu(undefined);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, []);
+  // Leaving the plain map folds them up.
+  useEffect(() => setMenu(undefined), [stage, searching]);
+
   /** For someone without a character who wants to do more than look. */
-  const needCharacter = () => setStage(mayClaim ? "who" : "maker");
+  const needCharacter = () => {
+    setMakerTab(undefined);
+    setStage(mayClaim ? "who" : "maker");
+  };
   const card = everyone.find(({ id }) => id === cardId);
   // The line at the bottom: whoever was tapped, or the camera is following.
   const shown = everyone.find(({ id }) => id === (tappedId ?? followed?.id));
@@ -411,7 +442,7 @@ export function CityMap() {
   const favoriteName = draft.favorite && namedPlace(draft.favorite)?.name;
 
   return (
-    <main className="city" data-stage={stage} data-wandering={wandering || undefined} data-panel={panel || undefined}>
+    <main className="city" data-stage={stage} data-wandering={(wandering && !menu) || undefined} data-panel={panel || undefined}>
       <div ref={container} className="city-map" aria-label="Map of Portland, Oregon" />
       {weather && stage !== "maker" && <WeatherSky weather={weather} />}
 
@@ -458,16 +489,7 @@ export function CityMap() {
             setStage(me ? "play" : "welcome");
             if (me) findMe();
           }}
-          onMove={me && ((name, look) => startPicking({ ...me, name, look }))}
-          onNotMe={me && mayClaim ? () => setStage("who") : undefined}
-          onElsewhere={
-            me && words
-              ? (name, look) => {
-                  finishMaker(name, look);
-                  setBox("device");
-                }
-              : undefined
-          }
+          first={makerTab}
         />
       )}
 
@@ -496,7 +518,7 @@ export function CityMap() {
                 : (favoriteName ? `${favoriteName}, good pick.` : "Your character will wander here too, and take a balloon between the two.")}
           </p>
           <div className="picker-end">
-            <button type="button" onClick={() => setStage(stage === "home" ? "maker" : "home")}>Back</button>
+            <button type="button" onClick={() => setStage(stage === "favorite" ? "home" : me ? "play" : "maker")}>Back</button>
             <button type="button" className="gold" disabled={!pickedSpot} onClick={finishPicking}>
               {stage === "home" ? "This is close enough" : "Move in"}
             </button>
@@ -506,6 +528,15 @@ export function CityMap() {
 
       {(stage === "play" || stage === "home" || stage === "favorite") && (
         <div className="dock" data-searching={searching || undefined}>
+          {stage === "play" && (
+            <RoseMenu
+              open={menu === "rose"}
+              onToggle={() => toggle("rose")}
+              events={events}
+              onEvents={(mood) => showEvents({ mood })}
+              onInvite={me && words ? () => openBox("invite") : undefined}
+            />
+          )}
           <SearchBar
             // Picking a spot is about places. After that, people count too.
             people={stage === "play" ? everyone : []}
@@ -515,28 +546,34 @@ export function CityMap() {
             onPerson={goTo}
             onPlace={({ name, at, zoom }) => world.current?.visit(name, at, zoom)}
           />
-          {stage === "play" && <button type="button" disabled={!ready} aria-expanded={panel} onClick={() => (panel ? setPanel(false) : showEvents())}>What’s on</button>}
-          {stage === "play" && me && (
-            <button type="button" className="round" aria-label="Say something" title="Say something" disabled={!ready} aria-expanded={saying !== undefined} onClick={() => setSaying(saying ? undefined : "typing")}>
-              <svg className="chat" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3.5c5.4 0 9.5 3 9.5 7.200s-4.100 7.200-9.5 7.200c-1 0-2-.1-2.900-.3L4.5 21l.9-4.800c-1.800-1.300-2.900-3.200-2.900-5.5 0-4.200 4.100-7.200 9.5-7.200z" />
-                <path d="M7.800 10.800h.01M12 10.800h.01M16.200 10.800h.01" />
-              </svg>
-            </button>
+          {stage === "play" && (
+            <SignMenu open={menu === "sign"} onToggle={() => toggle("sign")} weather={weather} view={mapView} onView={setMapView} onAbout={() => openBox("about")} onRequest={() => openBox("request")} />
           )}
-          {stage === "play" && <ViewButton view={mapView} onChange={setMapView} />}
-          {stage === "play" && <button type="button" className="round about-button" aria-label="About this place" title="About this place" onClick={() => setBox("about")}>?</button>}
         </div>
       )}
 
       {stage === "play" && !panel && (
         <div className="corner">
-          <button type="button" className="portrait" onClick={() => (me ? setStage("maker") : needCharacter())}>
-            {me ? <PersonPicture look={me.look} width={56} height={58} crop="head" /> : null}
-            <span>{me ? me.name : "Create your character"}</span>
-          </button>
-          {me && words && <button type="button" onClick={() => setBox("invite")}>Invite someone</button>}
-          {weather && <WeatherCorner weather={weather} />}
+          {me ? (
+            <NameCard
+              me={me}
+              open={menu === "card"}
+              onToggle={() => toggle("card")}
+              onMaker={(tab) => {
+                setMakerTab(tab);
+                setStage("maker");
+              }}
+              onSay={() => {
+                setMenu(undefined);
+                setSaying("typing");
+              }}
+              onMove={() => startPicking(me)}
+              onElsewhere={words && (() => openBox("device"))}
+              onNotMe={mayClaim ? () => setStage("who") : undefined}
+            />
+          ) : (
+            <button type="button" className="portrait" onClick={needCharacter}>Create your character</button>
+          )}
         </div>
       )}
 
@@ -545,11 +582,12 @@ export function CityMap() {
           events={events}
           spot={spot}
           picked={picked}
+          mood={mood}
           real={invited}
           waiting={waiting}
           people={everyone}
-          onPick={(id) => showEvents({ spot: spot?.key, id })}
-          onBack={() => showEvents(picked && spot ? { spot: spot.key } : {})}
+          onPick={(id) => showEvents({ spot: spot?.key, id, mood })}
+          onBack={() => showEvents(picked ? { spot: spot?.key, mood } : {})}
           onGo={me ? go : undefined}
           onNeedCharacter={() => {
             setPanel(false);
@@ -577,7 +615,7 @@ export function CityMap() {
       )}
 
       {stage === "play" && box === "request" && <RequestBox invite={invite} me={me} onClose={closeBox} />}
-      {stage === "play" && box === "about" && <AboutBox onRequest={() => setBox("request")} onClose={closeBox} />}
+      {stage === "play" && box === "about" && <AboutBox onClose={closeBox} />}
 
       {stage === "play" && me && invite && (box === "invite" || box === "device") && <LinkBox me={me} invite={invite} kind={box} onClose={closeBox} />}
 
@@ -598,16 +636,16 @@ export function CityMap() {
       )}
 
       {/* Kept here all along, to catch Chrome's offer whenever it comes. */}
-      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !box && !searching && !card && !shown && trouble === "ok"} />
+      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !box && !menu && !searching && !card && !shown && trouble === "ok"} />
 
-      {shown && line && !card && !saying && !searching && stage === "play" && !panel && !here && !box &&
+      {shown && line && !card && !saying && !searching && stage === "play" && !panel && !here && !box && !menu &&
         (shown.near ? (
           <button type="button" className="following" data-stays onClick={() => setCardId(shown.id)}>{line}</button>
         ) : (
           <p className="following">{line}</p>
         ))}
 
-      {hint && !card && stage === "play" && !panel && !box && !searching && (
+      {hint && !card && !menu && stage === "play" && !panel && !box && !searching && (
         <p className="tap-hint" style={{ "--x": `${hint.x}px`, "--y": `${hint.y}px` } as CSSProperties}>Double tap for settings</p>
       )}
 

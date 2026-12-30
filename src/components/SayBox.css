@@ -1,6 +1,6 @@
 .say {
   position: absolute;
-  bottom: 96px;
+  bottom: var(--above-dock);
   left: 50%;
   transform: translateX(-50%);
   box-sizing: border-box;
@@ -35,10 +35,4 @@
   margin: -2px 14px 2px;
   font-size: 1rem;
   line-height: 1.2;
-}
-
-@media (max-width: 560px) {
-  .say {
-    bottom: 110px;
-  }
 }

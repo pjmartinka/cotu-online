@@ -5,6 +5,7 @@ import { type TownEvent, againText, isOn, whenText } from "../events/events";
 import type { EventSpot } from "../events/spots";
 import type { Person } from "../people/crew";
 import { MY_ID } from "../people/me";
+import type { Mood } from "./HomeMenus";
 import { Heads } from "./Heads";
 import "./EventsPanel.css";
 
@@ -14,6 +15,8 @@ type Props = {
   /** The sign that was tapped, if several events share it. */
   spot?: EventSpot;
   picked?: TownEvent;
+  /** Only the ones with someone going, or only the ones without. */
+  mood?: Mood;
   /** Are these from the friends' own calendar, or made up? */
   real: boolean;
   waiting: boolean;
@@ -28,11 +31,14 @@ type Props = {
   onClose: () => void;
 };
 
+const MOODS: Record<Mood, string> = { gold: "Folks are going", gray: "No takers yet" };
+
 /** The list of what's coming up, everywhere or at one spot, or one event from it. */
-export function EventsPanel({ events, spot, picked, real, waiting, people, onPick, onBack, onGo, onNeedCharacter, onClose }: Props) {
+export function EventsPanel({ events, spot, picked, mood, real, waiting, people, onPick, onBack, onGo, onNeedCharacter, onClose }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), [picked?.id, spot?.key]);
+  useEffect(() => heading.current?.focus(), [picked?.id, spot?.key, mood]);
   const guests = (picked?.there ?? []).map((id) => people.find((person) => person.id === id)).filter((person) => person !== undefined);
+  const list = spot?.events ?? events?.filter(({ there }) => !mood || (mood === "gold") === there.length > 0);
   const place = spot?.lead.place?.split(",")[0] ?? "this spot";
 
   return (
@@ -40,12 +46,12 @@ export function EventsPanel({ events, spot, picked, real, waiting, people, onPic
       <Heads people={guests} about={picked?.id} />
       <div className="events-body">
         <header>
-          {(picked || spot) && <button type="button" onClick={onBack}>{picked && spot ? `All ${spot.events.length} here` : "All events"}</button>}
+          {(picked || spot || mood) && <button type="button" onClick={onBack}>{picked && spot ? `All ${spot.events.length} here` : picked && mood ? MOODS[mood] : "All events"}</button>}
           <button type="button" className="round events-close" aria-label="Close" onClick={onClose}>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
           </button>
         </header>
-        <h2 ref={heading} tabIndex={-1}>{picked ? picked.title : spot ? `What’s on at ${place}` : "What’s on"}</h2>
+        <h2 ref={heading} tabIndex={-1}>{picked ? picked.title : spot ? `What’s on at ${place}` : mood ? MOODS[mood] : "What’s on"}</h2>
         {picked ? (
           <div className="event-detail">
             <p className="event-when">{whenText(picked)}{picked.place && <><br />{picked.place}</>}</p>
@@ -56,10 +62,10 @@ export function EventsPanel({ events, spot, picked, real, waiting, people, onPic
           </div>
         ) : (
           <ul>
-            {(spot?.events ?? events)?.map((event) => (
+            {list?.map((event) => (
               <li key={event.id}>
                 <button type="button" data-now={isOn(event) || undefined} onClick={() => onPick(event.id)}>
-                  <strong>{event.title}</strong>
+                  <strong><b className="mark" data-mood={event.there.length ? "gold" : "gray"} aria-hidden="true">{event.there.includes(MY_ID) ? "!" : "?"}</b> {event.title}</strong>
                   <span>{whenText(event)}{event.later?.length ? ", and it repeats" : ""}</span>
                   {!spot && event.place && <span>{event.place}</span>}
                   {event.there.includes(MY_ID) && <span className="event-mine">You’re going</span>}
@@ -77,6 +83,8 @@ export function EventsPanel({ events, spot, picked, real, waiting, people, onPic
                 ? "The shared calendar can’t be read right now."
                 : picked
                   ? !picked.at && "Not on the map, because there’s no address for it."
+                  : events.length && !list?.length
+                    ? "None of those right now."
                   : events.length
                     ? "From your shared calendar. Add or change events there."
                     : "Nothing on the shared calendar for the next six weeks."}

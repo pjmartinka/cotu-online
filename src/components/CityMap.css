@@ -1,4 +1,6 @@
 .city {
+  /* Where things that pop up over the bottom row start. */
+  --above-dock: 124px;
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -189,7 +191,7 @@
 
 .following {
   position: absolute;
-  bottom: 104px;
+  bottom: var(--above-dock);
   left: 50%;
   transform: translateX(-50%);
   margin: 0;
@@ -270,18 +272,24 @@
 
 .dock {
   position: absolute;
-  left: 50%;
-  bottom: 40px;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100vw - 24px);
+  right: 20px;
+  bottom: 36px;
+  left: 20px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 14px;
+  /* The map shows between them. */
+  pointer-events: none;
 }
 
-.dock > button {
-  flex: none;
+.dock :is(button, .search) {
+  pointer-events: auto;
+}
+
+/* Alone while someone picks a spot. */
+.dock > .search:only-child {
+  margin: 0 auto;
 }
 
 .city button {
@@ -300,6 +308,25 @@
 .city button:active {
   background: var(--ink);
   color: var(--paper);
+}
+
+/* The ones on the map and at the end of a box stand up a little, and go down when pushed. */
+.city :is(.portrait, .gold, .say button, .popup-end button, .picker-end button, .welcome button, .maker-end button, .maker-luck button, .card-settings button) {
+  box-shadow: 0 4px 0 var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: translate 0.2s cubic-bezier(0.3, 2.2, 0.5, 1), box-shadow 0.2s cubic-bezier(0.3, 2.2, 0.5, 1);
+}
+
+.city :is(.portrait, .say button, .popup-end button, .picker-end button, .welcome button, .maker-end button, .maker-luck button, .card-settings button):not(.gold):active {
+  background: #fff0bf;
+  color: var(--ink);
+}
+
+.city :is(.portrait, .gold, .say button, .popup-end button, .picker-end button, .welcome button, .maker-end button, .maker-luck button, .card-settings button):active {
+  box-shadow: 0 0 0 var(--ink);
+  translate: 0 4px;
+  transition-duration: 0.04s;
 }
 
 .city button:disabled {
@@ -327,23 +354,10 @@
   stroke-linecap: round;
 }
 
-.city .bulb path:first-child {
-  fill: var(--gold);
-}
-
-.city .round .chat,
 .city .round .pencil {
   width: 24px;
   stroke-width: 1.8;
   stroke-linejoin: round;
-}
-
-.city .about-button {
-  font-size: 1.5rem;
-}
-
-.city .chat path:last-child {
-  stroke-width: 2.6;
 }
 
 .notice {
@@ -399,17 +413,18 @@
   }
 
   .dock {
-    bottom: 56px;
-    gap: 6px;
+    right: 14px;
+    bottom: 46px;
+    left: 14px;
   }
 
   /* The search bar takes the whole row while it's in use. */
-  .dock[data-searching] {
-    width: calc(100vw - 24px);
+  .dock[data-searching] > :not(.search) {
+    display: none;
   }
 
-  .dock[data-searching] > button {
-    display: none;
+  .dock[data-searching] > .search {
+    max-width: none;
   }
 
   .city button {

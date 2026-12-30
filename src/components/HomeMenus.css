@@ -1,0 +1,453 @@
+.city {
+  --parchment: #f8eed0;
+}
+
+/* Painted squares, like the first letter of a page in an old manuscript. */
+.tile {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 2.5px solid var(--ink);
+  border-radius: 7px 5px 8px 4px;
+  background: radial-gradient(circle, rgb(255 213 94 / 0.75) 1.1px, transparent 1.5px) 1px 1px / 9px 9px var(--wash);
+  box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4.5px var(--ink);
+}
+
+.tile[data-color="blue"] { --wash: #2c6a86; }
+.tile[data-color="red"] { --wash: #b4483c; }
+.tile[data-color="green"] { --wash: #5f8f4e; }
+.tile[data-color="gray"] { --wash: #7b7568; }
+
+.tile canvas {
+  clip-path: inset(3px 1px 0);
+}
+
+.tile-icon {
+  width: 32px;
+  fill: none;
+  stroke: #fff6d8;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The same marks as on the map. */
+.mark {
+  color: var(--gold);
+  font: 900 2.6rem/1 var(--font);
+  text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1.5px 1.5px var(--ink), -1.5px 1.5px var(--ink), 1.5px -1.5px var(--ink), -1.5px -1.5px var(--ink), 0 4px var(--ink);
+}
+
+.mark[data-mood="gray"] {
+  color: #d3d1d8;
+}
+
+.card-menu > button > span:last-child::first-letter,
+.bud > span:last-child::first-letter {
+  color: #a51f49;
+  font-size: 1.5em;
+}
+
+/* Your name card */
+
+.name-card {
+  position: relative;
+  display: grid;
+  justify-items: end;
+}
+
+.card-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  display: grid;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 250px;
+  padding: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 20px 14px 22px 12px / 14px 22px 12px 20px;
+  background: var(--parchment);
+  box-shadow: inset 0 0 0 3px var(--parchment), inset 0 0 0 4.5px #c99a3f, 0 5px 0 var(--ink);
+  visibility: hidden;
+  transform: scale(0.3, 0.1) rotate(4deg);
+  transform-origin: calc(100% - 40px) -10px;
+  transition: transform 0.2s ease-in, visibility 0.2s;
+}
+
+[data-open] > .card-menu {
+  visibility: visible;
+  transform: none;
+  transition: transform 0.36s cubic-bezier(0.3, 1.6, 0.5, 1), visibility 0s;
+}
+
+.city .card-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 58px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 1.25rem;
+  text-align: left;
+}
+
+.card-menu > button > span:last-child {
+  display: block;
+}
+
+.city .card-menu > button:hover,
+.city .card-menu > button:active {
+  background: #fff0bf;
+  color: var(--ink);
+}
+
+.card-menu .tile {
+  transition: transform 0.2s cubic-bezier(0.3, 2, 0.5, 1);
+}
+
+.card-menu > button:active .tile {
+  transform: translateY(3px) rotate(-4deg);
+}
+
+.card-settings {
+  display: grid;
+  gap: 10px;
+  padding: 6px 4px 8px;
+}
+
+/* Somebody was bored while copying this out. */
+.margin {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.margin .flourish { stroke: #a07a3c; stroke-width: 1.1; }
+.margin .red { fill: #c25a4c; }
+.margin .green { fill: #84a866; }
+.margin .blue { fill: #35708a; }
+.margin .bare { fill: #efc9a4; }
+.margin .white { fill: #fffaf0; }
+.margin .wood { fill: #b39668; }
+
+/* The rose */
+
+.rose-menu,
+.sign-menu {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.city .rose-button,
+.city .sign-button {
+  position: absolute;
+  inset: 0;
+  width: 72px;
+  min-height: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  filter: drop-shadow(0 4px 0 var(--ink));
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 0.2s cubic-bezier(0.3, 2, 0.5, 1), filter 0.2s;
+}
+
+.city .rose-button:active,
+.city .sign-button:active {
+  background: none;
+  transform: translateY(4px);
+  filter: drop-shadow(0 0 0 var(--ink));
+}
+
+.rose-button svg,
+.sign-button svg {
+  display: block;
+  width: 72px;
+  height: 72px;
+  transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+[data-open] > .rose-button svg {
+  transform: rotate(144deg);
+}
+
+.vines {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200px;
+  height: 346px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0.25s;
+}
+
+[data-open] > .vines {
+  visibility: visible;
+}
+
+.vine-edge { stroke-width: 9; }
+.vine { stroke: #4f9a4a; stroke-width: 5; }
+.vine-edge .curl { stroke-width: 6.5; }
+.vine .curl { stroke-width: 2.8; }
+
+.vine path,
+.vine-edge path {
+  stroke-dasharray: 1.01 1.01;
+  stroke-dashoffset: 1.01;
+  transition: stroke-dashoffset 0.25s ease-in;
+}
+
+[data-open] .vine path,
+[data-open] .vine-edge path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.45s ease-out;
+}
+
+[data-open] .vines .curl {
+  transition-delay: 0.3s;
+}
+
+.thorns {
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+[data-open] .thorns {
+  opacity: 1;
+  transition: opacity 0.2s 0.3s;
+}
+
+.thorn { fill: #c8574a; }
+.leaf { fill: #7fbf5a; }
+
+.city .bud {
+  position: absolute;
+  bottom: var(--up);
+  left: var(--over);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 1.2rem;
+  line-height: 1.05;
+  text-align: left;
+  white-space: nowrap;
+  visibility: hidden;
+  transform: scale(0.1) rotate(-50deg);
+  transform-origin: 26px 26px;
+  transition: transform 0.16s ease-in, visibility 0.16s;
+}
+
+/* Where the vines end, less half a square. */
+.bud:nth-child(1) { --over: 14px; --up: 254px; --wait: 0.3s; }
+.bud:nth-child(2) { --over: 62px; --up: 170px; --wait: 0.22s; }
+.bud:nth-child(3) { --over: 98px; --up: 86px; --wait: 0.14s; }
+
+.city [data-open] .bud {
+  visibility: visible;
+  transform: none;
+  transition: transform 0.42s cubic-bezier(0.3, 1.8, 0.5, 1) var(--wait), visibility 0s var(--wait);
+}
+
+.city [data-open] .bud:active {
+  background: none;
+  color: var(--ink);
+  transform: translateY(4px) rotate(-2deg);
+  transition: transform 0.05s;
+}
+
+.bud .tile {
+  z-index: 1;
+  box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4.5px var(--ink), 0 4px 0 var(--ink);
+}
+
+/* A strip of parchment, tucked behind the square. */
+.bud > span:last-child {
+  display: block;
+  margin-left: -6px;
+  padding: 3px 16px 6px 15px;
+  border: 2px solid var(--ink);
+  border-radius: 3px 14px 11px 3px / 3px 11px 16px 3px;
+  background: var(--parchment);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.bud small {
+  display: block;
+  font-size: 0.95rem;
+}
+
+/* The road sign */
+
+.pole {
+  position: absolute;
+  right: 4px;
+  bottom: 34px;
+  width: 64px;
+  height: 330px;
+  overflow: visible;
+  fill: none;
+  stroke-width: 9;
+  pointer-events: none;
+  visibility: hidden;
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.2s ease-in 0.08s, visibility 0.3s;
+}
+
+[data-open] > .pole {
+  visibility: visible;
+  transform: none;
+  transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1), visibility 0s;
+}
+
+.pole-edge { stroke: var(--ink); stroke-width: 14; stroke-linecap: round; }
+.pole-white { stroke: #fff6dc; }
+.pole-stripes { stroke: #d8434e; stroke-dasharray: 11 12; }
+.pole circle { fill: var(--gold); stroke: var(--ink); stroke-width: 2.5; }
+
+.city .plank {
+  position: absolute;
+  right: 6px;
+  bottom: var(--up);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 44px 2px 30px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1.25rem;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  visibility: hidden;
+  transform: rotate(-95deg) scale(0.4);
+  transform-origin: calc(100% - 30px) 50%;
+  transition: transform 0.16s ease-in, visibility 0.16s;
+}
+
+.plank:nth-last-child(1) { --up: 76px; --tilt: 2deg; --wait: 0.08s; }
+.plank:nth-last-child(2) { --up: 139px; --tilt: -2.5deg; --wait: 0.15s; }
+.plank:nth-last-child(3) { --up: 197px; --tilt: 2deg; --wait: 0.22s; }
+.plank:nth-last-child(4) { --up: 262px; --tilt: -2.5deg; --wait: 0.29s; }
+
+.city [data-open] .plank {
+  visibility: visible;
+  transform: rotate(var(--tilt));
+  transition: transform 0.5s cubic-bezier(0.3, 1.9, 0.5, 1) var(--wait), visibility 0s var(--wait);
+}
+
+.city [data-open] button.plank:active {
+  background: none;
+  color: var(--ink);
+  transform: rotate(calc(var(--tilt) - 5deg));
+  transition: transform 0.06s;
+}
+
+.plank > :not(.plank-wood) {
+  position: relative;
+}
+
+.plank-wood {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 4px 0 var(--ink));
+}
+
+.plank-wood path {
+  fill: #7fcabd;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.plank[data-color="gold"] path:only-child { fill: var(--gold); }
+.plank[data-color="pink"] .plank-wood path { fill: #f4a3a8; }
+
+.plank-what {
+  font-size: 2.3rem;
+  font-weight: 400;
+  line-height: 1;
+  rotate: 12deg;
+}
+
+.plank .bulb {
+  width: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  rotate: -10deg;
+}
+
+.plank .bulb path:first-child {
+  fill: #fff2a8;
+}
+
+.city .plank.board {
+  height: 74px;
+  padding: 4px 44px 6px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px 20px 12px 22px / 20px 12px 22px 14px;
+  background: var(--parchment);
+  box-shadow: inset 0 0 0 3px var(--parchment), inset 0 0 0 4.5px #7fb5a4, 0 4px 0 var(--ink);
+}
+
+.sign-button svg {
+  overflow: visible;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.sign-post {
+  fill: none;
+  stroke-width: 7;
+}
+
+[data-open] > .sign-button svg {
+  transform: rotate(-8deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .name-card *,
+  .rose-menu *,
+  .sign-menu * {
+    transition: none !important;
+  }
+}

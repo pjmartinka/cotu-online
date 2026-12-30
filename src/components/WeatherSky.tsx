@@ -50,8 +50,8 @@ export function WeatherSky({ weather }: { weather: Weather }) {
   return <canvas ref={canvas} className="sky" aria-hidden="true" />;
 }
 
-/** The corner that says what it's doing out there. */
-export function WeatherCorner({ weather }: { weather: Weather }) {
+/** What it's doing out there, for the road sign. */
+export function WeatherBoard({ weather }: { weather: Weather }) {
   const { now, high, low } = weather;
   return (
     <p className="weather">

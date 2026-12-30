@@ -13,19 +13,15 @@ type Props = {
   action: string;
   onDone: (name: string, look: Look) => void;
   onCancel: () => void;
-  /** For someone already in town: pick home and favorite place again. */
-  onMove?: (name: string, look: Look) => void;
-  /** For a device that thinks it belongs to someone else. */
-  onNotMe?: () => void;
-  /** For bringing this character to another device. */
-  onElsewhere?: (name: string, look: Look) => void;
+  /** The tab to open with. The first, if it isn't given. */
+  first?: string;
 };
 
 /** The character maker. */
-export function Maker({ start, action, onDone, onCancel, onMove, onNotMe, onElsewhere }: Props) {
+export function Maker({ start, action, onDone, onCancel, first }: Props) {
   const [look, setLook] = useState<Look>(() => start?.look ?? starterLook());
   const [name, setName] = useState(start?.name ?? "");
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(() => Math.max(0, TABS.findIndex(({ name }) => name === first)));
   // Everyone they had before each "Surprise me", so a good one isn't lost.
   const [earlier, setEarlier] = useState<Look[]>([]);
   const [needsName, setNeedsName] = useState(false);
@@ -45,9 +41,9 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe, onElse
     setLook(randomLook());
   };
 
-  const finish = (next: (name: string, look: Look) => void) => {
+  const finish = () => {
     const tidy = name.trim();
-    if (tidy) return next(tidy, look);
+    if (tidy) return onDone(tidy, look);
     setNeedsName(true);
     document.getElementById("maker-name")?.focus();
   };
@@ -59,7 +55,7 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe, onElse
       aria-label="Character maker"
       onSubmit={(event) => {
         event.preventDefault();
-        finish(onDone);
+        finish();
       }}
     >
       <div className="maker-stage">
@@ -93,8 +89,6 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe, onElse
             Go back
           </button>
         </div>
-        {onElsewhere && <button type="button" className="maker-not-me" onClick={() => finish(onElsewhere)}>Use on another device</button>}
-        {onNotMe && <button type="button" className="maker-not-me" onClick={onNotMe}>This isn’t me</button>}
       </div>
 
       <div className="maker-choices">
@@ -114,7 +108,6 @@ export function Maker({ start, action, onDone, onCancel, onMove, onNotMe, onElse
         </div>
         <div className="maker-end">
           <button type="button" onClick={onCancel}>{start ? "Cancel" : "Back"}</button>
-          {onMove && <button type="button" onClick={() => finish(onMove)}>Move my spots</button>}
           <button type="submit" className="gold">{action}</button>
         </div>
       </div>

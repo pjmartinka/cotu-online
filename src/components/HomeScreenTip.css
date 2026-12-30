@@ -1,6 +1,6 @@
 .home-tip {
   position: absolute;
-  bottom: 118px;
+  bottom: var(--above-dock);
   left: 50%;
   transform: translateX(-50%);
   box-sizing: border-box;

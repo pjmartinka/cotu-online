@@ -41,7 +41,7 @@ const VIEWS: { view: MapView; name: string; icon: React.ReactNode }[] = [
 const EDGE = [-2, -1, 0, 1, 2]; // Pixels. Discs stacked up, for a coin with some thickness.
 
 /** A coin with a picture of the view on it, that flips to the next one. */
-export function ViewButton({ view, onChange }: { view: MapView; onChange: (view: MapView) => void }) {
+export function ViewButton({ view, onChange, children }: { view: MapView; onChange: (view: MapView) => void; /** What it’s painted on. */ children: React.ReactNode }) {
   const at = VIEWS.findIndex((each) => each.view === view);
   // How often it was flipped. The side facing away still has the last picture.
   const [turns, setTurns] = useState(0);
@@ -52,9 +52,8 @@ export function ViewButton({ view, onChange }: { view: MapView; onChange: (view:
   return (
     <button
       type="button"
-      className="view-button"
+      className="view-button plank"
       aria-label={`Map view: ${name}. Switch to ${next.name}`}
-      title={name}
       onClick={() => {
         // A small tick in the hand, on phones that have one.
         navigator.vibrate?.(12);
@@ -63,6 +62,7 @@ export function ViewButton({ view, onChange }: { view: MapView; onChange: (view:
         onChange(next.view);
       }}
     >
+      {children}
       <span className="view-toss" data-toss={turns ? turns % 2 : undefined}>
         <span className="view-coin" style={{ transform: `rotateY(${turns * 180}deg)` }}>
           {EDGE.map((deep) => <span key={deep} className="view-edge" style={{ transform: `translateZ(${deep}px)` }} />)}
@@ -71,6 +71,7 @@ export function ViewButton({ view, onChange }: { view: MapView; onChange: (view:
           ))}
         </span>
       </span>
+      <span>{name}</span>
     </button>
   );
 }

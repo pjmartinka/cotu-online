@@ -1,7 +1,7 @@
 /* Down by the other buttons, so the map stays in view. */
 .city .link-box {
   top: auto;
-  bottom: 100px;
+  bottom: var(--above-dock);
   transform: translateX(-50%);
   width: min(340px, calc(100vw - 24px));
   padding: 10px 14px 12px;
@@ -40,10 +40,4 @@
 
 .city .link-box button {
   min-height: 38px;
-}
-
-@media (max-width: 560px) {
-  .city .link-box {
-    bottom: 112px;
-  }
 }
