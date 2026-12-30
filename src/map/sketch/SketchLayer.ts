@@ -312,7 +312,7 @@ export class SketchLayer implements CustomLayerInterface {
 
     if (this.faded > 0) {
       const ratio = this.width / this.map.getContainer().clientWidth;
-      this.spotlight.draw(moveAndScale(matrix, ORIGIN.x, ORIGIN.y, METER, METER), this.depth, this.width, this.height, METER * 512 * 2 ** zoom * ratio);
+      this.spotlight.draw(moveAndScale(matrix, ORIGIN.x, ORIGIN.y, METER, METER), this.depth, this.width, this.height, METER * 512 * 2 ** zoom * ratio, ratio);
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -515,6 +515,7 @@ export class SketchLayer implements CustomLayerInterface {
       [2, "u_color", this.colorPicture],
       [3, "u_face", this.facePicture],
       [5, "u_lit", this.spotlight.picture],
+      [6, "u_depth", this.depth],
     ] as const) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -534,6 +535,7 @@ export class SketchLayer implements CustomLayerInterface {
     gl.uniform3fv(paper.at("u_cloud_shade"), ink.cloudShade);
     gl.uniform1f(paper.at("u_meter"), METER);
     gl.uniform1f(paper.at("u_faded"), this.faded);
+    if (this.faded > 0) gl.uniformMatrix4fv(paper.at("u_foot"), false, footOf(matrix));
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -811,6 +813,25 @@ function moveAndScale(m: ArrayLike<number>, x: number, y: number, size: number, 
     out[12 + i] = m[i] * x + m[4 + i] * y + m[12 + i];
   }
   return out;
+}
+
+// From anything drawn on the screen to the ground right below it, also on the
+// screen. A spot on a wall and the foot of that wall come out the same.
+function footOf(m: ArrayLike<number>) {
+  // In meters from our own fixed spot, where the numbers are a good size.
+  const near = Array.from({ length: 16 }, (_, i) => (i < 12 ? m[i] * METER : m[i - 12] * ORIGIN.x + m[i - 8] * ORIGIN.y + m[i]));
+  // Gauss-Jordan, on rows of the matrix with the one that undoes it beside it.
+  const rows = [0, 1, 2, 3].map((r) => [0, 1, 2, 3, 4, 5, 6, 7].map((c) => (c < 4 ? near[c * 4 + r] : Number(c - 4 === r))));
+  for (let k = 0; k < 4; k++) {
+    const best = rows.slice(k).reduce((a, b) => (Math.abs(b[k]) > Math.abs(a[k]) ? b : a));
+    rows.splice(rows.indexOf(best), 1);
+    rows.splice(k, 0, best.map((value) => value / best[k]));
+    rows.forEach((row, r) => r !== k && (rows[r] = row.map((value, c) => value - row[k] * rows[k][c])));
+  }
+  const foot = new Float32Array(16);
+  // Back to meters, height left out, and onto the screen again.
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) foot[c * 4 + r] = [0, 1, 3].reduce((sum, k) => sum + near[k * 4 + r] * rows[k][4 + c], 0);
+  return foot;
 }
 
 // From a spot on the screen back to a spot on flat ground.

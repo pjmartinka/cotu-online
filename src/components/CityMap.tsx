@@ -11,6 +11,7 @@ import { START } from "../map/camera";
 import { isClear, namedPlace } from "../map/cityEdge";
 import type { MapView, World } from "../map/createMap";
 import { type Flat, type LngLat, toMeters } from "../map/ground";
+import { FAVORITE, HOME } from "../map/PlacesOfNote";
 import { CITY } from "../map/sources";
 import type { Here } from "../map/WhatsHere";
 import type { MapStatus } from "../map/types";
@@ -245,8 +246,10 @@ export function CityMap() {
   useEffect(() => {
     if (!arrived || !loaded) return;
     const events = spots.filter(({ events }) => events.some(({ away }) => !away));
-    world.current?.places.update([...vouched.map(({ at, kind }) => ({ at, open: kind === "green" })), ...events.map(({ at }) => ({ at }))]);
-  }, [arrived, loaded, vouched, spots]);
+    // Only the visitor's own, and home is the rough spot that's kept, never the real one.
+    const mine = me ? [{ at: me.home, open: true, reach: HOME }, { at: me.favorite, open: true, reach: FAVORITE }] : [];
+    world.current?.places.update([...vouched.map(({ at, kind }) => ({ at, open: kind === "green" })), ...events.map(({ at }) => ({ at })), ...mine]);
+  }, [arrived, loaded, vouched, spots, me]);
 
   // Real buses, trains and planes, for people with an invite.
   useEffect(() => {

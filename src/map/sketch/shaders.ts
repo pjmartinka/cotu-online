@@ -614,6 +614,8 @@ uniform vec3 u_cloud_shade;
 uniform float u_meter;
 uniform sampler2D u_lit;     // where the places that keep their color are, see Spotlight.ts
 uniform float u_faded;       // how much everything else has faded
+uniform highp sampler2D u_depth;
+uniform mat4 u_foot;         // from anything on the screen to the ground right below it
 out vec4 out_final;
 ${finished}
 
@@ -768,9 +770,17 @@ void main() {
   result = mix(result, lineColor, clamp(max(line, again) * strength, 0.0, 1.0));
 
   if (u_faded > 0.0) {
-    vec4 lit = texture(u_lit, uv);
+    // Measured where the color came from, or a loose edge would take on what's behind it.
+    vec2 below = built ? paintUv : uv;
+    vec4 lit = texture(u_lit, below);
     float inside = built ? step(0.03, lit.r - lit.g) : 0.0;
-    float keep = built ? max(inside, lit.a) : lit.b;
+    if (built) {
+      vec4 foot = u_foot * vec4(vec3(below, texture(u_depth, below).r) * 2.0 - 1.0, 1.0);
+      below = foot.xy / foot.w * 0.5 + 0.5;
+    }
+    // The edge of a patch is a loose one, like something cut out by hand.
+    float pull = texture(u_lit, below).b + (broad.r - 0.5) * 0.09 + (fine.r - 0.5) * 0.04;
+    float keep = max(inside, smoothstep(0.39, 0.45, pull));
     // Most buildings are paper white, which wouldn't stand out, so those get a wash of gold.
     float plain = 1.0 - smoothstep(0.08, 0.35, max(result.r, max(result.g, result.b)) - min(result.r, min(result.g, result.b)));
     result *= mix(vec3(1.0), vec3(1.0, 0.86, 0.45), u_faded * inside * plain);

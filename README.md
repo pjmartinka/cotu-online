@@ -144,7 +144,11 @@ Worth reading:
 
 - **Two views, one drawing:** the coin on the signpost flips between the plain map
   ("View mode") and "Psychogeography", where everybody is out of sight and everything
-  fades except places somebody vouches for and places with an event coming up. Their buildings turn gold if they were white.
+  fades except places somebody vouches for and places with an event coming up. Their
+  buildings turn gold if they were white, and the ground around them keeps its color,
+  in patches that melt together where they're close. So does the ground around your own
+  rough home area and favorite place, which nobody else sees. It's a nod to Guy
+  Debord's cut-up maps of Paris, without the arrows.
 - **The web:** a switch on the rose, for either view. It brings people
   back in Psychogeography. A line joins everyone who knows
   each other, colored by how: gold for buddies, blue for school, green for sports,

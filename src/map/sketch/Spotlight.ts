@@ -6,13 +6,17 @@ import { type Program, compile } from "./compile";
 const FLOATS = 5;
 const SKY = 300; // Meters, over the top of anything.
 const AROUND = 32;
-const LEAST = 13; // Pixels. From far away, a place is a dot this wide each way.
+const LEAST = 34; // Pixels. Patches never reach less far than this, or they'd be gone from far away.
 
 // Works out which parts of the screen belong to certain places. A column stands
 // on each outline, up past the roof. Looking along any line of sight, whatever
 // is drawn inside a column has one more of its fronts before it than backs. So
 // this counts both, and the paper step compares them. That goes for hand-made
 // models too, whatever their shape.
+//
+// The ground around them works like metaballs: every place pulls color in, less
+// and less farther out, and it all adds up. Wherever that comes to enough, the
+// ground keeps its color, so patches that are close reach out and melt together.
 const vertex = /* glsl */ `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 a_spot;
@@ -22,31 +26,28 @@ uniform mat4 u_matrix;
 uniform bool u_circle;
 uniform float u_wider; // meters
 uniform float u_least;
-out float v_strength;
-flat out float v_open;
+out vec2 v_out;
 void main() {
   vec2 spot = a_spot + a_out * (u_circle ? max(a_up, u_least) : u_wider);
-  v_strength = u_circle ? 1.0 - length(a_out) : 1.0;
-  v_open = step(0.5, a_up);
+  v_out = a_out;
   gl_Position = u_matrix * vec4(spot, u_circle ? 0.0 : a_up, 1.0);
 }
 `;
 
 const fragment = /* glsl */ `#version 300 es
 precision highp float;
-in float v_strength;
-flat in float v_open;
+in vec2 v_out;
 uniform bool u_circle;
 out vec4 out_count;
 void main() {
-  float soft = smoothstep(0.0, 0.45, v_strength);
-  out_count = u_circle ? vec4(0.0, 0.0, soft, soft * v_open) : gl_FrontFacing ? vec4(${(1 / 15).toFixed(5)}, 0.0, 0.0, 0.0) : vec4(0.0, ${(1 / 15).toFixed(5)}, 0.0, 0.0);
+  float left = max(0.0, 1.0 - dot(v_out, v_out));
+  out_count = u_circle ? vec4(0.0, 0.0, left * left, 0.0) : gl_FrontFacing ? vec4(${(1 / 15).toFixed(5)}, 0.0, 0.0, 0.0) : vec4(0.0, ${(1 / 15).toFixed(5)}, 0.0, 0.0);
 }
 `;
 
 /** Marks where the places that keep their color are on the screen. */
 export class Spotlight {
-  /** Fronts, backs, the ground close by, and anything standing in the open there. */
+  /** Fronts, backs, and how much color the ground there pulls in. */
   readonly picture: WebGLTexture;
   private readonly program: Program;
   private readonly framebuffer: WebGLFramebuffer;
@@ -86,7 +87,7 @@ export class Spotlight {
   }
 
   /** Needs the depth of everything already drawn, and leaves it alone. */
-  draw(matrix: Float32Array, depth: WebGLTexture, width: number, height: number, pixelsPerMeter: number) {
+  draw(matrix: Float32Array, depth: WebGLTexture, width: number, height: number, pixelsPerMeter: number, ratio: number) {
     const { gl, program, parts: [columns, circles] } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
     // Only takes up room once it's needed.
@@ -105,18 +106,16 @@ export class Spotlight {
     gl.uniformMatrix4fv(program.at("u_matrix"), false, matrix);
     // Far enough out that a wall is never right at the edge of its own column.
     gl.uniform1f(program.at("u_wider"), Math.max(0.6, 1 / pixelsPerMeter));
-    gl.uniform1f(program.at("u_least"), LEAST / pixelsPerMeter);
+    gl.uniform1f(program.at("u_least"), (LEAST * ratio) / pixelsPerMeter);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.uniform1i(program.at("u_circle"), 0);
     gl.bindVertexArray(columns.vao);
     gl.drawArrays(gl.TRIANGLES, 0, columns.count);
     gl.disable(gl.DEPTH_TEST);
-    gl.blendEquation(gl.MAX);
     gl.uniform1i(program.at("u_circle"), 1);
     gl.bindVertexArray(circles.vao);
     gl.drawArrays(gl.TRIANGLES, 0, circles.count);
-    gl.blendEquation(gl.FUNC_ADD);
     gl.disable(gl.BLEND);
   }
 
