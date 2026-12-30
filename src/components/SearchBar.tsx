@@ -1,24 +1,29 @@
 "use client";
 
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type TownEvent, whenText } from "../events/events";
 import type { LngLat } from "../map/ground";
 import type { Person } from "../people/crew";
 import { type Found, loadPlaces, loadStreets, search } from "../search/search";
+import { MY_ID } from "../people/me";
 import { PersonPicture } from "./PersonPicture";
 import "./SearchBar.css";
 
 type Props = {
   people: Person[];
+  /** What's coming up, soonest first. */
+  events: TownEvent[];
   disabled: boolean;
   /** The middle of the map, since closer places come first. */
   around: () => LngLat;
   onOpen: (open: boolean) => void;
   onPerson: (id: string) => void;
+  onEvent: (id: string) => void;
   onPlace: (place: { name: string; at: LngLat; zoom: number }) => void;
 };
 
-/** For going straight to a place, an address or a person. */
-export function SearchBar({ people, disabled, around, onOpen, onPerson, onPlace }: Props) {
+/** For going straight to a place, an address, a person or an event. */
+export function SearchBar({ people, events, disabled, around, onOpen, onPerson, onEvent, onPlace }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
@@ -26,7 +31,7 @@ export function SearchBar({ people, disabled, around, onOpen, onPerson, onPlace 
   const [streets, setStreets] = useState<Awaited<ReturnType<typeof loadStreets>>>();
   const [chosen, setChosen] = useState(0);
   // Moving the map on purpose doesn’t shuffle the list, so `around` isn’t in there.
-  const found = useMemo(() => search(text, people, listed ?? [], streets ?? [], around()), [text, people, listed, streets]);
+  const found = useMemo(() => search(text, people, events, listed ?? [], streets ?? [], around()), [text, people, events, listed, streets]);
   // An address starts with a number.
   const numbered = /^\s*\d/.test(text);
   useEffect(() => {
@@ -36,7 +41,7 @@ export function SearchBar({ people, disabled, around, onOpen, onPerson, onPlace 
   const start = () => {
     setOpen(true);
     onOpen(true);
-    // Without the long list it still finds people and the best-known places.
+    // Without the long list it still finds people, events and the best-known places.
     if (!listed) loadPlaces().then(setListed, (error) => console.error(error));
   };
   const stop = () => {
@@ -50,6 +55,7 @@ export function SearchBar({ people, disabled, around, onOpen, onPerson, onPlace 
     // Puts a phone's keyboard away too.
     input.current?.blur();
     if ("person" in match) onPerson(match.person.id);
+    else if ("event" in match) onEvent(match.event.id);
     else onPlace(match);
   };
 
@@ -75,7 +81,7 @@ export function SearchBar({ people, disabled, around, onOpen, onPerson, onPlace 
       }}
     >
       {asking && found.length > 0 && (
-        <ul id="search-found" role="listbox" aria-label="Places, addresses and people">
+        <ul id="search-found" role="listbox" aria-label="Places, addresses, people and events">
           {found.map((match, i) => (
             <li
               key={match.key}
@@ -89,7 +95,9 @@ export function SearchBar({ people, disabled, around, onOpen, onPerson, onPlace 
               onClick={() => pick(match)}
             >
               {"person" in match && <PersonPicture look={match.person.look} width={34} height={36} crop="head" />}
+              {"event" in match && <b className="mark" data-mood={match.event.there.length ? "gold" : "gray"} aria-hidden="true">{match.event.there.includes(MY_ID) ? "!" : "?"}</b>}
               <span>{match.name}</span>
+              {"event" in match && <small>{whenText(match.event)}</small>}
               {"kind" in match && match.kind && <small>{match.kind}</small>}
             </li>
           ))}
@@ -100,7 +108,7 @@ export function SearchBar({ people, disabled, around, onOpen, onPerson, onPlace 
       <input
         ref={input}
         role="combobox"
-        aria-label="Search for a place, address or person"
+        aria-label="Search for a place, address, person or event"
         aria-expanded={asking && found.length > 0}
         aria-controls="search-found"
         aria-activedescendant={asking && found.length ? `search-found-${chosen}` : undefined}

@@ -91,3 +91,11 @@
   font-size: 0.95rem;
   opacity: 0.7;
 }
+
+/* As wide as a face, so the names line up. */
+.search .mark {
+  flex: none;
+  width: 34px;
+  font-size: 1.7rem;
+  text-align: center;
+}
