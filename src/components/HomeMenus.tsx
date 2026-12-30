@@ -150,6 +150,7 @@ export function RoseMenu({ open, onToggle, events = [], webbed, onWeb, onEvents,
         ))}
       </svg>
       <div id="rose-buds">
+        <button type="button" className="bud web" aria-label="Who knows whom" title="Who knows whom" aria-pressed={webbed} onClick={onWeb}>{WEB}</button>
         <button type="button" className="bud" onClick={() => onEvents("gold")}>
           <Tile color="blue"><b className="mark" data-mood="gold">!</b></Tile>
           <span>What’s on!<small>{events.length ? `${taken} with folks going` : "Folks are going"}</small></span>
@@ -157,10 +158,6 @@ export function RoseMenu({ open, onToggle, events = [], webbed, onWeb, onEvents,
         <button type="button" className="bud" onClick={() => onEvents("gray")}>
           <Tile color="red"><b className="mark" data-mood="gray">?</b></Tile>
           <span>Perchance?<small>{events.length ? `${events.length - taken} with no takers yet` : "No takers yet"}</small></span>
-        </button>
-        <button type="button" className="bud" aria-pressed={webbed} onClick={onWeb}>
-          <Tile color="gray">{WEB}</Tile>
-          <span>The web</span>
         </button>
         {onInvite && (
           <button type="button" className="bud" onClick={onInvite}>

@@ -148,9 +148,9 @@ Worth reading:
 - **The web:** a switch on the rose, for either view. A line joins everyone who knows
   each other, colored by how: gold for buddies, blue for school, green for sports,
   orange for work, red for family, neighbors and roommates, purple for dinner and clubs,
-  teal for apps and happenstance, and gray for anything else. Your own lines are thicker
-  than the ones between other people, and some lines loop the loop. Tapping someone
-  picks out their lines.
+  teal for apps and happenstance, and gray for anything else. Your own lines are
+  a little thicker than the ones between other people, and all have a pencil's grain.
+  Tapping someone picks out their lines.
 - **Three menus, one search bar:** the bottom row stays the same however much gets
   added. The rose holds everything about COTU and its people, the road sign everything
   about the map, and the name card everything about your own character. They're meant

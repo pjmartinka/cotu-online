@@ -27,16 +27,13 @@ export const colorOf = (how: string) => {
   return ANY_OTHER;
 };
 
-/** A short piece of line, drawn wide. Only the middle of it gets used. */
-export const LINE: Cell = { left: -12, top: -12, width: 24, height: 24, detail: 1, count: COLORS.length + 1 };
+/** A short piece of line, drawn wide. */
+export const LINE: Cell = { left: -12, top: -12, width: 24, height: 24, detail: 2, count: COLORS.length + 1 };
 const EDGE = 5; // How far the ink goes on either side, in those units.
 
-const WIDTHS: [number, number][] = [[11, 6], [15, 9], [18, 14]]; // Pixels, with the empty part around it.
-const OTHERS = 0.5; // How wide a line between two other people is, next to one of your own.
-const PIECES = 10;
-const LOOP_PIECES = 20;
-const LOOPED = 0.4; // The share of lines with a loop in them.
-const LEAST_LOOPED = 110; // Pixels. Shorter ones have no room for a loop.
+const WIDTHS: [number, number][] = [[11, 4.2], [15, 5.6], [18, 7]]; // Pixels, with the empty part around it.
+const OTHERS = 0.6; // How wide a line between two other people is, next to one of your own.
+const PIECE = 12; // Pixels, at least. Each one is a little off, like a line drawn by hand.
 const MARGIN = 60; // Pixels past the side of the screen.
 const SAG = 0.07; // They hang a little, like strands of a spiderweb.
 const MOST_SAG = 34;
@@ -80,43 +77,34 @@ export class Web {
       const half = pair.includes(MY_ID) ? mine : mine * OTHERS;
       const color = colorOf(pair[2]);
       const { u0, u1, v0, v1 } = picture(color, (pen) => drawPiece(pen, color));
-      const middle = (u0 + u1) / 2;
-      const box = { u0: middle, u1: middle, v0, v1 };
+      // Stays off the ends of the picture, which are blurry and would show as gaps.
+      const inset = (u1 - u0) * 0.1;
+      const box = { u0: u0 + inset, u1: u1 - inset, v0, v1 };
       const solid = (this.shown ? 1 : this.strength) * (lit && !pair.includes(lit) ? DIM : 1);
-      const length = Math.hypot(wide, high) || 1;
-      const loop = length > LEAST_LOOPED ? loopOf(pair, length) : undefined;
-      const along = (t: number) => {
-        const [x, y] = [from.x + wide * t, from.y + high * t + sag * 4 * t * (1 - t)];
-        const turn = loop && Math.min(1, Math.max(0, (t - loop.start) / loop.share)) * Math.PI * 2;
-        if (!loop || !turn) return [x, y];
-        // Once around, ahead and to the side, and back to where it left off.
-        const [ahead, aside] = [(Math.sin(turn) * loop.size) / length, ((1 - Math.cos(turn)) * loop.size * loop.side) / length];
-        return [x + wide * ahead - high * aside, y + high * ahead + wide * aside];
-      };
-      const steps = (count: number, first: number, last: number) => Array.from({ length: count + 1 }, (_, i) => first + ((last - first) * i) / count);
-      const stops = steps(PIECES, seen[0], until);
-      if (loop) stops.push(...steps(LOOP_PIECES, loop.start, loop.start + loop.share).filter((t) => t > seen[0] && t < until));
-      stops.sort((one, other) => one - other);
+      // Twice as many pieces whenever there's room, so they stay put while people walk.
+      const count = 2 ** Math.max(2, Math.floor(Math.log2(Math.hypot(wide, high) / PIECE)));
+      const [first, last] = [Math.floor(seen[0] * count), Math.ceil(until * count)];
       // Both edges of the line, all the way along. Neighboring pieces share a corner, so there are no gaps.
-      const edges = stops.map((t) => {
-        const [x, y] = along(t);
-        const [[x0, y0], [x1, y1]] = [along(t - 0.001), along(t + 0.001)];
-        const long = Math.hypot(x1 - x0, y1 - y0) || 1;
-        const [dx, dy] = [(-(y1 - y0) / long) * half, ((x1 - x0) / long) * half];
-        return [[x - dx, y - dy], [x + dx, y + dy]] as Corners;
+      const edges = Array.from({ length: last - first + 1 }, (_, i) => {
+        const t = Math.min(until, (first + i) / count);
+        const [off, thick] = [(noise(first + i) - 0.5) * half * 0.5, half * (0.7 + noise(first + i + 0.5) * 0.6)];
+        const [x, y] = [from.x + wide * t, from.y + high * t + sag * 4 * t * (1 - t)];
+        const steep = high + sag * 4 * (1 - 2 * t);
+        const long = Math.hypot(wide, steep) || 1;
+        const [dx, dy] = [-steep / long, wide / long];
+        return [[x + dx * (off - thick), y + dy * (off - thick)], [x + dx * (off + thick), y + dy * (off + thick)]] as Corners;
       });
-      for (let i = 1; i < edges.length; i++) quads.add(view, box, [edges[i - 1][0], edges[i][0], edges[i][1], edges[i - 1][1]], { depth: -1, solid, hides: 0 });
+      // Every other piece is turned around, so the grain doesn't repeat as plainly and still meets up.
+      for (let i = 1; i < edges.length; i++) quads.add(view, box, [edges[i - 1][0], edges[i][0], edges[i][1], edges[i - 1][1]], { depth: -1, solid, hides: 0, flip: (first + i) % 2 === 0 });
     }
   }
 }
 
-/** Where a line loops the loop, if it's one that does. Always the same for the same two people. */
-function loopOf([one, other]: Pair, length: number) {
-  const luck = [...(one < other ? one + other : other + one)].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
-  if ((luck % 100) / 100 >= LOOPED) return undefined;
-  const size = Math.min(26, length * 0.07);
-  return { size, side: luck % 2 ? 1 : -1, start: 0.25 + (luck % 7) * 0.05, share: (size * 1.6) / length };
-}
+/** Always the same "random" number for the same spot, from 0 to 1. */
+const noise = (i: number) => {
+  const v = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
 
 /** Which part of a line is on the screen, from 0 to 1 along it. */
 function clip(x: number, y: number, wide: number, high: number, width: number, height: number): [number, number] | undefined {
@@ -133,9 +121,15 @@ function clip(x: number, y: number, wide: number, high: number, width: number, h
   return first < last ? [first, last] : undefined;
 }
 
+/** Colored pencil over a thin dark edge, with the paper showing through here and there. */
 function drawPiece(pen: Pen, color: string) {
   pen.fillStyle = "#2b2a35";
-  pen.fillRect(-12, -EDGE - 2, 24, (EDGE + 2) * 2);
+  pen.fillRect(-12, -EDGE - 1.6, 24, (EDGE + 1.6) * 2);
   pen.fillStyle = color;
   pen.fillRect(-12, -EDGE, 24, EDGE * 2);
+  pen.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 46; i++) {
+    pen.globalAlpha = 0.25 + noise(i + 0.3) * 0.5;
+    pen.fillRect(-12 + noise(i) * 22, -7 + noise(i + 0.6) * 13, 1 + noise(i + 0.8) * 3, 0.9);
+  }
 }

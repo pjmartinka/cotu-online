@@ -272,17 +272,31 @@
 .bud:nth-child(3) { --over: 88px; --up: 164px; --wait: 0.18s; }
 .bud:nth-child(4) { --over: 108px; --up: 84px; --wait: 0.11s; }
 
+/* Just the picture, in a circle. */
+.city .bud.web {
+  justify-content: center;
+  width: 54px;
+  min-height: 54px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--parchment);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.bud.web .tile-icon {
+  width: 36px;
+  stroke: var(--ink);
+  stroke-width: 1.7;
+}
+
 /* Lit up while it's on. */
-.bud[aria-pressed="true"] .tile {
-  --wash: #e3a72f;
+.city .bud.web[aria-pressed="true"],
+.city [data-open] .bud.web[aria-pressed="true"]:active {
+  background: var(--gold);
 }
 
-.bud[aria-pressed="true"] > span:last-child {
-  background: #ffe08a;
-}
-
-.bud .tile-icon {
-  stroke-width: 1.9;
+.city [data-open] .bud.web:active {
+  background: var(--parchment);
 }
 
 .city [data-open] .bud {
