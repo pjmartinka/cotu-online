@@ -70,6 +70,9 @@ const TROUBLES = {
   full: "The town is full, so your character is only on this device.",
 };
 
+/** Two taps on someone within this many milliseconds open their card. */
+const DOUBLE_TAP = 600;
+
 export function CityMap() {
   const container = useRef<HTMLDivElement>(null);
   const world = useRef<World | null>(null);
@@ -128,11 +131,17 @@ export function CityMap() {
         setWandering(made.camera.running);
         if (walker && !walker.isMe) setSaying(undefined);
       };
+      let lastTap = { id: "", at: 0 };
       made.hands.onTap = (walker) => {
+        const { id } = walker.person;
+        const now = performance.now();
+        const twice = lastTap.id === id && now - lastTap.at < DOUBLE_TAP;
+        lastTap = { id, at: now };
         setSaying(walker.isMe ? "shown" : undefined);
         setHere(undefined);
-        setTappedId(walker.isMe ? undefined : walker.person.id);
-        setCardId(undefined);
+        setTappedId(walker.isMe ? undefined : id);
+        // Friends have no line to tap, so this is the way to their card.
+        setCardId(twice && !walker.isMe ? id : undefined);
       };
       // Only reached when nobody was tapped.
       made.map.on("click", () => {
