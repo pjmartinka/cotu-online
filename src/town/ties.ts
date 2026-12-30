@@ -31,32 +31,51 @@ export function withTies(friends: Person[], ties: MyTie[]): Person[] {
     const tie = ties.findLast(({ who }) => who === friend.id);
     if (!tie) return friend;
     if ("apart" in tie) return [];
-    const { how, asks, via, ...person } = friend;
+    const { how, asks, via, far, ...person } = friend;
     return "how" in tie ? { ...person, near: 1, how: tie.how } : { ...person, near: 3 };
   });
 }
 
-// Words for what people are, rather than where they met.
-const ARE = ["buddies", "neighbors", "roommates", "family"];
-
 const list = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0]);
 
-/** "You know Renee from soccer", or "Renee is buddies with Anna". It can be several words, with commas between them. */
-export function knows(who: string, how: string, whom: string) {
-  const words = how.split(",").map((word) => word.trim()).filter(Boolean);
-  const are = words.filter((word) => ARE.includes(word.toLowerCase()));
-  const from = words.filter((word) => !are.includes(word) && word.toLowerCase() !== "happenstance");
-  const chance = words.length > are.length + from.length ? `${from.length ? "," : ""} by happenstance` : "";
-  const you = who === "You";
-  const start = are.length ? `${you ? "are" : "is"} ${list(are)} with` : you ? "know" : "knows";
-  return `${who} ${start} ${whom}${from.length ? ` from ${list(from)}` : ""}${chance}`;
+/** What two people do together, to go before "with": for one person, then for "they". Nothing for words that say where they met. */
+function together(word: string): [string, string] | undefined {
+  const plain = word.toLowerCase();
+  if (["buddies", "friends", "neighbors", "roommates", "housemates", "family", "coworkers", "teammates"].includes(plain)) return [`is ${plain}`, `are ${plain}`];
+  if (plain === "work") return ["works", "work"];
+  if (/^(soccer|basketball|softball|kickball|volleyball|tennis|pickleball|hockey)$/.test(plain)) return [`plays ${plain}`, `play ${plain}`];
+  if (/(^|\s)(school|undergrad|college|kindergarten)$/.test(plain)) return [`went to ${word}`, `went to ${word}`];
+  if (/\s(club|band|choir)$/.test(plain)) return [`is in ${word}`, `are in ${word}`];
+  return undefined;
 }
 
-/** How the visitor is connected to someone, in one line. Nothing for made-up people. */
-export function sayTie({ id, name, near, how, asks, via }: Person, everyone: Person[]): string | undefined {
+/** "Renee went to grad school with Anton", or "Renee knows Anton from dinner". It can be several words, with commas between them. */
+export function knows(who: string, how: string, whom: string) {
+  const words = how.split(",").map((word) => word.trim()).filter(Boolean);
+  const form = who === "they" ? 1 : 0;
+  const doing = words
+    .flatMap((word) => together(word)?.[form] ?? [])
+    // "Is buddies and in craft club".
+    .map((what, i, all) => (/^(is|are) /.test(all[i - 1] ?? "") ? what.replace(/^(is|are) /, "") : what));
+  const met = words.filter((word) => !together(word));
+  const from = met.filter((word) => !["happenstance", "apps"].includes(word.toLowerCase()));
+  const where = [
+    ...(from.length ? [`from ${list(from)}`] : []),
+    ...(met.some((word) => word.toLowerCase() === "apps") ? ["from the apps"] : []),
+    ...(met.some((word) => word.toLowerCase() === "happenstance") ? ["by happenstance"] : []),
+  ];
+  const knowing = `${form ? "know" : "knows"} ${doing.length ? "them" : whom}${where.length ? ` ${list(where)}` : ""}`;
+  if (!doing.length) return `${who} ${knowing}`;
+  return `${who} ${list(doing)} with ${whom}${where.length ? `, and ${whom === "you" ? knowing.replace("them", "you") : knowing}` : ""}`;
+}
+
+/** Who connects the visitor to someone they don't know, in one line. Nothing for their own friends, or for made-up people. */
+export function sayTie({ id, name, near, how, asks, via, far }: Person, everyone: Person[]): string | undefined {
   if (!near || id === MY_ID) return undefined;
-  if (asks) return `${name} says ${knows("You", how ?? "", "you").replace(/^You/, "they")}`;
-  if (near === 1) return how ? knows("You", how, name) : name;
-  const friend = via && everyone.find((person) => person.id === via[0]);
-  return friend ? knows(name, via[1], friend.name) : `You haven’t met ${name} yet`;
+  if (asks) return `${name} says ${knows("they", how ?? "", "you")}`;
+  if (near === 1) return undefined;
+  const friend = everyone.find((person) => person.id === (via ?? far)?.[0]);
+  if (!friend) return `You haven’t met ${name} yet`;
+  if (via) return knows(name, via[1], friend.name);
+  return far && far[1] > 3 ? `${name} is a few friends away, through ${friend.name}` : `${name} is a friend of a friend of ${friend.name}`;
 }

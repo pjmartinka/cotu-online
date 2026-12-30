@@ -513,9 +513,20 @@ function whatTheySee(book, me, { master, invite }, people, going, vouches) {
   const apart = ({ id }) => eyes && tie(eyes.id, id) && tie(eyes.id, id).how === APART;
   const seen = people.filter((person) => person !== me && !apart(person));
   const mine = eyes ? [...friends.get(eyes.id)] : [];
-  // The friend someone shares the most people with explains strangers best.
-  const shared = new Map(mine.map((id) => [id, mine.filter((other) => friends.get(id).has(other)).length]));
-  mine.sort((a, b) => shared.get(b) - shared.get(a));
+  // Whoever knows the most people in town would be the link to nearly everyone, so
+  // they come last. The rest take turns, at random but the same all day.
+  const locus = [...friends.keys()].reduce((most, id) => (!most || friends.get(id).size > friends.get(most).size ? id : most), "");
+  const today = new Date().toDateString();
+  const luck = (id, to) => [...(today + to + id)].reduce((mix, letter) => {
+    const next = Math.imul(mix ^ letter.charCodeAt(0), 16777619);
+    return next ^ (next >>> 13);
+  }, 7);
+  const takeTurns = (ids, to) => ids.sort((a, b) => (a === locus) - (b === locus) || luck(a, to) - luck(b, to));
+  takeTurns(mine, "");
+
+  // How many steps away everyone is, and which friend is the way there.
+  const ways = new Map(mine.map((id) => [id, [id, 1]]));
+  for (const [id, [friend, steps]] of ways) for (const next of friends.get(id)) if (!ways.has(next)) ways.set(next, [friend, steps + 1]);
 
   const shown = seen.map(({ id, name, look, favorite, home, says }) => {
     const person = { id, name, look, favorite, says };
@@ -528,8 +539,8 @@ function whatTheySee(book, me, { master, invite }, people, going, vouches) {
       return { ...person, near: 1, how: known.how, ...(known.by === id ? { asks: true } : {}), ...(known.by !== me.id ? { home } : {}) };
     }
     if (!me) return { ...person, near: 3 };
-    const through = mine.filter((friend) => friends.get(id).has(friend));
-    return through.length ? { ...person, near: 2, via: [through[0], tie(through[0], id).how, through.length - 1] } : { ...person, near: 3 };
+    const through = takeTurns(mine.filter((friend) => friends.get(id).has(friend)), id);
+    return through.length ? { ...person, near: 2, via: [through[0], tie(through[0], id).how, through.length - 1] } : { ...person, near: 3, far: ways.get(id) };
   });
   const visible = new Set([...shown.map(({ id }) => id), ...(me ? [me.id] : [])]);
   const close = new Set(shown.filter(({ near }) => near !== 3).map(({ id }) => id).concat(me ? me.id : []));

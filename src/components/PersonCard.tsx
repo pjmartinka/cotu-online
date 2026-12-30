@@ -25,10 +25,11 @@ type Props = {
 /** Who someone is, how you're connected, and a way to say you know them. */
 export function PersonCard({ person, everyone, vouched, words, onKnow, onClose }: Props) {
   const [view, setView] = useState<"card" | "words" | "more" | "apart">("card");
-  const { id, name, near, how, asks, via } = person;
+  const { id, name, near, how, asks, via, far } = person;
   const places = vouched.filter(({ by }) => by.includes(id)).map((place) => place.name);
   const favorite = namedPlace(person.favorite)?.name;
-  const friend = near === 2 && via ? everyone.find((other) => other.id === via[0]) : undefined;
+  const friend = near !== 1 ? everyone.find((other) => other.id === (via ?? far)?.[0]) : undefined;
+  const tie = sayTie(person, everyone);
   const others = near === 2 && via ? via[2] : 0;
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export function PersonCard({ person, everyone, vouched, words, onKnow, onClose }
       <Heads people={friend ? [person, friend] : [person]} />
       <div>
         <h2>{name}</h2>
-        <p>{sayTie(person, everyone)}{others > 0 && `, and ${others} more of your friends`}.</p>
+        {tie && <p>{tie}{others > 0 && `, and ${others} more of your friends`}.</p>}
         {view === "card" && favorite && <p>Likes {favorite}.</p>}
         {view === "card" && places.length > 0 && <p>Vouches for {places.length > MOST_PLACES ? `${places.slice(0, MOST_PLACES).join(", ")} and ${places.length - MOST_PLACES} more` : places.join(", ")}.</p>}
       </div>

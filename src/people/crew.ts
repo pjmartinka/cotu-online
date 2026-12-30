@@ -24,6 +24,8 @@ export type Tie = {
   asks: boolean;
   /** The friend in between, where the two know each other from, and how many others there are. */
   via: [id: string, how: string, others: number];
+  /** For anyone further off: the friend who's the way there, and how many steps it is. */
+  far: [id: string, steps: number];
   /** Where they live isn't passed on, so `home` is their favorite place. */
   homeHidden: boolean;
   /** Drawn a bit smaller, because the visitor hasn't met them. */

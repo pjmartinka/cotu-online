@@ -34,7 +34,7 @@ const COPY = "cotu-online.town";
 const PATIENCE = 30_000;
 
 function readPerson(value: unknown): Person | undefined {
-  const { id, name, home, favorite, look, says, near, how, asks, via, homeHidden } = (value ?? {}) as Record<string, unknown>;
+  const { id, name, home, favorite, look, says, near, how, asks, via, far, homeHidden } = (value ?? {}) as Record<string, unknown>;
   if (typeof id !== "string" || typeof name !== "string" || !isSpot(favorite)) return undefined;
   return {
     id,
@@ -49,6 +49,7 @@ function readPerson(value: unknown): Person | undefined {
     ...(typeof how === "string" && { how }),
     ...(asks === true && { asks }),
     ...(Array.isArray(via) && typeof via[0] === "string" && typeof via[1] === "string" && { via: [via[0], via[1], Number(via[2]) || 0] as Tie["via"] }),
+    ...(Array.isArray(far) && typeof far[0] === "string" && { far: [far[0], Number(far[1]) || 3] as Tie["far"] }),
   };
 }
 

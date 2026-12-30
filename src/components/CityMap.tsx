@@ -357,8 +357,7 @@ export function CityMap() {
   const card = everyone.find(({ id }) => id === cardId);
   // The line at the bottom: whoever was tapped, or the camera is following.
   const shown = everyone.find(({ id }) => id === (tappedId ?? followed?.id));
-  const tie = shown && sayTie(shown, everyone);
-  const line = shown && (shown.id === MY_ID ? "There you are" : tie && (tappedId || shown.near !== 1 || shown.asks) ? tie : tappedId ? undefined : `Following ${shown.name}`);
+  const line = shown && (shown.id === MY_ID ? "There you are" : sayTie(shown, everyone) ?? (tappedId ? undefined : `Following ${shown.name}`));
 
   const favoriteName = draft.favorite && namedPlace(draft.favorite)?.name;
 
@@ -549,7 +548,7 @@ export function CityMap() {
       )}
 
       {/* Kept here all along, to catch Chrome's offer whenever it comes. */}
-      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !box && !searching && !card && !line && trouble === "ok"} />
+      <HomeScreenTip shown={me !== undefined && ready && stage === "play" && !saying && !panel && !box && !searching && !card && !shown && trouble === "ok"} />
 
       {shown && line && !card && !saying && !searching && stage === "play" && !panel && !here && !box &&
         (shown.near ? (
