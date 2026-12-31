@@ -11,6 +11,8 @@ export type Frame = {
   shoulders: number;
   waist: number;
   hips: number;
+  /** 0 for a bean, up to 1 for a box. */
+  square: number;
   armWidth: number;
   legWidth: number;
   /** Where the middle of the face goes. */
@@ -21,16 +23,28 @@ export type Frame = {
 export function frameOf(look: Look): Frame {
   const tall = 1 + slide(look, "stature") * 0.15;
   const build = slide(look, "build");
-  const legs = 25 * tall * (1 + slide(look, "legs") * 0.34);
-  const torso = 48 * tall * (1 - slide(look, "legs") * 0.1);
-  const heavy = 1 + build * (build > 0 ? 0.45 : 0.3);
+  const long = slide(look, "legs");
+  // Past where the sliders used to end, small things shrink slower, so there's always someone left.
+  const legs = Math.max(11, 25 * tall * (long < -1 ? 0.66 * 0.55 ** (-long - 1) : 1 + long * 0.34));
+  const torso = 48 * tall * (1 - Math.min(1, Math.max(-1, long)) * 0.1);
+  const heavy = build < -1 ? 0.7 + (build + 1) * 0.12 : 1 + build * (build > 0 ? 0.45 : 0.3);
+  const shape = slide(look, "square");
+  const square = Math.max(0, shape);
+  const curvy = Math.max(0, -shape);
+  const waist = (19 * heavy + (look.belly - 1) * 1.7) * (1 - curvy * 0.3);
+  // On the very biggest, the rest of the body widens along with the middle.
+  const extra = Math.max(0, waist - 36.1);
+  const shoulders = Math.min(56, Math.max(9, 17 + slide(look, "shoulders") * 4.5) * (1 + (heavy - 1) * 0.6) + extra * 0.8);
+  const hips = (17.5 * heavy + (look.belly - 1) * 0.8) * (1 + curvy * 0.12) + extra * 0.35;
+  const widest = Math.max(shoulders, waist, hips);
   const shoulder = -legs - torso;
   return {
     hip: -legs,
     shoulder,
-    shoulders: (17 + slide(look, "shoulders") * 4.5) * (1 + (heavy - 1) * 0.6),
-    waist: 19 * heavy + (look.belly - 1) * 1.7,
-    hips: 17.5 * heavy + (look.belly - 1) * 0.8,
+    shoulders: shoulders + (widest - shoulders) * square,
+    waist: waist + (widest - waist) * square,
+    hips: hips + (widest - hips) * square,
+    square,
     armWidth: 7 * (1 + (heavy - 1) * 0.6),
     legWidth: 10.5 * (1 + (heavy - 1) * 0.7),
     faceY: shoulder - 31,
@@ -88,7 +102,8 @@ export function drawLegs(pen: Pen, look: Look, frame: Frame, feet: Feet) {
     drawShoe(pen, look, to[0], to[1], side, skin);
     if (bottom.skirt) return;
     const wide = legWidth / 2;
-    const hem = at(bottom.long);
+    // Long pants stay as close to the shoes on the longest legs.
+    const hem = at(bottom.long < 0.8 ? bottom.long : 1 - (1 - bottom.long) * Math.min(1, 38.6 / -hip));
     paint(() => outline(pen, [[from[0] - wide * 1.12, from[1] - 2], [hem[0] - wide * bottom.hem, hem[1]]], [[hem[0] + wide * bottom.hem, hem[1]], [from[0] + wide * 1.12, from[1] - 2]]));
     if (bottom.cuff) shape(pen, look.bottom === 9 ? mix(color, "#ffffff", 0.4) : darker(color, 0.15), () => pen.roundRect(hem[0] - wide * bottom.hem - 1, hem[1] - 3, wide * bottom.hem * 2 + 2, 5.5, 2), 2.6);
     if (bottom.pocket) shape(pen, darker(color, 0.14), () => pen.rect(at(0.5)[0] + (side > 0 ? -1 : -wide), at(0.5)[1] - 4, wide + 1, 8), 2.2);
@@ -449,7 +464,12 @@ export function drawArm(pen: Pen, look: Look, frame: Frame, side: number, elbow:
   pen.save();
   pen.lineCap = "butt";
   // The outline closes off the end of the sleeve.
-  line(pen, INK, wide + 6, ...parts, [last[0] + ((last[0] - before[0]) / long) * 2.6, last[1] + ((last[1] - before[1]) / long) * 2.6]);
+  const end: Spot = [last[0] + ((last[0] - before[0]) / long) * 2.6, last[1] + ((last[1] - before[1]) / long) * 2.6];
+  // On the widest people the arm is long enough that one curve would double back and leave a blot.
+  if (frame.waist > 36.1) {
+    line(pen, INK, wide + 6, ...parts);
+    line(pen, INK, wide + 6, last, end);
+  } else line(pen, INK, wide + 6, ...parts, end);
   const [fill, bands] = SLEEVES[top.print as keyof typeof SLEEVES]?.(second) ?? [color, null];
   line(pen, fill, wide, ...parts);
   if (bands) for (let t = 0.3; t < (sleeve < 1 ? 0.75 : 1); t += 0.34) line(pen, bands, wide, reach(start, elbow, t), reach(start, elbow, t + 0.17));
@@ -469,7 +489,7 @@ const SLEEVES = {
 
 export function drawTorso(pen: Pen, look: Look, frame: Frame) {
   const top = TOPS[look.top];
-  const { hip, shoulder, shoulders, waist, hips } = frame;
+  const { hip, shoulder, shoulders, waist, hips, square } = frame;
   const loose = top.loose ?? 0;
   const skin = SKINS[look.skin];
   const color = top.bare ? skin : COLORS[look.topColor];
@@ -478,11 +498,13 @@ export function drawTorso(pen: Pen, look: Look, frame: Frame) {
   const low = hip + (top.low ?? 0) + 1;
   const chest = look.chest * 1.2;
   const flare = top.flare ?? 0;
+  // The shortest bodies have less room between the chest and the waist.
+  const snug = Math.min(1, (hip - shoulder) / 36);
   const right: Spot[] = [
-    [shoulders * 0.4, shoulder - 1], [shoulders * 0.9, shoulder + 6], [shoulders + chest * 0.7 + loose * 0.5, shoulder + 18],
-    [waist + loose, hip - 13], [hips + loose + flare * 0.3, hip - 2], [hips + loose + flare - (top.low ? 0 : 2), low],
+    [shoulders * (0.4 + square * 0.42), shoulder - 1], [shoulders * (0.9 + square * 0.08), shoulder + 6 - square * 3], [shoulders + chest * 0.7 + loose * 0.5, shoulder + 18 * snug],
+    [waist + loose, hip - 13 * snug], [hips + loose + flare * 0.3, hip - 2], [hips + loose + flare - (top.low ? 0 : 2), low],
   ];
-  const wordsWide = (Math.min(shoulders, waist) + loose) * 1.62;
+  const wordsWide = (Math.max(10, Math.min(shoulders, waist)) + loose) * 1.62;
   const edge = () => outline(pen, right, [right[5], [0, low + 3], [-right[5][0], low]], flip(right));
   shape(pen, top.bib ? second : color, edge, 0);
   inside(pen, edge, () => {

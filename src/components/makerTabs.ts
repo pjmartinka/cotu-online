@@ -22,6 +22,7 @@ export const TABS: Tab[] = [
     options: [
       slider("stature", "Height", "Shorter", "Taller"),
       slider("build", "Build", "Slighter", "Bigger"),
+      slider("square", "Shape", "Curvier", "Boxier"),
       slider("shoulders", "Shoulders", "Narrower", "Broader"),
       slider("chest", "Chest", "Flatter", "Fuller"),
       slider("belly", "Belly", "Flatter", "Rounder"),

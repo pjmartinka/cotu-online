@@ -41,6 +41,15 @@ export const faceHeight = (look: Look) => frameOf(look).faceY;
 /** How high someone's head is, compared to the height people are drawn at. Hats don't count: they squash. */
 export const headHeight = (look: Look) => (34 - frameOf(look).faceY) / 150;
 
+/**
+ * How much smaller the very tall and very wide have to be drawn to fit in the
+ * same picture as everyone else. 1 for most people.
+ */
+export function fitOf(look: Look) {
+  const { faceY, shoulders, waist, hips } = frameOf(look);
+  return Math.min(1, 214 / (93 - faceY), 60 / Math.max(shoulders + 32, waist + 24, hips + 24));
+}
+
 export function drawPerson(pen: Pen, look: Look, { step, holding = false, flail, mood = flail === undefined ? "calm" : "alarmed", arms: placed, feet: put, legless = false, nod = 0 }: Pose = {}) {
   const frame = frameOf(look);
   const swing = step === undefined ? 0 : Math.sin(step * Math.PI * 2);

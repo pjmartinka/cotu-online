@@ -26,9 +26,16 @@ type Choice = {
   count: number;
   /** For characters saved before this choice existed. */
   start?: number;
+  /**
+   * Steps past either end of a slider, added later. Saved numbers can't shift,
+   * so these come after the ones that were there first: the extra steps up,
+   * then the extra steps down.
+   */
+  more?: number;
+  less?: number;
 };
 
-const slider = (count: number): Choice => ({ count, start: (count - 1) / 2 });
+const slider = (count: number, less = 0, more = 0): Choice => ({ count, start: (count - 1) / 2, less, more });
 
 /** How many versions of each feature there are. Must match the lists in `draw/`. */
 const LIST = {
@@ -82,11 +89,11 @@ const LIST = {
   hat: { count: 43 },
   hatColor: { count: COLORS.length, start: 20 },
 
-  stature: slider(11),
-  legs: slider(7),
-  build: slider(11),
-  shoulders: slider(7),
-  belly: { count: 7, start: 1 },
+  stature: slider(11, 5, 7),
+  legs: slider(7, 3, 8),
+  build: slider(11, 7, 7),
+  shoulders: slider(7, 4, 5),
+  belly: { count: 7, start: 1, more: 5 },
   chest: { count: 5 },
 
   top: { count: 57 },
@@ -100,6 +107,8 @@ const LIST = {
   extra: { count: 20 },
   extraColor: { count: COLORS.length, start: 17 },
   balloonColor: { count: COLORS.length, start: 20 },
+  /** From an hourglass to a box. */
+  square: slider(9),
 } satisfies Record<string, Choice>;
 
 export type Feature = keyof typeof LIST;
@@ -109,8 +118,17 @@ const features = Object.keys(LIST) as Feature[];
 const choice = (feature: Feature): Choice => LIST[feature];
 export const countOf = (feature: Feature) => choice(feature).count;
 
-/** Where a slider sits, from -1 to 1. */
-export const slide = (look: Look, feature: Feature) => (look[feature] / (countOf(feature) - 1)) * 2 - 1;
+/** The ends of a slider, in steps. Anything below 0 was added later. */
+export const endsOf = (feature: Feature): [number, number] => [-(choice(feature).less ?? 0), choice(feature).count - 1 + (choice(feature).more ?? 0)];
+/** Which step a saved number stands for, and back. */
+export const stepOf = (feature: Feature, value: number) => {
+  const [, last] = endsOf(feature);
+  return value > last ? last - value : value;
+};
+export const valueAt = (feature: Feature, step: number) => (step < 0 ? endsOf(feature)[1] - step : step);
+
+/** Where a slider sits, from -1 to 1, or past that on the ones that go farther. */
+export const slide = (look: Look, feature: Feature) => (stepOf(feature, look[feature]) / (countOf(feature) - 1)) * 2 - 1;
 
 const any = <T>(list: T[], random: () => number) => list[Math.floor(random() * list.length)];
 
@@ -174,9 +192,9 @@ export function repairLook(saved: Partial<Look> & { width?: number; height?: num
   const from = "face" in saved && !("stature" in saved) ? modernize(saved) : saved;
   const look = {} as Look;
   for (const feature of features) {
-    const { count, start = 0 } = choice(feature);
+    const { count, start = 0, less = 0, more = 0 } = choice(feature);
     const value = Number(from[feature] ?? start);
-    look[feature] = Number.isInteger(value) && value >= 0 && value < count ? value : start;
+    look[feature] = Number.isInteger(value) && value >= 0 && value < count + more + less ? value : start;
   }
   return look;
 }

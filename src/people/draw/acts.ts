@@ -548,7 +548,7 @@ const LIST = {
     place: "anywhere", loop: 1, lasts: [3, 4],
     draw: (pen, look, beat) => {
       person(pen, look, { mood: "calm", tilt: beat.at(-0.05, 0.05), hands: [undefined, [40, beat.at(-100, -112)]] });
-      shape(pen, "#e84a5f", () => heart(pen, 0, -184 - beat.late * 8, 11), 3);
+      shape(pen, "#e84a5f", () => heart(pen, 0, Math.min(-184, frameOf(look).faceY - 65) - beat.late * 8, 11), 3);
     },
   },
 } satisfies Record<string, Act>;

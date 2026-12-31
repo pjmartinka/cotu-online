@@ -15,7 +15,7 @@ import { hasWords } from "./draw/body";
 import { ACTS, BEATS, drawAct } from "./draw/acts";
 import { TOGETHER, drawTogether } from "./draw/together";
 import { type Pen, type Spot, dot, inside, shape } from "./draw/pen";
-import { HAND, drawBalloon, drawPerson, drawPuff, headHeight } from "./drawPerson";
+import { HAND, drawBalloon, drawPerson, drawPuff, fitOf, headHeight } from "./drawPerson";
 
 /** Hands back the picture with this name, drawing it if it's new. */
 type Draw = (name: string, draw: (pen: Pen) => void) => Box;
@@ -347,8 +347,9 @@ export class PeopleLayer implements CustomLayerInterface {
     const balloon = flight && !play ? clamp(Math.min(flown, flight.length - flown) / 0.5) : 0;
     // Facing left is the same picture turned over, unless that would put words backward.
     const redrawn = left && (hasWords(look) || (act !== undefined && ACTS[act.name].words === true));
+    const fit = fitOf(look);
     const facing = (draw: (pen: Pen) => void) => (pen: Pen) => {
-      if (redrawn) pen.scale(-1, 1);
+      pen.scale(redrawn ? -fit : fit, fit);
       draw(pen);
     };
     const picture = (name: string, draw: (pen: Pen) => void) => sheet.get("person", `${i} ${name} ${redrawn}`, facing(draw));
@@ -370,7 +371,7 @@ export class PeopleLayer implements CustomLayerInterface {
       quads.add(view, sheet.get("puff", "string", drawString), [[knotX - thin, knotY], [knotX + thin, knotY], [handX + thin, handY], [handX - thin, handY]], { depth: standing, solid: balloon });
       // The knot sits at (0, 0) in the balloon's picture.
       quads.addBox(
-        view, picture("balloon", (pen) => drawBalloon(pen, look)),
+        view, sheet.get("person", `${i} balloon`, (pen) => drawBalloon(pen, look)),
         knotX + CELL.left * size, knotY + CELL.top * size, knotX + (CELL.left + CELL.width) * size, knotY + (CELL.top + CELL.height) * size,
         { depth: standing },
       );
@@ -387,8 +388,8 @@ export class PeopleLayer implements CustomLayerInterface {
       const rise = clamp((crowd.time - play.start - 0.25) / 0.4);
       const sunk = WAIST + (1 - rise) * 120 + Math.sin(time * 5 + phase) * 4;
       drop = sunk * scale;
-      box.v1 = box.v0 + ((box.v1 - box.v0) * (-sunk - CELL.top)) / CELL.height;
-      bottom = -sunk;
+      box.v1 = box.v0 + ((box.v1 - box.v0) * (-sunk * fit - CELL.top)) / CELL.height;
+      bottom = -sunk * fit;
     }
     // Spinning turns them around their middle. Lying down puts it near the ground.
     const angle = play ? play.angle : 0;
@@ -397,7 +398,7 @@ export class PeopleLayer implements CustomLayerInterface {
     const narrow = play?.kind === "hop" && play.twirl ? Math.cos(((crowd.time - play.start) / (play.until - play.start)) * Math.PI * 4) : 1;
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     const corners = [[cell.left, cell.top], [cell.left + cell.width, cell.top], [cell.left + cell.width, bottom], [cell.left, bottom]].map(([cx, cy]) => {
-      const [ax, ay] = [cx * scale * narrow, (cy + pivot) * scale];
+      const [ax, ay] = [(cx / fit) * scale * narrow, (cy / fit + pivot) * scale];
       return [x + ax * cos - ay * sin, y + drop - pivot * scale + lowered + ax * sin + ay * cos];
     }) as Corners;
     quads.add(view, box, corners, { depth: standing, hides, flip: left && !redrawn });
@@ -432,20 +433,24 @@ export class PeopleLayer implements CustomLayerInterface {
     }
     const who = members.map((w) => crowd.walkers.indexOf(w)).join(" ");
     const beat = Math.floor(((crowd.time - start) / loop) * BEATS) % BEATS;
+    // The biggest get extra room here, because some of these fling them about.
+    const smallest = Math.min(...looks.map(fitOf));
+    const fit = smallest < 1 ? smallest * 0.85 : 1;
     const box = sheet.get("together", `${name} ${beat} ${who} ${redrawn}`, (pen) => {
-      if (redrawn) pen.scale(-1, 1);
+      pen.scale(redrawn ? -fit : fit, fit);
       drawTogether(pen, name, looks, beat);
     });
     const cell = TOGETHER_CELL;
-    quads.addBox(view, box, x + cell.left * scale, y + cell.top * scale, x - cell.left * scale, y + (cell.top + cell.height) * scale, { depth: view.standingAt(...at, 0), hides, flip: left && !redrawn });
+    const size = scale / fit;
+    quads.addBox(view, box, x + cell.left * size, y + cell.top * size, x - cell.left * size, y + (cell.top + cell.height) * size, { depth: view.standingAt(...at, 0), hides, flip: left && !redrawn });
 
     const named = mine ? 1 : clamp((view.zoom - NAMES_FROM) * 3);
     if (!named) return;
     const names = members.map(({ person }) => person.name);
     const label = alias ?? `${names.slice(0, -1).join(", ")} & ${names.at(-1)}`;
-    const size = mine ? 0.5 : 0.42;
-    const wide = (NAME.width * size) / 2;
-    quads.addBox(view, sheet.get("name", label, (pen) => drawName(pen, label, mine)), x - wide, y + 6, x + wide, y + 6 + NAME.height * size, { depth, solid: named, hides: mine ? 0 : hides });
+    const lettering = mine ? 0.5 : 0.42;
+    const wide = (NAME.width * lettering) / 2;
+    quads.addBox(view, sheet.get("name", label, (pen) => drawName(pen, label, mine)), x - wide, y + 6, x + wide, y + 6 + NAME.height * lettering, { depth, solid: named, hides: mine ? 0 : hides });
   }
 
   private actPicture(picture: Draw, { person }: Walker, { name, start, which }: NonNullable<Walker["act"]>) {

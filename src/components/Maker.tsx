@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { type Look, countOf, randomLook, starterLook } from "../people/look";
+import { type Look, countOf, endsOf, randomLook, starterLook, stepOf, valueAt } from "../people/look";
 import { NAME_LENGTH } from "../people/me";
 import { type Crop, PersonPicture } from "./PersonPicture";
 import { type Option, TABS } from "./makerTabs";
@@ -121,12 +121,13 @@ function Choices({ option, look, current, onPick }: { option: Option; look: Look
   const { feature, label } = option;
   const count = countOf(feature);
   if (option.kind === "slider") {
+    const [low, high] = endsOf(feature);
     return (
       <label className="maker-slider">
         <span>{label}</span>
         <span className="maker-range">
           <span>{option.ends[0]}</span>
-          <input type="range" min={0} max={count - 1} value={current} onChange={(event) => onPick(Number(event.target.value))} />
+          <input type="range" min={low} max={high} value={stepOf(feature, current)} onChange={(event) => onPick(valueAt(feature, Number(event.target.value)))} />
           <span>{option.ends[1]}</span>
         </span>
       </label>

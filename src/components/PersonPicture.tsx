@@ -20,18 +20,22 @@ type Props = {
 
 type View = { middle: number; tall: number };
 
+/** From this far below the ground, up. */
+const room = (tall: number, below: number): View => ({ middle: below - tall / 2, tall });
+
 /** The middle of the view, and how much fits in it, in the units of drawPerson.ts. */
 function viewOf(crop: Crop, look: Look): View {
   const face = faceHeight(look);
+  const { shoulder, hip, waist } = frameOf(look);
   if (crop === "head") return { middle: face - 6, tall: 128 };
   if (crop === "face") return { middle: face, tall: 96 };
   if (crop === "eyes") return { middle: face + eyeSpot(look).y * FACE_SCALE - 4, tall: 34 };
   if (crop === "nose") return { middle: face + 7, tall: 32 };
   if (crop === "mouth") return { middle: face + 20, tall: 32 };
-  if (crop === "chest") return { middle: (frameOf(look).shoulder + frameOf(look).hip) / 2 + 1, tall: 76 };
-  if (crop === "legs") return { middle: -23, tall: 66 };
+  if (crop === "chest") return { middle: (shoulder + hip) / 2 + 1, tall: Math.max(76, hip - shoulder + 15, waist * 2 + 10) };
+  if (crop === "legs") return room(Math.max(66, 28 - hip), 10);
   if (crop === "feet") return { middle: -8, tall: 32 };
-  return { middle: -88, tall: 206 };
+  return room(Math.max(206, 87 - face), 15);
 }
 
 export function PersonPicture({ look, width, height, crop = "all", lively = false }: Props) {
