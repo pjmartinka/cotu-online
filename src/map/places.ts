@@ -110,6 +110,11 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Audrey McCall Beach", longitude: -122.668, latitude: 45.51149, reach: 13, green: true },
   { name: "Swimming Dock", longitude: -122.66817, latitude: 45.51138, reach: 11, green: true },
   { name: "Swimming Dock", longitude: -122.66792, latitude: 45.51116, reach: 13, green: true },
+  { name: "Tree Farm", longitude: -122.66248, latitude: 45.51703 },
+  { name: "Fair-Haired Dumbbell", longitude: -122.66205, latitude: 45.5234 },
+  { name: "Fair-Haired Dumbbell", longitude: -122.66205, latitude: 45.52313 },
+  { name: "Revolution Hall", longitude: -122.65212, latitude: 45.51897 },
+  { name: "Rev Hall Dog Park", longitude: -122.65317, latitude: 45.51862, reach: 34, green: true },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
@@ -125,6 +130,7 @@ export const OUR_NAMES: Record<string, string> = {
   "Portland Union Station": "Union Station",
   "Oaks Amusement Park": "Oaks Park",
   "Oregon Museum of Science and Industry": "OMSI",
+  "Washington Monroe Property": "Rev Hall Dog Park",
   "Veterans Memorial Coliseum": "The Coliseum",
 };
 

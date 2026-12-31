@@ -323,6 +323,11 @@ Worth reading:
 - **The Marquam's two decks** stay stacked where they curve along the east bank. Their
   lines are from the map data and end with "east bank" in `raisedRoads.json`. Heights are
   guesses, kept high enough to clear the Hawthorne's ramps.
+- **Tree Farm** (`treeFarm.ts`), **Fair-Haired Dumbbell** (`dumbbell.ts`) and **Revolution
+  Hall** (`revolutionHall.ts`): only the walls that face us have trees, paint and windows.
+  The Dumbbell tapers more than in life, and its rings of agate are ours, not the real
+  mural. The roof bar's umbrellas and lights are made up, and so are the dogs on the field
+  next door, who are in `src/people/Pet.ts`.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is

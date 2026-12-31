@@ -11,6 +11,7 @@ import { bunyan } from "./bunyan";
 import { courthouse } from "./courthouse";
 import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
+import { dumbbell } from "./dumbbell";
 import { fireboatDock } from "./fireboatDock";
 import { gardens } from "./gardens";
 import { koinCenter } from "./koinCenter";
@@ -24,6 +25,7 @@ import { omsi } from "./omsi";
 import { pantoneWall } from "./pantoneWall";
 import { pittockMansion } from "./pittockMansion";
 import { plainBuildings } from "./plainBuildings";
+import { revolutionHall } from "./revolutionHall";
 import { riverHotel } from "./riverHotel";
 import { swiftRoosts } from "./roosts";
 import { roseQuarter } from "./roseQuarter";
@@ -31,6 +33,7 @@ import { sandyJug } from "./sandyJug";
 import { schnitz } from "./schnitz";
 import { stadium } from "./stadium";
 import { tram } from "./tram";
+import { treeFarm } from "./treeFarm";
 import { twelveWest } from "./twelveWest";
 import { unionStation } from "./unionStation";
 import { veraKatz } from "./veraKatz";
@@ -74,6 +77,9 @@ const landmarks: Landmark[] = [
   fireboatDock,
   veraKatz,
   mccallBeach,
+  treeFarm,
+  dumbbell,
+  revolutionHall,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
