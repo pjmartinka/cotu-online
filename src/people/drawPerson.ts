@@ -115,7 +115,9 @@ function armsOf({ shoulder, shoulders, waist, hip }: Frame, swing: number, kick:
     if (kick !== undefined) return [[side * (shoulders + 14), shoulder + 4 + side * kick * 5], [side * (shoulders + 24) + wave * 4, shoulder - 14 + side * kick * 9]];
     if (holding && side > 0) return [[shoulders + 12, shoulder + 6], [HAND.x, HAND.y]];
     const out = Math.max(shoulders, waist) + 5 + (dizzy ? 5 : 0);
-    return [[side * out, shoulder * 0.6 + hip * 0.4], [side * (out + 1.5) + swing * 3, hip - 8 - Math.abs(swing) * 3]];
+    // Wide people's elbows are lower, so their arms hang instead of sticking out.
+    const bent = 0.4 + 0.22 * Math.min(1, Math.max(0, (out - 27) / 12));
+    return [[side * out, shoulder + (hip - shoulder) * bent], [side * (out + 1.5) + swing * 3, hip - 8 - Math.abs(swing) * 3]];
   });
 }
 

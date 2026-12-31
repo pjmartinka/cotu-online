@@ -13,6 +13,8 @@ export type Frame = {
   hips: number;
   /** 0 for a bean, up to 1 for a box. */
   square: number;
+  /** 0 for a bean, up to 1 for an hourglass. */
+  curvy: number;
   armWidth: number;
   legWidth: number;
   /** Where the middle of the face goes. */
@@ -45,6 +47,7 @@ export function frameOf(look: Look): Frame {
     waist: waist + (widest - waist) * square,
     hips: hips + (widest - hips) * square,
     square,
+    curvy,
     armWidth: 7 * (1 + (heavy - 1) * 0.6),
     legWidth: 10.5 * (1 + (heavy - 1) * 0.7),
     faceY: shoulder - 31,
@@ -450,7 +453,10 @@ export function drawArm(pen: Pen, look: Look, frame: Frame, side: number, elbow:
   const color = COLORS[under ? look.topColor2 : look.topColor];
   const second = contrast(color, COLORS[look.topColor2]);
   const { armWidth } = frame;
-  const start: Spot = [side * (frame.shoulders - 3), frame.shoulder + 9];
+  // Bigger arms hang from farther out and lower, and a belly pushes them along its slope.
+  const thick = Math.max(0, armWidth - 7);
+  const slope = Math.max(0, frame.waist - frame.shoulders - 2) * 0.6;
+  const start: Spot = [side * (frame.shoulders - 3 + slope), frame.shoulder + 9 + thick * 1.2 + slope * 0.6];
   const sleeve = top.print === "quilt" ? 1 : top.sleeve;
   limb(pen, skin, armWidth * 0.8, start, elbow, hand);
   shape(pen, skin, () => pen.arc(hand[0], hand[1], armWidth * 0.72, 0, Math.PI * 2), 3);
@@ -465,11 +471,9 @@ export function drawArm(pen: Pen, look: Look, frame: Frame, side: number, elbow:
   pen.lineCap = "butt";
   // The outline closes off the end of the sleeve.
   const end: Spot = [last[0] + ((last[0] - before[0]) / long) * 2.6, last[1] + ((last[1] - before[1]) / long) * 2.6];
-  // On the widest people the arm is long enough that one curve would double back and leave a blot.
-  if (frame.waist > 36.1) {
-    line(pen, INK, wide + 6, ...parts);
-    line(pen, INK, wide + 6, last, end);
-  } else line(pen, INK, wide + 6, ...parts, end);
+  // Drawn apart from the rest, because one curve can double back there and leave a blot.
+  line(pen, INK, wide + 6, ...parts);
+  line(pen, INK, wide + 6, last, end);
   const [fill, bands] = SLEEVES[top.print as keyof typeof SLEEVES]?.(second) ?? [color, null];
   line(pen, fill, wide, ...parts);
   if (bands) for (let t = 0.3; t < (sleeve < 1 ? 0.75 : 1); t += 0.34) line(pen, bands, wide, reach(start, elbow, t), reach(start, elbow, t + 0.17));
@@ -487,9 +491,29 @@ const SLEEVES = {
   checks: (second: string) => [null, second],
 } as unknown as Record<string, (second: string) => [string, string | null]>;
 
+/**
+ * The right side of the middle, from the neck to the hem. It only ever bends one
+ * way: out for a belly, straight for a wedge, in for an hourglass.
+ */
+function sideOf({ shoulder, hip, square, curvy }: Frame, { up, mid, down, low }: { up: number; mid: number; down: number; low: number }): Spot[] {
+  const top = shoulder - 1;
+  const tall = low - top;
+  const belt = (hip - 15 - top) / tall;
+  const bend = Math.max(-curvy * 0.3 * mid, mid - (up + (down - up) * belt));
+  const pull: Spot = [(up + down) / 2 + bend * 2, top + tall * (bend > 0 ? 0.62 : 0.5)];
+  const at = (t: number): Spot => [0, 1].map((i) => (1 - t) ** 2 * [up, top][i] + 2 * t * (1 - t) * pull[i] + t * t * [down, low][i]) as Spot;
+  // Round off both corners, the shoulder most.
+  const corner = (from: Spot, by: Spot, to: Spot, t: number): Spot => [0, 1].map((i) => (1 - t) ** 2 * from[i] + 2 * t * (1 - t) * by[i] + t * t * to[i]) as Spot;
+  const [high, foot] = [0.24 - square * 0.13, 0.92];
+  const neck: Spot = [up * (0.42 + square * 0.4), top];
+  const end: Spot = [down - Math.min(4, down * 0.18), low];
+  const ease = [0.25, 0.5, 0.75];
+  return [neck, ...ease.map((t) => corner(neck, at(0.02), at(high), t)), ...[0, 0.25, 0.5, 0.75, 1].map((t) => at(high + (foot - high) * t)), ...ease.map((t) => corner(at(foot), at(0.99), end, t)), end];
+}
+
 export function drawTorso(pen: Pen, look: Look, frame: Frame) {
   const top = TOPS[look.top];
-  const { hip, shoulder, shoulders, waist, hips, square } = frame;
+  const { hip, shoulder, shoulders, waist, hips } = frame;
   const loose = top.loose ?? 0;
   const skin = SKINS[look.skin];
   const color = top.bare ? skin : COLORS[look.topColor];
@@ -498,14 +522,13 @@ export function drawTorso(pen: Pen, look: Look, frame: Frame) {
   const low = hip + (top.low ?? 0) + 1;
   const chest = look.chest * 1.2;
   const flare = top.flare ?? 0;
-  // The shortest bodies have less room between the chest and the waist.
-  const snug = Math.min(1, (hip - shoulder) / 36);
-  const right: Spot[] = [
-    [shoulders * (0.4 + square * 0.42), shoulder - 1], [shoulders * (0.9 + square * 0.08), shoulder + 6 - square * 3], [shoulders + chest * 0.7 + loose * 0.5, shoulder + 18 * snug],
-    [waist + loose, hip - 13 * snug], [hips + loose + flare * 0.3, hip - 2], [hips + loose + flare - (top.low ? 0 : 2), low],
-  ];
+  // The whole middle is one shape: a top, a hem, and a single curve down each side.
+  const cut = { up: shoulders + chest * 0.5 + loose * 0.5, mid: waist + chest * 0.3 + loose, down: hips + loose + flare, low };
+  const right = sideOf(frame, cut);
   const wordsWide = (Math.max(10, Math.min(shoulders, waist)) + loose) * 1.62;
-  const edge = () => outline(pen, right, [right[5], [0, low + 3], [-right[5][0], low]], flip(right));
+  const hem = right[right.length - 1];
+  const dip = Math.min(3, hem[0] * 0.17);
+  const edge = () => outline(pen, right, [hem, [hem[0] * 0.55, low + dip * 0.75], [0, low + dip], [-hem[0] * 0.55, low + dip * 0.75], [-hem[0], low]], flip(right));
   shape(pen, top.bib ? second : color, edge, 0);
   inside(pen, edge, () => {
     if (top.print) PRINTS[top.print](pen, color, second, { top: shoulder, low, wide: waist + 14 });
