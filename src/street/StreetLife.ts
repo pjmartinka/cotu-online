@@ -68,10 +68,12 @@ export type Mover = {
   heading: number;
   /** There's a raised road above. */
   isUnder: boolean;
+  /** On the lower of two decks. */
+  isStacked?: boolean;
 };
 
 /** What it takes to draw one, or follow it with the camera. */
-export type Seen = Pick<Mover, "kind" | "look" | "mate" | "size" | "long" | "wide" | "speed" | "solid" | "far" | "x" | "y" | "up" | "rise" | "heading" | "isUnder">;
+export type Seen = Pick<Mover, "kind" | "look" | "mate" | "size" | "long" | "wide" | "speed" | "solid" | "far" | "x" | "y" | "up" | "rise" | "heading" | "isUnder" | "isStacked">;
 
 /** Buses and trains, which everyone makes way for. */
 export type Big = { x: number; y: number; heading: number; long: number; wide: number };

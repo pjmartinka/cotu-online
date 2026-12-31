@@ -149,6 +149,7 @@ export class FreewayLife {
     car.up = up + off[2];
     car.rise = (b[2] - a[2]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
     car.isUnder = Boolean(road.piece.under?.[t < 0.5 ? i : i + 1]);
+    car.isStacked = road.piece.stacked?.[t < 0.5 ? i : i + 1];
   }
 
   private step(seconds: number) {

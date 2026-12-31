@@ -317,6 +317,12 @@ Worth reading:
   Hawthorne Bridge: the dock, its ramp and its piles are traced from aerial photos. The
   red boats are made up. The statue is over five times life size, and turned a little to
   the south so we can see her face. Statues of people are made with `figure.ts`.
+- **Audrey McCall Beach and the swimming dock** (`mccallBeach.ts`), just south of the
+  Hawthorne Bridge: the sand is about twice its real width. The towels and umbrella are
+  made up.
+- **The Marquam's two decks** stay stacked where they curve along the east bank. Their
+  lines are from the map data and end with "east bank" in `raisedRoads.json`. Heights are
+  guesses, kept high enough to clear the Hawthorne's ramps.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is

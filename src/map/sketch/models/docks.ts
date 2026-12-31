@@ -32,12 +32,34 @@ export function addDeck(shapes: Shapes, path: Flat[], { wide, top, deck, piles }
     if (!piles) continue;
     for (let t = piles / 2; t < line.length; t += piles) {
       for (const side of [-r - 0.5, r + 0.5]) {
-        const [x, y] = line.at(t, side, 0);
-        shapes.color = rgb("#a5503f");
-        shapes.turned([x, y], [[0.6, 0], [0.6, 5.4]], 8);
-        shapes.color = rgb("#f4efe4");
-        shapes.turned([x, y], [[0.75, 5.4], [0.01, 6.6]], 8);
+        addPile(shapes, line.at(t, side, 0).slice(0, 2) as Flat, 5.4);
       }
+    }
+  }
+}
+
+/** A rust-red post with a white cap, that keeps a dock in place. */
+export function addPile(shapes: Shapes, at: Flat, top: number) {
+  shapes.color = rgb("#a5503f");
+  shapes.turned(at, [[0.6, 0], [0.6, top]], 8);
+  shapes.color = rgb("#f4efe4");
+  shapes.turned(at, [[0.75, top], [0.01, top + 1.2]], 8);
+}
+
+/** A sloping walkway with a zigzag of steel on both sides, from a dock up to the shore. */
+export function addGangway(shapes: Shapes, from: Flat, to: Flat, low: number, high: number) {
+  const line = new Axis(from, to);
+  const up = (t: number) => low + ((high - low) * t) / line.length;
+  shapes.color = rgb("#c9ccd0");
+  shapes.polygon([line.at(0, -1.5, low), line.at(line.length, -1.5, high), line.at(line.length, 1.5, high), line.at(0, 1.5, low)], true);
+  shapes.color = rgb("#8b97a1");
+  shapes.newPart();
+  const step = line.length / 10;
+  for (const side of [-1.5, 1.5]) {
+    for (const rail of [0, 1.7]) shapes.beam(line.at(0, side, low + rail), line.at(line.length, side, high + rail), 0.35);
+    for (let i = 0; i < 10; i++) {
+      const [a, b] = [i * step, (i + 1) * step];
+      shapes.beam(line.at(a, side, up(a) + (i % 2 ? 1.7 : 0)), line.at(b, side, up(b) + (i % 2 ? 0 : 1.7)), 0.22);
     }
   }
 }

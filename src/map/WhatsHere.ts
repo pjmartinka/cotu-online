@@ -62,7 +62,7 @@ const loadAddresses = onDemand("buildings.json", (streets: [string, ...number[]]
 );
 
 const green = new Set(spots.map(({ name }) => name));
-const ourSpots: Spot[] = places.map(({ name, longitude, latitude }) => ({ name, kind: green.has(name) ? "green" : "landmark", at: [longitude, latitude] }));
+const ourSpots: Spot[] = places.map(({ name, longitude, latitude, green: outside }) => ({ name, kind: outside || green.has(name) ? "green" : "landmark", at: [longitude, latitude] }));
 
 /** Works out what someone tapped on: a building and everything inside it, or a place without one. */
 export class WhatsHere {

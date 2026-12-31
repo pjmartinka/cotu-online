@@ -21,6 +21,7 @@ const FROM = 16.6; // The zoom level where they start to show.
 const ON_FOOT_FROM = 16.9;
 const FREEWAYS_FROM = 15.2; // Freeways are what you see from farther away.
 const LARGER = 1.2;
+const BETWEEN_DECKS = 8; // Meters.
 const TALL = { walk: 3.5, sign: 3.1 }; // Meters.
 const STRIDE = 0.8; // Meters for each picture of a walk.
 const PEDAL = 1.6;
@@ -124,7 +125,7 @@ export class StreetLifeLayer implements CustomLayerInterface {
   }
 
   private addMover(view: View, mover: Seen, spot: { x: number; y: number }, solid: number) {
-    const { kind, look, long, wide, heading, far, x, y, up, rise, size, mate, isUnder } = mover;
+    const { kind, look, long, wide, heading, far, x, y, up, rise, size, mate, isUnder, isStacked } = mover;
     const hides = mover === this.followed() ? 0.6 : 1;
     // Below a low bridge, everyone counts as no closer than their feet, or their heads would poke through it.
     if (kind === "walk") {
@@ -149,7 +150,8 @@ export class StreetLifeLayer implements CustomLayerInterface {
     const { left, top, width, height } = CELLS[kind];
     const corners = [[left, top], [left + width, top], [left + width, top + height], [left, top + height]].map(([a, b]) => [spot.x + a * cos - b * sin, spot.y + a * sin + b * cos]) as Corners;
     // How far its near end sticks out toward us, or the road on a bridge would hide its wheels.
-    const reach = isUnder ? 0 : 0.65 * LARGER * (long * Math.abs(Math.sin(turn)) + wide * Math.abs(Math.cos(turn))) + 0.6;
+    // On the lower of two decks that can't be far, or trucks would poke through the upper one.
+    const reach = isUnder ? 0 : Math.min(isStacked ? BETWEEN_DECKS : Infinity, 0.65 * LARGER * (long * Math.abs(Math.sin(turn)) + wide * Math.abs(Math.cos(turn))) + 0.6);
     this.quads.add(view, picture, corners, { depth: kind === "car" || isUnder ? view.depthAt(x, y, up, reach) : view.standingAt(x, y, up, reach), solid, hides });
   }
 

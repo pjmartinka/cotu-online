@@ -15,6 +15,7 @@ import { fireboatDock } from "./fireboatDock";
 import { gardens } from "./gardens";
 import { koinCenter } from "./koinCenter";
 import { lloyd } from "./lloyd";
+import { mccallBeach } from "./mccallBeach";
 import { montgomeryPark } from "./montgomeryPark";
 import { museumShip } from "./museumShip";
 import { newmark } from "./newmark";
@@ -72,6 +73,7 @@ const landmarks: Landmark[] = [
   controlHouses,
   fireboatDock,
   veraKatz,
+  mccallBeach,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

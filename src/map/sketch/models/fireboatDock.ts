@@ -4,7 +4,7 @@
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
 import type { Landmark } from "./landmark";
-import { addDeck } from "./docks";
+import { addDeck, addGangway, addPile } from "./docks";
 import { Axis, type Shapes, outline, pane } from "./Shapes";
 
 const FLOAT = 1.2; // Meters from the water to the top of the dock.
@@ -55,23 +55,6 @@ function addBoat(shapes: Shapes, y: number) {
   shapes.prism([[187.4, y - 0.8], [189.4, y - 0.8], [189.4, y + 0.8], [187.4, y + 0.8]], 2, 3.2);
 }
 
-function addRamp(shapes: Shapes) {
-  const ramp = new Axis([188.6, 772.6], [209, 795.6]);
-  const up = (t: number) => FLOAT + 0.2 + ((SHORE - FLOAT - 0.2) * t) / ramp.length;
-  shapes.color = rgb("#c9ccd0");
-  shapes.polygon([ramp.at(0, -1.5, up(0)), ramp.at(ramp.length, -1.5, up(ramp.length)), ramp.at(ramp.length, 1.5, up(ramp.length)), ramp.at(0, 1.5, up(0))], true);
-  shapes.color = STEEL;
-  shapes.newPart();
-  const step = ramp.length / 10;
-  for (const side of [-1.5, 1.5]) {
-    for (const high of [0, 1.7]) shapes.beam(ramp.at(0, side, up(0) + high), ramp.at(ramp.length, side, up(ramp.length) + high), 0.35);
-    for (let i = 0; i < 10; i++) {
-      const [a, b] = [i * step, (i + 1) * step];
-      shapes.beam(ramp.at(a, side, up(a) + (i % 2 ? 1.7 : 0)), ramp.at(b, side, up(b) + (i % 2 ? 0 : 1.7)), 0.22);
-    }
-  }
-}
-
 /** The landing on posts at the top, and the slope from there to the street. */
 function addShoreEnd(shapes: Shapes) {
   shapes.color = STEEL;
@@ -93,14 +76,9 @@ function addFireboatDock(shapes: Shapes) {
   addDeck(shapes, [[183.2, 711.5], [185.4, 764.6]], { wide: 4, top: FLOAT, deck: "#e3d8c4", piles: 0 });
   addShed(shapes);
   for (const y of [718, 723, 728, 735]) addBoat(shapes, y);
-  for (const pile of piles) {
-    shapes.color = rgb("#a5503f");
-    shapes.turned(pile, [[0.5, 0], [0.5, 9]], 8);
-    shapes.color = WHITE;
-    shapes.turned(pile, [[0.65, 9], [0.01, 10.2]], 8);
-  }
+  for (const pile of piles) addPile(shapes, pile, 9);
   addShoreEnd(shapes);
-  addRamp(shapes);
+  addGangway(shapes, [188.6, 772.6], [209, 795.6], FLOAT + 0.2, SHORE);
 }
 
 export const fireboatDock: Landmark = {

@@ -10,6 +10,8 @@ export type Place = {
   until?: number;
   /** For something tall without an outline in the map data: a tap this many meters away still counts. */
   reach?: number;
+  /** Somewhere to lie around outside, for the mark that vouching for it leaves. The spots all are. */
+  green?: boolean;
 };
 
 /** Neighborhood names give way to particular spots at this zoom level. */
@@ -103,6 +105,11 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Fireboat Dock", longitude: -122.66865, latitude: 45.51315, reach: 10 },
   { name: "Fireboat Dock", longitude: -122.66849, latitude: 45.513, reach: 10 },
   { name: "Vera Katz Statue", longitude: -122.66824, latitude: 45.51388, reach: 9 },
+  { name: "Audrey McCall Beach", longitude: -122.66805, latitude: 45.512, reach: 15, green: true },
+  { name: "Audrey McCall Beach", longitude: -122.668, latitude: 45.51173, reach: 15, green: true },
+  { name: "Audrey McCall Beach", longitude: -122.668, latitude: 45.51149, reach: 13, green: true },
+  { name: "Swimming Dock", longitude: -122.66817, latitude: 45.51138, reach: 11, green: true },
+  { name: "Swimming Dock", longitude: -122.66792, latitude: 45.51116, reach: 13, green: true },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 

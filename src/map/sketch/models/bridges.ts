@@ -480,6 +480,7 @@ const bridges: Bridge[] = [
     width: 22,
     deck: 38,
     span: [20, 393],
+    listedBanks: "both",
     rampWidth: 13,
     build(b) {
       b.road(20, 393);
