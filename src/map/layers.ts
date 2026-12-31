@@ -1,9 +1,10 @@
-import type { Polygon } from "geojson";
+import type { MultiPolygon, Polygon } from "geojson";
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
 import clearArea from "./clearArea.json";
 import { bridgeColors } from "./bridgeColors";
 import { palette } from "./palette";
 import { OUR_NAMES, places } from "./places";
+import riverBridges from "./riverBridges.json";
 import { BRIDGES, CITY, PICKING, PLACES, ROUTE, sources } from "./sources";
 
 // The inner quotes matter: map labels need them to accept some font names.
@@ -30,6 +31,19 @@ const bridgeColor = [
 const notTunnel: ExpressionSpecification = ["!=", ["get", "brunnel"], "tunnel"];
 const mainRoad = classIn("motorway", "trunk", "primary", "secondary", "tertiary");
 const sideRoad = classIn("minor", "service");
+// The ground around each bridge that has a model of its own. Drawn flat as
+// well, those would show twice.
+const railroadBridge = [[-122.74956, 45.57501], [-122.74507, 45.57871]]; // By St. Johns.
+const modeled: MultiPolygon = {
+  type: "MultiPolygon",
+  coordinates: [...riverBridges.features.map(({ geometry }) => geometry.coordinates.flat()), railroadBridge].map((points) => {
+    const [longitudes, latitudes] = [points.map(([longitude]) => longitude), points.map(([, latitude]) => latitude)];
+    const [west, east] = [Math.min(...longitudes) - 0.002, Math.max(...longitudes) + 0.002];
+    const [south, north] = [Math.min(...latitudes) - 0.0015, Math.max(...latitudes) + 0.0015];
+    return [[[west, south], [east, south], [east, north], [west, north], [west, south]]];
+  }),
+};
+const plainBridge: ExpressionSpecification = ["all", ["==", ["get", "brunnel"], "bridge"], ["!", ["within", modeled]]];
 const isClear: ExpressionSpecification = ["within", clearArea as Polygon];
 
 // Locals say "SE Division", not "Southeast Division".
@@ -47,6 +61,16 @@ const WORTH_NAMING = classIn(
   "art_gallery", "bakery", "bar", "beer", "cafe", "cinema", "clothing_store", "college", "fast_food", "grocery", "hospital", "ice_cream",
   "library", "lodging", "museum", "music", "place_of_worship", "restaurant", "school", "shop", "stadium", "theatre", "town_hall",
 );
+
+// From far away, only the railroad's main lines.
+const track: ExpressionSpecification = [
+  "any",
+  ["all", [">=", ["zoom"], 13], classIn("rail", "transit")],
+  ["all", ["==", ["get", "subclass"], "rail"], ["!", ["has", "service"]]],
+];
+const railPaint = { "line-color": palette.rail, "line-width": width(0.9, 1.4, 6) };
+const sideRoadPaint = { "line-color": palette.street, "line-width": width(0.4, 3.4, 26) };
+const mainRoadPaint = { "line-color": palette.street, "line-width": width(1.4, 7, 40) };
 
 // Flat color for the ground. The sketch layer turns it into pencil and paint.
 const ground: LayerSpecification[] = [
@@ -114,9 +138,8 @@ const ground: LayerSpecification[] = [
     type: "line",
     source: CITY,
     "source-layer": "transportation",
-    minzoom: 13,
-    filter: ["all", classIn("rail", "transit"), notTunnel],
-    paint: { "line-color": palette.rail, "line-width": width(0.5, 1.4, 6) },
+    filter: ["all", track, notTunnel],
+    paint: railPaint,
   },
   {
     id: "side-roads",
@@ -126,7 +149,7 @@ const ground: LayerSpecification[] = [
     minzoom: 13,
     filter: ["all", sideRoad, notTunnel],
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": palette.street, "line-width": width(0.4, 3.4, 26) },
+    paint: sideRoadPaint,
   },
   {
     id: "main-roads",
@@ -135,10 +158,10 @@ const ground: LayerSpecification[] = [
     "source-layer": "transportation",
     filter: ["all", mainRoad, notTunnel],
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": palette.street, "line-width": width(1.4, 7, 40) },
+    paint: mainRoadPaint,
   },
-  // Water goes over the streets, so none show on the river. The bridges there
-  // are models, drawn by the sketch layer.
+  // Water goes over the streets, so none show on the river. The big bridges
+  // there are models, drawn by the sketch layer. The rest come back below.
   {
     id: "water",
     type: "fill",
@@ -153,6 +176,34 @@ const ground: LayerSpecification[] = [
     "source-layer": "waterway",
     filter: notTunnel,
     paint: { "line-color": palette.river, "line-width": width(0.5, 1.5, 4) },
+  },
+  {
+    id: "rail-bridges",
+    type: "line",
+    source: CITY,
+    "source-layer": "transportation",
+    // The railroad's bridge by St. Johns has no line of its own from far away.
+    filter: ["all", track, ["==", ["get", "brunnel"], "bridge"], ["any", ["<", ["zoom"], 13], ["!", ["within", modeled]]]],
+    paint: railPaint,
+  },
+  {
+    id: "side-road-bridges",
+    type: "line",
+    source: CITY,
+    "source-layer": "transportation",
+    minzoom: 13,
+    filter: ["all", sideRoad, plainBridge],
+    layout: { "line-join": "round" },
+    paint: sideRoadPaint,
+  },
+  {
+    id: "main-road-bridges",
+    type: "line",
+    source: CITY,
+    "source-layer": "transportation",
+    filter: ["all", mainRoad, plainBridge],
+    layout: { "line-join": "round" },
+    paint: mainRoadPaint,
   },
   {
     id: "bridges",
