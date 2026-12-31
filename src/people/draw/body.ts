@@ -41,7 +41,7 @@ const EDGE = 3.6;
 
 // How far down the leg each reaches (0 to 1), and its width at the hem.
 type Bottom = { long: number; hem: number; skirt?: number; cuff?: boolean; pocket?: boolean; ruffle?: boolean; print?: Print };
-const BOTTOMS: Bottom[] = [
+export const BOTTOMS: Bottom[] = [
   { long: 0.86, hem: 1.05 }, // Straight
   { long: 0.84, hem: 0.8 }, // Slim
   { long: 0.94, hem: 1.6 }, // Wide
@@ -107,7 +107,7 @@ export function drawLegs(pen: Pen, look: Look, frame: Frame, feet: Feet) {
   }
 }
 
-function drawShoe(pen: Pen, look: Look, x: number, y: number, side: number, skin: string) {
+export function drawShoe(pen: Pen, look: Look, x: number, y: number, side: number, skin: string) {
   const color = COLORS[look.shoeColor];
   const pale = brightness(color) > 0.8 ? darker(color, 0.2) : "#fbfaf5";
   const { shoes } = look;
@@ -155,7 +155,7 @@ type Area = { top: number; low: number; wide: number };
 type Print = keyof typeof PRINTS;
 
 /** A second color that can be told apart from the first. */
-const contrast = (color: string, second: string) => (Math.abs(brightness(color) - brightness(second)) < 0.12 && mix(color, second, 0.5) === color ? darker(color, 0.35) : second);
+export const contrast = (color: string, second: string) => (Math.abs(brightness(color) - brightness(second)) < 0.12 && mix(color, second, 0.5) === color ? darker(color, 0.35) : second);
 
 const RAINBOW = ["#d63a3f", "#ee8434", "#f3cf4a", "#5aa24a", "#3c78c3", "#7d55ab"];
 const LIGHT = "#fffdf6";
@@ -170,7 +170,7 @@ function scatter({ top, low, wide }: Area, gap: number, draw: (x: number, y: num
 
 // Patterns and pictures. They're cut off at the edge of the clothes. The middle
 // of a shirt is about 24 below its top.
-const PRINTS = {
+export const PRINTS = {
   stripes: (pen: Pen, _: string, second: string, { top, low }: Area) => {
     for (let y = top + 7; y < low + 6; y += 10) line(pen, second, 5, [-60, y], [0, y + 2], [60, y]);
   },
@@ -350,7 +350,7 @@ const PRINTS = {
 };
 
 // Shirts with something to say. The words fill the whole front.
-const SLOGANS = {
+export const SLOGANS = {
   sports: ["EVERYBODY", "WATCHES", "WOMEN’S", "SPORTS"],
   polycule: ["POLYCULE", "SOFTBALL"],
   union: ["EMOTIONAL", "LABOR", "LOCAL 503"],
@@ -366,12 +366,12 @@ type Slogan = keyof typeof SLOGANS;
 export const hasWords = ({ top }: Look) => TOPS[top].slogan !== undefined || TOPS[top].print === "number";
 
 /** The color for words on a shirt. If the chosen one would be hard to read, it's black or white. */
-const printColor = (shirt: string, wanted: string) => (Math.abs(brightness(shirt) - brightness(wanted)) > 0.3 ? wanted : brightness(shirt) > 0.5 ? INK : LIGHT);
+export const printColor = (shirt: string, wanted: string) => (Math.abs(brightness(shirt) - brightness(wanted)) > 0.3 ? wanted : brightness(shirt) > 0.5 ? INK : LIGHT);
 
 // How long the sleeves are (0 none, 1 to the wrist), the neckline, and how far
 // below the hip it hangs.
 type Top = { sleeve: number; neck: "round" | "v" | "high" | "collar" | "strap" | "open" | "hood" | "none"; low?: number; flare?: number; loose?: number; print?: Print; buttons?: boolean; bib?: boolean; pocket?: boolean; bare?: boolean; straps?: boolean; slogan?: Slogan };
-const TOPS: Top[] = [
+export const TOPS: Top[] = [
   { sleeve: 0.42, neck: "round" }, // T-shirt
   { sleeve: 0.42, neck: "round", print: "stripes" },
   { sleeve: 0.42, neck: "round", print: "star" },
@@ -458,7 +458,7 @@ export function drawArm(pen: Pen, look: Look, frame: Frame, side: number, elbow:
 }
 
 /** Sleeves that aren't plain: their color, and the color of any bands. */
-const SLEEVES = {
+export const SLEEVES = {
   stripes: (second: string) => [null, second],
   bee: () => ["#f7d13d", INK],
   rainbow: () => ["#d63a3f", "#ee8434"],
