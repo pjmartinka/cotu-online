@@ -100,7 +100,7 @@ function addMuseumShip(shapes: Shapes) {
   // The gangway, down from the seawall.
   shapes.color = rgb("#3f86c4");
   const plank = (t: number, s: number, z: number) => [ship.at(t, s, z), ship.at(t + 2.4, s, z)];
-  const [[a, b], [c, d]] = [plank(12, 24, 5), plank(12, 5, 9.4)];
+  const [[a, b], [c, d]] = [plank(12, 24, 0.5), plank(12, 5, 9.4)];
   shapes.polygon([a, b, d, c], true);
   shapes.newPart();
   for (const [from, to] of [[a, c], [b, d]]) shapes.beam([from[0], from[1], from[2] + 1.6], [to[0], to[1], to[2] + 1.6], 0.5);

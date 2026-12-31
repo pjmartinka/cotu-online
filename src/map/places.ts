@@ -115,6 +115,12 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Fair-Haired Dumbbell", longitude: -122.66205, latitude: 45.52313 },
   { name: "Revolution Hall", longitude: -122.65212, latitude: 45.51897 },
   { name: "Rev Hall Dog Park", longitude: -122.65317, latitude: 45.51862, reach: 34, green: true },
+  { name: "Salmon Street Springs", longitude: -122.67331, latitude: 45.51537, reach: 16, green: true },
+  { name: "Salmon Street Springs", longitude: -122.67278, latitude: 45.51522, reach: 18, green: true },
+  // Down the middle of the boat, which sits lower than the park does.
+  { name: "Portland Spirit", longitude: -122.67233, latitude: 45.51546, reach: 11 },
+  { name: "Portland Spirit", longitude: -122.67243, latitude: 45.51533, reach: 11 },
+  { name: "Portland Spirit", longitude: -122.67253, latitude: 45.5152, reach: 9 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
@@ -126,6 +132,7 @@ export const OUR_NAMES: Record<string, string> = {
   "Holy Trinity Greek Orthodox Church": "Holy Trinity",
   "Ladd Circle": "Ladd’s Circle",
   "Oregon Maritime Museum": "Maritime Museum",
+  "Portland Spirit Dock": "Portland Spirit",
   "Portland International Airport": "PDX",
   "Portland Union Station": "Union Station",
   "Oaks Amusement Park": "Oaks Park",

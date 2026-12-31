@@ -328,6 +328,13 @@ Worth reading:
   The Dumbbell tapers more than in life, and its rings of agate are ours, not the real
   mural. The roof bar's umbrellas and lights are made up, and so are the dogs on the field
   next door, who are in `src/people/Pet.ts`.
+- **The harbor wall** (`harborWall.ts`), along Waterfront Park from the Steel Bridge to the
+  Bowl: the map's ground is level with the river, so the wall goes down below zero instead
+  of the park going up. From above it looks the same, and nothing in the park has to move.
+  It follows the edge of the water in the map data. Its height is a guess, `RIVER`, and
+  things tied up right against it start from there.
+- **Salmon Street Springs** (`salmonSprings.ts`): the steps go below zero too. The water is
+  in `src/traffic/fountain.ts`, runs all year, and shoots higher than in life.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is

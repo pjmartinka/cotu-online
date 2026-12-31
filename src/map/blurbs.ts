@@ -37,6 +37,8 @@ export const BLURBS: Record<string, string> = {
   "Audrey McCall Beach": "Named for a first lady of Oregon. Volunteers hauled about 19 tons of concrete out of it first.",
   "Swimming Dock": "The river’s cleaner than its reputation. The ladder is for changing your mind.",
   "Tree Farm": "More than 50 strawberry trees, bolted to the outside of an office building. Somebody has to water the sixth floor.",
+  "Salmon Street Springs": "185 jets and three moods, officially known as misters, bollards and wedding cake.",
+  "Portland Spirit": "Dinner, dancing, and nowhere to go until it docks.",
   "Fair-Haired Dumbbell": "Two offices, one bridge, and an outfit by the artist James Jean. The windows go wherever they like.",
   "Revolution Hall": "Washington High School until 1981. The auditorium kept its wooden seats, and the roof got a bar.",
   "Rev Hall Dog Park": "People here know every dog’s name and none of the owners’.",
