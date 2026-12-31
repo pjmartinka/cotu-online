@@ -4,15 +4,14 @@
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
 import type { Landmark } from "./landmark";
-import { Axis, type Color, type Shapes, type Vec } from "./Shapes";
+import { type Oval, SIDES, figure } from "./figure";
+import type { Shapes } from "./Shapes";
 
 const HERE: Flat = [-1199.7, -7078];
 const BIG = 2.25;
 const clearings: Landmark["clearings"] = [{ from: HERE, to: [-1184, -7049], reach: 13 }];
 
-const line = new Axis(HERE, [HERE[0] + 0.2, HERE[1] + 0.98]);
-/** To his left, toward us, and up, in meters on the real one. */
-const at = (left: number, front: number, up: number): Vec => line.at(front * BIG, -left * BIG, up * BIG);
+const { at, ring, body } = figure(HERE, [0.2, 0.98], BIG);
 
 const SKIN = rgb("#e8b08a");
 const BEARD = rgb("#33343f");
@@ -20,21 +19,6 @@ const PANTS = rgb("#33689a");
 const BOOTS = rgb("#3d3a40");
 const WHITE = rgb("#fffdf6");
 const RED = rgb("#d2454a");
-
-/** An oval: how far across, how far front to back, its height, and where its middle is. */
-type Oval = [wide: number, deep: number, up: number, left?: number, front?: number];
-const SIDES = 20;
-const ring = ([wide, deep, up, left = 0, front = 0]: Oval) =>
-  Array.from({ length: SIDES }, (_, i) => {
-    const angle = (i / SIDES) * Math.PI * 2;
-    return at(left - Math.cos(angle) * wide, front + Math.sin(angle) * deep, up);
-  });
-
-function body(shapes: Shapes, color: Color, ovals: Oval[]) {
-  shapes.color = color;
-  shapes.loft(ovals.map(ring));
-  shapes.polygon(ring(ovals[ovals.length - 1]));
-}
 
 /** Big red and white squares. */
 function checks(shapes: Shapes, ovals: Oval[]) {

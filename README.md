@@ -309,6 +309,10 @@ Worth reading:
   between them, on the same line along Main Street. The pavilion is newer than most
   aerial photos. Heights are guessed from pictures, and the pavilion is a bit taller
   than life so it shows above the bricks.
+- **Fireboat dock** (`fireboatDock.ts`) and **Vera Katz** (`veraKatz.ts`), north of the
+  Hawthorne Bridge: the dock, its ramp and its piles are traced from aerial photos. The
+  red boats are made up. The statue is over five times life size, and turned a little to
+  the south so we can see her face. Statues of people are made with `figure.ts`.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is

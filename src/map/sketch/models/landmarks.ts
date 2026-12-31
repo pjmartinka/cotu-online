@@ -11,6 +11,7 @@ import { bunyan } from "./bunyan";
 import { courthouse } from "./courthouse";
 import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
+import { fireboatDock } from "./fireboatDock";
 import { gardens } from "./gardens";
 import { koinCenter } from "./koinCenter";
 import { lloyd } from "./lloyd";
@@ -31,6 +32,7 @@ import { stadium } from "./stadium";
 import { tram } from "./tram";
 import { twelveWest } from "./twelveWest";
 import { unionStation } from "./unionStation";
+import { veraKatz } from "./veraKatz";
 import { viaduct } from "./viaduct";
 import { wallacePark } from "./wallace";
 import { waterTowers } from "./waterTowers";
@@ -68,6 +70,8 @@ const landmarks: Landmark[] = [
   montgomeryPark,
   viaduct,
   controlHouses,
+  fireboatDock,
+  veraKatz,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

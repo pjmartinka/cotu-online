@@ -32,6 +32,8 @@ export const BLURBS: Record<string, string> = {
   "Oaks Park": "Rides since 1905. The roller rink’s floor can float when the river floods.",
   "Montgomery Park": "It was Montgomery Ward’s warehouse. When they renamed it, the sign only needed two new letters.",
   "Wells Fargo Center": "The tallest building in Oregon since 1972. The city soon made rules against another one.",
+  "Fireboat Dock": "Station 21 keeps its boats down here, for when the thing on fire is on the river, or in it.",
+  "Vera Katz Statue": "Mayor from 1993 to 2005. The esplanade is named for her, so she gets the good seat.",
   "ZGF": "Architects, in a building of their own design.",
   "Oregon Zoo": "It began in the 1880s with a pharmacist who had two bears and not enough room.",
   "Portland Japanese Garden": "Raked gravel, koi and maples, up the hill from the roses.",

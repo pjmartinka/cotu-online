@@ -96,6 +96,13 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Ferris Wheel", longitude: -122.6617, latitude: 45.47255, reach: 17 },
   { name: "Oaks Park Carousel", longitude: -122.66216, latitude: 45.47273 },
   { name: "Montgomery Park", longitude: -122.70796, latitude: 45.53742 },
+  // The boathouse, then down the dock and up the ramp.
+  { name: "Fireboat Dock", longitude: -122.66898, latitude: 45.51367 },
+  { name: "Fireboat Dock", longitude: -122.66883, latitude: 45.5135, reach: 12 },
+  { name: "Fireboat Dock", longitude: -122.66877, latitude: 45.51326, reach: 10 },
+  { name: "Fireboat Dock", longitude: -122.66865, latitude: 45.51315, reach: 10 },
+  { name: "Fireboat Dock", longitude: -122.66849, latitude: 45.513, reach: 10 },
+  { name: "Vera Katz Statue", longitude: -122.66824, latitude: 45.51388, reach: 9 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
