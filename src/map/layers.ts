@@ -43,7 +43,14 @@ const modeled: MultiPolygon = {
     return [[[west, south], [east, south], [east, north], [west, north], [west, south]]];
   }),
 };
-const plainBridge: ExpressionSpecification = ["all", ["==", ["get", "brunnel"], "bridge"], ["!", ["within", modeled]]];
+// Up close, I-5 to Hayden Island is one of the raised roads.
+const harbor: Polygon = { type: "Polygon", coordinates: [[[-122.684, 45.604], [-122.679, 45.604], [-122.679, 45.61], [-122.684, 45.61], [-122.684, 45.604]]] };
+const plainBridge: ExpressionSpecification = [
+  "all",
+  ["==", ["get", "brunnel"], "bridge"],
+  ["!", ["within", modeled]],
+  ["any", ["<", ["zoom"], 13], ["!", ["within", harbor]]],
+];
 const isClear: ExpressionSpecification = ["within", clearArea as Polygon];
 
 // Locals say "SE Division", not "Southeast Division".
