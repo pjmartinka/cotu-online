@@ -212,7 +212,8 @@ Worth reading:
   I-84 by the convention center, US-26 and I-405 in Goose Hollow, and the streets
   that cross I-405 from Naito up to Glisan, the ones that cross I-5 by Broadway and
   Weidler, the MLK viaduct, I-205 at Gateway, 102nd, Killingsworth and Airport Way, and
-  the streets over the Banfield (I-84) from 12th to 82nd. Each has a width and a line as
+  the streets over the Banfield (I-84) from 12th to 82nd, and I-5 to Hayden Island with
+  the cloverleaf at Marine Drive. Each has a width and a line as
   longitude, latitude and meters up. With a `bridge`, a road takes the place of that
   bridge's made-up ramps on its `from` bank, or on
   the ones its `listedBanks` says. `bridgeEnds.ts` then cuts or stretches every road that
@@ -228,6 +229,9 @@ Worth reading:
   low humps instead. Where a road comes down to a street, its last 12 meters fade
   into it, without an outline. Something with wheels is only on a road that runs its way, so
   traffic on the streets below stays down there.
+- **Plain bridges:** a crossing with no model is a flat line over the water, straight
+  from the map data. Once one gets a model, keep it out of those in `layers.ts`
+  (`modeled`, or `harbor` for one that should still show from far away).
 - **Little traffic:** cars, bikes and walkers are set dressing, and all made up.
   Cars are close to true size, and people about twice as big, or they'd be specks. They only exist around what's on screen, and only once you're
   zoomed in. Stop signs, traffic lights and bikeways are the city's own, from its
