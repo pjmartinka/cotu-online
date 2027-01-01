@@ -8,10 +8,11 @@ import { BIG_BOATS, MOVING, type Model, UPRIGHTS, drawVehicle, lengthOf, onWheel
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
 import { MARQUEE_CELL, drawMarqueePart, marqueeParts, placeMarquee } from "./schnitzSign";
 import { LETTER_CELL, drawLetter, isSunDown, placeLetters } from "./montgomerySign";
+import { THEATER_CELLS, drawTheaterPart, placeTheater } from "./laurelhurstSign";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
-type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter";
+type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter" | keyof typeof THEATER_CELLS;
 
 const VEHICLE = { left: -88, top: -78, width: 176, height: 134 };
 const CELLS: Record<Picture, Cell> = {
@@ -23,6 +24,7 @@ const CELLS: Record<Picture, Cell> = {
   marquee: MARQUEE_CELL,
   loaf: LOAF_CELL,
   letter: LETTER_CELL,
+  ...THEATER_CELLS,
 };
 
 const HEADINGS = 48;
@@ -101,6 +103,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const low = above < 0 ? this.placed : this.placed.slice(0, above);
     for (const placed of low) this.addVehicle(view, placed, now);
     this.addMarquee(view, now);
+    this.addTheater(view, now);
     for (const placed of this.placed.slice(low.length)) this.addVehicle(view, placed, now);
     if (picked[0]) this.addCard(view, picked[0]);
     this.quads.draw(this.sheet);
@@ -198,6 +201,12 @@ export class TrafficLayer implements CustomLayerInterface {
     const { corners, depth } = placeMarquee(view);
     const show = { depth, solid: clamp((view.zoom - FROM) * 3) };
     for (const part of marqueeParts(now)) this.quads.add(view, this.sheet.get("marquee", part, (pen) => drawMarqueePart(pen, part)), corners, show);
+  }
+
+  private addTheater(view: View, now: number) {
+    for (const { kind, name, corners, show } of placeTheater(view, clamp((view.zoom - FROM) * 3), now, isSunDown(now))) {
+      this.quads.add(view, this.sheet.get(kind, name, (pen) => drawTheaterPart(pen, kind, name)), corners, show);
+    }
   }
 
   /** The sign is a flat board, so its corners are found in town and then on the screen. */
