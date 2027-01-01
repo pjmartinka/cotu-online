@@ -9,6 +9,7 @@ import { bench } from "./bench";
 import { bigPink } from "./bigPink";
 import { broadwayTower } from "./broadwayTower";
 import { bunyan } from "./bunyan";
+import { concretePlant } from "./concretePlant";
 import { courthouse } from "./courthouse";
 import { darigold } from "./darigold";
 import { docks } from "./docks";
@@ -19,6 +20,7 @@ import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { harborWall } from "./harborWall";
 import { koinCenter } from "./koinCenter";
+import { laurelhurstTheater } from "./laurelhurstTheater";
 import { lloyd } from "./lloyd";
 import { mccallBeach } from "./mccallBeach";
 import { montgomeryPark } from "./montgomeryPark";
@@ -91,6 +93,8 @@ const landmarks: Landmark[] = [
   taborReservoirs,
   bench,
   darigold,
+  laurelhurstTheater,
+  concretePlant,
   franklin,
 ];
 
