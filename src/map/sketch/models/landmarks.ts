@@ -28,6 +28,7 @@ import { harborWall } from "./harborWall";
 import { jacksonTower } from "./jacksonTower";
 import { kgw } from "./kgw";
 import { koinCenter } from "./koinCenter";
+import { lanSu } from "./lanSu";
 import { laurelhurstTheater } from "./laurelhurstTheater";
 import { lloyd } from "./lloyd";
 import { mccallBeach } from "./mccallBeach";
@@ -124,6 +125,7 @@ const landmarks: Landmark[] = [
   jacksonTower,
   commonwealth,
   centralLibrary,
+  lanSu,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

@@ -14,7 +14,7 @@ self.onmessage = async (event: MessageEvent<StreetsRequest>) => {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Map tile ${key} answered ${response.status}`);
     const data = await response.arrayBuffer();
-    self.postMessage({ key, streets: buildStreets(data, x, y), ground: buildGround(data), roads: buildRoads(data, x, y), freeways: buildFreeways(data, x, y) } satisfies StreetsReply);
+    self.postMessage({ key, streets: buildStreets(data, x, y), ground: buildGround(data, x, y), roads: buildRoads(data, x, y), freeways: buildFreeways(data, x, y) } satisfies StreetsReply);
   } catch (error) {
     console.error(error);
     self.postMessage({ key } satisfies StreetsReply);

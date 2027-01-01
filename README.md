@@ -381,6 +381,11 @@ Worth reading:
 - **Congregation Shaarie Torah** (`shaarieTorah.ts`), in Northwest: on its real outline, with
   heights guessed from an aerial picture. The concrete frame spreads its feet a little wider
   than in life, and a few trees are left out so the ribbed walls show.
+- **Lan Su Chinese Garden** (`lanSu.ts`), in Old Town: every hall, pavilion and covered walk
+  stands where the map data and aerial photos have it. Heights are guesses. The roof corners
+  curl up more than in life, the teahouse is a bit taller, and the rocks by the lake are
+  bigger. The planting is made up, and the trees inside the walls and along Everett are left
+  out, since they'd hide it all.
 - **Fort Vancouver** (`fortVancouver.ts`): every building that has been put back up is on its
   real outline, and is measured along the north wall from the tower. Heights are judged from
   a picture. The wall of posts and the tower are taller than life, and there are fewer, fatter
