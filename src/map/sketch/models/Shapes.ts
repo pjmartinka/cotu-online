@@ -32,6 +32,9 @@ export const windowKinds = {
   montgomery: { every: [6.19, 4.1], open: [0.8, 0.7], glass: ["#b9c1c7", "#9ea8b1"] },
   school: { every: [2.5, 4.9], open: [0.58, 0.68], glass: ["#eef1f0", "#c9d6de"] },
   schoolNew: { every: [2.8, 4.6], open: [0.66, 0.5], glass: ["#667482", "#8796a3"] },
+  pioneer: { every: [4.05, 4.7], open: [0.4, 0.62], glass: ["#565f6e", "#6c7684"] },
+  pioneerPlace: { every: [5.1, 5.3], open: [0.74, 0.62], glass: ["#7f9fb0", "#5d7f93"] },
+  rotunda: { every: [6.6, 5.8], open: [0.5, 0.5], glass: ["#5d6674", "#748494"] },
 } satisfies Record<string, Windows>;
 
 /** Collects the solid shapes and thin beams that make up every model. */

@@ -308,6 +308,9 @@ Worth reading:
   top. The order it lights up in and its neon color are guesses. PacWest Center, two
   blocks south, is 98 meters here instead of 127, because it would hide the sign. The
   bell tower is stouter and a bit taller than life, and the dome is bigger.
+- **Pioneer Courthouse and Pioneer Place** (`pioneer.ts`): placed from the map data and
+  the city's 2024 aerial photo. The cupola, the glass pyramid and the glass dome are
+  taller than life, so they show from farther out. Heights are guessed from pictures.
 - **Portland Art Museum** (`artMuseum.ts`): the red brick front, the old Masonic temple
   and the frosted glass [Rothko Pavilion](https://en.wikipedia.org/wiki/Rothko_Pavilion)
   between them, on the same line along Main Street. The pavilion is newer than most

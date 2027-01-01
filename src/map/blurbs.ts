@@ -48,6 +48,7 @@ export const BLURBS: Record<string, string> = {
   "Portland Japanese Garden": "Raked gravel, koi and maples, up the hill from the roses.",
   "Lan Su Chinese Garden": "A walled city block, put together by craftspeople from Suzhou, Portland’s sister city.",
   "Pioneer Courthouse": "From 1875, and still at it. The oldest federal building in the Northwest.",
+  "Pioneer Place": "Two glass roofs and a bridge over Fourth, so you can shop all winter without meeting the weather.",
   "Portland City Hall": "From 1895. The mayor has worked in stranger buildings since.",
   "Central Library": "Go up the black granite stairs slowly. There’s a whole garden carved into them.",
   "Oregon Convention Center": "The two glass spires are lit from inside. Under one hangs a giant pendulum.",
