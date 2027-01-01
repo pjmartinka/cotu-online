@@ -22,8 +22,12 @@ const answers = (url: string, mode?: RequestMode) =>
 
 function unpack(text: string) {
   const box: unknown = JSON.parse(decodeURIComponent(text));
-  for (const [key, value] of Object.entries(box ?? {})) {
-    if (key.startsWith("cotu-online.") && typeof value === "string" && localStorage.getItem(key) === null) localStorage.setItem(key, value);
+  const all = Object.entries(box ?? {});
+  // Someone who started over here, before this could reach the old address, gets their
+  // own character back. Otherwise, whatever is here already stays.
+  const wins = all.some(([key]) => key === "cotu-online.me");
+  for (const [key, value] of all) {
+    if (key.startsWith("cotu-online.") && typeof value === "string" && (wins || localStorage.getItem(key) === null)) localStorage.setItem(key, value);
   }
 }
 
@@ -41,7 +45,7 @@ export async function moveIn(): Promise<"here" | "leaving" | "early"> {
     return "leaving";
   }
   try {
-    const settled = localStorage.getItem("cotu-online.me") ?? localStorage.getItem("cotu-online.pass") ?? localStorage.getItem(UNPACKED);
+    const settled = localStorage.getItem(UNPACKED);
     if (hash.startsWith(MOVED)) {
       const before = sessionStorage.getItem(WAS_HERE_FOR) ?? "";
       sessionStorage.removeItem(WAS_HERE_FOR);

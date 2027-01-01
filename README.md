@@ -23,8 +23,8 @@ Then open http://localhost:3000. Press Ctrl+C in PowerShell to stop it.
 Every change to the `main` branch is published automatically by
 `.github/workflows/deploy.yml`. It takes a minute or two.
 
-The address comes from the repository's Pages settings. After changing the custom
-domain there, run the "Publish site" workflow once, so the site is built for it.
+The address is set in the same file. While the site moves to cotu.online, one build
+works at both addresses, so the domain can be connected or removed at any time.
 
 Friends' characters are saved in their browsers, by address. `src/town/moving.ts`
 brings them from the old address to cotu.online, with the help of
