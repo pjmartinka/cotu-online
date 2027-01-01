@@ -2,9 +2,11 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap 
 import { type Cell, PictureSheet } from "../map/PictureSheet";
 import { type City, Quads } from "../map/Quads";
 import { View } from "../map/View";
+import type { Flat } from "../map/ground";
 import { cableAt } from "../map/sketch/models/tram";
 import { turbines } from "../map/sketch/models/twelveWest";
 import { roosts } from "../map/sketch/models/roosts";
+import { roseFountain } from "../map/sketch/models/peninsulaPark";
 import { fountain } from "../map/sketch/models/salmonSprings";
 import { type Pen, dot, inside, line, shape } from "../people/draw/pen";
 import { FOUNTAIN_CELL, FOUNTAIN_UNITS, fountainNow } from "./fountain";
@@ -46,7 +48,7 @@ const birds = Array.from({ length: BIRDS }, (_, i) => {
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
 
-/** The aerial tram's two cars, the swifts, the wind turbines on Twelve West, Salmon Street Springs, and the rides at Oaks Park. */
+/** The aerial tram's two cars, the swifts, the wind turbines on Twelve West, the two fountains, and the rides at Oaks Park. */
 export class SkyLayer implements CustomLayerInterface {
   readonly id = "sky";
   readonly type = "custom" as const;
@@ -76,7 +78,9 @@ export class SkyLayer implements CustomLayerInterface {
     const now = Date.now() / 1000;
     this.addCars(view, now);
     this.addTurbines(view, now);
-    this.addFountain(view, this.calm ? 30 : now);
+    const wet = this.calm ? 30 : now;
+    this.addFountain(view, fountain, fountainNow(wet));
+    this.addFountain(view, roseFountain, fountainNow(wet, "roses"));
     const solid = clamp((view.zoom - CARS_FROM) * 3);
     // For visitors who asked for less movement, the rides are caught in the middle of one.
     for (const { kind, name, draw, corners, depth } of placeRides(view, this.calm ? 21.6 : now)) this.quads.add(view, this.sheet.get(kind, name, draw), corners, { depth, solid });
@@ -107,14 +111,12 @@ export class SkyLayer implements CustomLayerInterface {
     }
   }
 
-  private addFountain(view: View, now: number) {
-    const [x, y] = fountain.at;
-    const at = view.place(x, y, 0);
+  private addFountain(view: View, { at: [x, y], up = 0, radius }: { at: Flat; up?: number; radius: number }, { name, draw }: ReturnType<typeof fountainNow>) {
+    const at = view.place(x, y, up);
     const scale = 1 / FOUNTAIN_UNITS / view.size;
     const { left, top, width, height } = FOUNTAIN_CELL;
     if (scale < 0.12 || at.x < -300 || at.y < -300 || at.x > view.width + 300 || at.y > view.height + 300) return;
-    const { name, draw } = fountainNow(now);
-    const show = { depth: view.depthAt(x, y, 0, fountain.radius), solid: clamp((scale - 0.12) * 12) };
+    const show = { depth: view.depthAt(x, y, up, radius), solid: clamp((scale - 0.12) * 12) };
     this.quads.addBox(view, this.sheet.get("fountain", name, draw), at.x + left * scale, at.y + top * scale, at.x + (left + width) * scale, at.y + (top + height) * scale, show);
   }
 

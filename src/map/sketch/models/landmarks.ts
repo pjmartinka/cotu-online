@@ -29,6 +29,7 @@ import { newmark } from "./newmark";
 import { oaksPark } from "./oaksPark";
 import { omsi } from "./omsi";
 import { pantoneWall } from "./pantoneWall";
+import { peninsulaPark } from "./peninsulaPark";
 import { pioneer } from "./pioneer";
 import { pittockMansion } from "./pittockMansion";
 import { plainBuildings } from "./plainBuildings";
@@ -97,6 +98,7 @@ const landmarks: Landmark[] = [
   laurelhurstTheater,
   concretePlant,
   franklin,
+  peninsulaPark,
   pioneer,
 ];
 

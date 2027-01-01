@@ -139,6 +139,8 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Old Concrete Plant", longitude: -122.66211, latitude: 45.50253, reach: 18 },
   { name: "Old Concrete Plant", longitude: -122.66193, latitude: 45.50230, reach: 20 },
   { name: "Franklin High School", longitude: -122.60697, latitude: 45.50225 },
+  { name: "Peninsula Park Rose Garden", longitude: -122.67361, latitude: 45.56712, reach: 50, green: true },
+  { name: "Peninsula Park Bandstand", longitude: -122.67361, latitude: 45.56769, reach: 13 },
   { name: "Pioneer Courthouse", longitude: -122.67838, latitude: 45.51863 },
   { name: "Pioneer Place", longitude: -122.67727, latitude: 45.51834 },
   { name: "Pioneer Place", longitude: -122.67625, latitude: 45.51806 },
