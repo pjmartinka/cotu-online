@@ -131,6 +131,10 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Reservoir 6 Gatehouse", longitude: -122.59904, latitude: 45.51133, reach: 12 },
   { name: "Reservoir 6 Gatehouse", longitude: -122.60125, latitude: 45.5113, reach: 12 },
   { name: "Darigold", longitude: -122.65925, latitude: 45.5032 },
+  { name: "The Old Church", longitude: -122.68550, latitude: 45.51514 },
+  { name: "Jackson Tower", longitude: -122.67983, latitude: 45.51846 },
+  { name: "Commonwealth Building", longitude: -122.67797, latitude: 45.52083 },
+  { name: "Central Library", longitude: -122.68322, latitude: 45.51916 },
   { name: "Laurelhurst Theater", longitude: -122.63752, latitude: 45.52324 },
   // From the gate down to the south end.
   { name: "Old Concrete Plant", longitude: -122.66223, latitude: 45.50385, reach: 18 },
@@ -175,6 +179,8 @@ const buildings: Omit<Place, "from">[] = [
   { name: "KGW", longitude: -122.68935, latitude: 45.51795 },
   { name: "KGW", longitude: -122.68975, latitude: 45.51807, reach: 12 },
   { name: "Congregation Shaarie Torah", longitude: -122.702, latitude: 45.52935 },
+  { name: "Hollywood Theatre", longitude: -122.62063, latitude: 45.53545 },
+  { name: "Bagdad", longitude: -122.62546, latitude: 45.5118 },
   // The lake, each hall, the gate and the boat, then the teahouse.
   { name: "Lan Su Chinese Garden", longitude: -122.67296, latitude: 45.52565, reach: 34, green: true },
   { name: "Lan Su Chinese Garden", longitude: -122.67309, latitude: 45.52555 },
@@ -184,12 +190,21 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Lan Su Chinese Garden", longitude: -122.67331, latitude: 45.52551 },
   { name: "Lan Su Chinese Garden", longitude: -122.67324, latitude: 45.52575 },
   { name: "Yun Shui Teahouse", longitude: -122.67293, latitude: 45.5259 },
+  // The Pavilion, the three parts of the village, the raked gravel and the courtyard.
+  { name: "Portland Japanese Garden", longitude: -122.70768, latitude: 45.51871 },
+  { name: "Portland Japanese Garden", longitude: -122.70890, latitude: 45.51923 },
+  { name: "Portland Japanese Garden", longitude: -122.70853, latitude: 45.51926 },
+  { name: "Portland Japanese Garden", longitude: -122.70899, latitude: 45.51899 },
+  { name: "Portland Japanese Garden", longitude: -122.70793, latitude: 45.51858, reach: 16, green: true },
+  { name: "Portland Japanese Garden", longitude: -122.70865, latitude: 45.51905, reach: 14, green: true },
+  { name: "Umami Cafe", longitude: -122.70845, latitude: 45.51905 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
 /** What the map data calls some places above, so nothing gets named twice. */
 export const OUR_NAMES: Record<string, string> = {
   "Arlene Schnitzer Concert Hall": "The Schnitz",
+  "The Old Church Concert Hall": "The Old Church",
   "Newmark Theatre": "The Newmark",
   "Chapman Elementary School": "Chapman School",
   "Contact Station": "Fort Vancouver",
@@ -197,6 +212,8 @@ export const OUR_NAMES: Record<string, string> = {
   "Holy Trinity Greek Orthodox Church": "Holy Trinity",
   "Ladd Circle": "Ladd’s Circle",
   "Oregon Maritime Museum": "Maritime Museum",
+  "Japanese Arts Learning Center": "Portland Japanese Garden",
+  "Portland Japanese Garden Gift Shop": "Portland Japanese Garden",
   "Portland Spirit Dock": "Portland Spirit",
   "Portland International Airport": "PDX",
   "Portland Union Station": "Union Station",

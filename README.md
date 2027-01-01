@@ -83,6 +83,7 @@ Every change to the `main` branch is published automatically by
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
 | The water at Keller Fountain and Skidmore Fountain | `src/traffic/falls.ts` |
 | The Montgomery Park sign, and its red light at night | `src/traffic/montgomerySign.ts` |
+| The bulbs and the clock on Jackson Tower | `src/traffic/jacksonLights.ts` |
 | Weather: the board on the signpost, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map, or follows whatever was tapped | `src/map/IdleCamera.ts` |
 | What "About this place" on the signpost says, which lists every data source | `src/components/AboutBox.tsx` |
@@ -351,6 +352,18 @@ Worth reading:
   sunset to sunrise, in the neon colors from
   [photos](https://commons.wikimedia.org/wiki/Category:Marquees_(signage)_in_Portland,_Oregon).
   The fan folding up and opening again every 24 seconds is ours. Peter picked the movies.
+- **The Hollywood Theatre** (`hollywoodTheatre.ts`) and **the Bagdad** (`bagdadTheater.ts`): in
+  life both show their fronts to the north, where we can't see them, so we cheat. The
+  Hollywood's tower has the same face on its back, turned a little toward us, and its tall
+  sign stands about 12 meters farther down Sandy, or the tower would hide it. The Bagdad's
+  blade is turned around, and its marquee hangs about 2 meters too high. Both marquees have
+  a board that faces south. Towers and signs are about half again life size. Layouts are
+  from the city's outlines and aerial photos, and heights are guesses. Colors are from older
+  photos ([Hollywood](https://commons.wikimedia.org/wiki/File:Hollywood_Theater_-_Portland_Oregon.jpg),
+  [Bagdad](https://commons.wikimedia.org/wiki/File:BagdadTheatre.jpg)), and the Hollywood's
+  2015 marquee is from a written description. Sign faces are in `src/traffic/hollywoodSign.ts`
+  and `bagdadSign.ts`, with what all three theaters share in `neon.ts`. The movies are made
+  up: change `SHOWING`.
 - **The old concrete plant** (`concretePlant.ts`), at the top of the Springwater Corridor:
   the map data only has its long low building, so the rest is laid out from aerial photos,
   with heights judged from a picture. The silo by the path is fatter than life, and the
@@ -361,6 +374,19 @@ Worth reading:
   Ben Franklin twice as big. The front door with the columns is on the far side, so we only
   see the one by the lawn. `replaces` lists the school several times, because the edge of a
   map square cuts its outline into pieces.
+- **Jackson Tower** (`jacksonTower.ts`): on its real outline. The clock and the part it's on
+  are about a third bigger than life. `src/traffic/jacksonLights.ts` draws the light bulbs,
+  from sunset to sunrise, and the hands, which keep Portland time. The ledges
+  [really have bulbs](https://npgallery.nps.gov/NRHP/GetAsset/NRHP/96000995_text). The ones up
+  the corners are a guess. The block just south of it is drawn at 17 to 29 meters instead of
+  40 to 59, because it would hide all but the clock.
+- **The Old Church** (`oldChurch.ts`): on the city's outline of it, with heights guessed from
+  photos. The spire is a few meters taller than life.
+- **The Commonwealth Building** (`commonwealth.ts`), which opened as the Equitable Building: the
+  north end of the top floor really is open to the sky. What's on the roof is simplified.
+- **Central Library** (`centralLibrary.ts`): its outline and the roof garden are from the map
+  data and aerial photos, and its heights are guessed from photos. The map data says 11 meters,
+  which is too low. The plants out front are simplified.
 - **Keller Fountain** (`kellerFountain.ts`): laid out from map data and aerial photos, with the
   heights judged from pictures. In life the top is level with Fourth and the pool is below
   Third. The map's ground is flat, so here the pool is on the ground and everything else
@@ -387,6 +413,11 @@ Worth reading:
   curl up more than in life, the teahouse is a bit taller, and the rocks by the lake are
   bigger. The planting is made up, and the trees inside the walls and along Everett are left
   out, since they'd hide it all.
+- **Portland Japanese Garden** (`japaneseGarden.ts`): the 1980 Pavilion, its raked gravel, and
+  [Kengo Kuma's village](https://www.architecturalrecord.com/articles/12872-portland-japanese-garden-cultural-village-by-kengo-kuma-associates),
+  on their real outlines. Heights are guesses, and the Pavilion's roof is taller than in life.
+  The castle wall's spot is a guess too. The map data has no woods inside the garden, so its
+  firs are `planted`, and only where they don't hide a building. Any landmark can do that.
 - **Fort Vancouver** (`fortVancouver.ts`): every building that has been put back up is on its
   real outline, and is measured along the north wall from the tower. Heights are judged from
   a picture. The wall of posts and the tower are taller than life, and there are fewer, fatter

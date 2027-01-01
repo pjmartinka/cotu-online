@@ -40,6 +40,9 @@ export const windowKinds = {
   shoji: { every: [1.9, 60], open: [0.84, 1], glass: ["#fbf6e8", "#f1e9d3"] },
   cedar: { every: [2.7, 3.1], open: [0.6, 0.68], glass: ["#7d8f92", "#5f7278"] },
   ribbed: { every: [1.1, 60], open: [0.5, 1], glass: ["#34435a", "#2c3a50"] },
+  boards: { every: [0.95, 90], open: [0.14, 1], glass: ["#d6cbc2", "#d6cbc2"] },
+  jackson: { every: [3.9, 3.7], open: [0.44, 0.56], glass: ["#566071", "#8c98a3"] },
+  seaGreen: { every: [6.14, 3.85], open: [0.86, 0.74], glass: ["#8fdccd", "#68bdb3"] },
 } satisfies Record<string, Windows>;
 
 /** Collects the solid shapes and thin beams that make up every model. */

@@ -23,11 +23,13 @@ function stripsOf(sheets: Vec[][]): Vec[][] {
   });
 }
 
+type Water = { kind: "falls" | "drips"; name: string; draw: (pen: Pen) => void; corners: Corners; show: Show };
+
 const strips = stripsOf(falls);
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Which picture each strip shows now, and where. */
-export function placeFalls(view: View, now: number): { name: string; draw: (pen: Pen) => void; corners: Corners; show: Show }[] {
+export function placeFalls(view: View, now: number): Water[] {
   if (view.zoom < FROM) return [];
   const solid = Math.min(1, (view.zoom - FROM) * 2);
   const beat = calm() ? 0 : Math.floor(now * 9);
@@ -42,7 +44,7 @@ export function placeFalls(view: View, now: number): { name: string; draw: (pen:
     const depth = (screenY: number) => top.depth + ((bottom.depth - top.depth) * (screenY - top.y)) / (bottom.y - top.y);
     // Neighbors aren't the same.
     const [pose, kind] = [(beat + i * 3) % POSES, i % 2];
-    return [{ name: `falls ${kind} ${pose}`, draw: (pen) => drawStrip(pen, kind, pose), corners, show: { depth, solid } }];
+    return [{ kind: "falls", name: `falls ${kind} ${pose}`, draw: (pen) => drawStrip(pen, kind, pose), corners, show: { depth, solid } }];
   });
 }
 
@@ -53,7 +55,7 @@ const [UPRIGHT, FLAT] = [0.82, 0.574];
 export const DRIPS_CELL: Cell = { left: -36, top: -22, width: 72, height: 96, detail: 3, count: POSES };
 
 /** The same, for Skidmore Fountain. */
-export function placeDrips(view: View, now: number): { name: string; draw: (pen: Pen) => void; corners: Corners; show: Show }[] {
+export function placeDrips(view: View, now: number): Water[] {
   const { at, bowl, reach } = skidmore;
   const scale = 1 / DRIP_UNITS / view.size;
   const { x, y } = view.place(...at, bowl);
@@ -61,7 +63,7 @@ export function placeDrips(view: View, now: number): { name: string; draw: (pen:
   const pose = calm() ? 0 : Math.floor(now * 8) % POSES;
   const { left, top, width, height } = DRIPS_CELL;
   const corners = [[left, top], [left + width, top], [left + width, top + height], [left, top + height]].map(([across, down]): [number, number] => [x + across * scale, y + down * scale]);
-  return [{ name: `drips ${pose}`, draw: (pen) => drawDrips(pen, pose), corners, show: { depth: view.depthAt(...at, bowl / 2, reach + 1), solid: Math.min(1, (view.zoom - FROM) * 2) } }];
+  return [{ kind: "drips", name: `drips ${pose}`, draw: (pen) => drawDrips(pen, pose), corners, show: { depth: view.depthAt(...at, bowl / 2, reach + 1), solid: Math.min(1, (view.zoom - FROM) * 2) } }];
 }
 
 function drawDrips(pen: Pen, pose: number) {

@@ -39,7 +39,7 @@ function block(shapes: Shapes, line: Axis, color: number[], box: Box, low: numbe
 }
 
 /** Walls around an outline, with a whole number of windows on each. */
-function addWalls(shapes: Shapes, corners: Flat[], low: number, top: number, kind: keyof typeof windowKinds, color: number[]) {
+export function addWalls(shapes: Shapes, corners: Flat[], low: number, top: number, kind: keyof typeof windowKinds, color: number[]) {
   const every = windowKinds[kind].every[0];
   shapes.color = color;
   shapes.windows = kind;
