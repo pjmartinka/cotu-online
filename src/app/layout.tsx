@@ -8,7 +8,7 @@ const description = "The Center of the Universe";
 
 // Chats show these, and the picture beside this file, when someone sends the link.
 export const metadata: Metadata = {
-  metadataBase: new URL("https://pjmartinka.github.io"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_ORIGIN ?? "http://localhost:3000"),
   title,
   description,
   openGraph: { type: "website", siteName: title, title, description },

@@ -8,6 +8,7 @@ import { type MyVouch, type Spot, crewVouches, gatherVouches, loadVouches, saveV
 import { unpackOnHomeScreen } from "./homeScreen";
 import { castFor } from "./cast";
 import { type Invite, forgetInvite, loadPass, reloadOnInvite, savePass, takeInvite } from "./invite";
+import { moveIn } from "./moving";
 import { loadTies, pairsAmong, saveTies, withTies } from "./ties";
 import { type Going, type MyTie, type Refusal, type Town, askTown, keepCopy, loadCopy } from "./town";
 
@@ -23,6 +24,8 @@ export function useTown() {
   const [town, setTown] = useState<Town>();
   const [trouble, setTrouble] = useState<Trouble>("ok");
   const [loaded, setLoaded] = useState(false);
+  /** Whether anything saved at the old address is here yet. */
+  const [moving, setMoving] = useState<Awaited<ReturnType<typeof moveIn>>>();
   const [arriving, setArriving] = useState(false);
   const [now, setNow] = useState(() => new Date());
   // What I've said about going, by event. In the real town, only until the Sheet has it.
@@ -117,6 +120,15 @@ export function useTown() {
   );
 
   useEffect(() => {
+    if (moving === "here" || moving === "leaving") return;
+    const ask = () => void moveIn().then(setMoving);
+    if (!moving) return ask();
+    const timer = window.setInterval(ask, 60_000);
+    return () => window.clearInterval(timer);
+  }, [moving]);
+
+  useEffect(() => {
+    if (moving !== "here") return;
     unpackOnHomeScreen();
     latest.current = loadMe();
     setMe(latest.current);
@@ -141,7 +153,7 @@ export function useTown() {
       window.clearInterval(clock);
       stopWatching();
     };
-  }, []);
+  }, [moving]);
 
   useEffect(() => {
     if (!invite) return;
@@ -231,6 +243,8 @@ export function useTown() {
   }, [everyone, events, sought, now]);
 
   return {
+    /** At the new address before it's ready for characters. */
+    early: moving === "early",
     /** False until this browser's saved character and invite have been read. */
     loaded,
     me,

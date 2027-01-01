@@ -93,7 +93,7 @@ export function CityMap() {
   const gathered = useRef(false);
   const summonedFor = useRef<string>(undefined);
   const [arrived, setArrived] = useState(false);
-  const { loaded, me, save, claim, invite, friends, everyone, pairs, cast, seek, words, know, inviter, mayClaim, arriving, mute, events, go, vouched, vouch, vouchesWait, waiting, trouble, retry, dismiss } = useTown();
+  const { early, loaded, me, save, claim, invite, friends, everyone, pairs, cast, seek, words, know, inviter, mayClaim, arriving, mute, events, go, vouched, vouch, vouchesWait, waiting, trouble, retry, dismiss } = useTown();
   const invited = invite !== undefined;
   const weather = useWeather();
   const [panel, setPanel] = useState(false);
@@ -668,7 +668,8 @@ export function CityMap() {
         </div>
       )}
 
-      {status === "loading" && stage !== "welcome" && <p className="notice" role="status">Sketching the city…</p>}
+      {early && <p className="notice" role="status">COTU is moving to cotu.online. Your character comes along, but the new place isn’t ready yet. This page checks every minute.</p>}
+      {status === "loading" && stage !== "welcome" && !early && <p className="notice" role="status">Sketching the city…</p>}
       {status === "failed" && (
         <div className="notice" role="alert">
           <p>The map couldn’t load. Check your connection, then try again.</p>

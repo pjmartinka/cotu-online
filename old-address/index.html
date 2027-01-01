@@ -1,0 +1,31 @@
+<!doctype html>
+<!--
+  Lives at https://pjmartinka.github.io/cotu-move/, in a repository of its own.
+  Browsers keep what COTU Online saved under the old address. This page is still
+  on that address, so it can read it and carry it to cotu.online. See
+  src/town/moving.ts in the cotu-online repository for the other half.
+
+  What it carries lets someone in as that person, so it must never go anywhere
+  but the address written out below.
+-->
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>COTU Online</title>
+  <style>body { background: #fcfaf5 }</style>
+  <script>
+    const box = {};
+    try {
+      for (const key of Object.keys(localStorage)) {
+        // The copy of the town is big, and gets fetched again anyway.
+        if (key.startsWith("cotu-online.") && key !== "cotu-online.town") box[key] = localStorage.getItem(key);
+      }
+    } catch {
+      // Nothing was saved, then.
+    }
+    location.replace("https://cotu.online/#moved=" + encodeURIComponent(JSON.stringify(box)));
+  </script>
+  <p><a href="https://cotu.online/">COTU Online is at cotu.online</a></p>
+</html>

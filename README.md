@@ -23,6 +23,14 @@ Then open http://localhost:3000. Press Ctrl+C in PowerShell to stop it.
 Every change to the `main` branch is published automatically by
 `.github/workflows/deploy.yml`. It takes a minute or two.
 
+The address comes from the repository's Pages settings. After changing the custom
+domain there, run the "Publish site" workflow once, so the site is built for it.
+
+Friends' characters are saved in their browsers, by address. `src/town/moving.ts`
+brings them from the old address to cotu.online, with the help of
+`old-address/index.html`. That page has to stay up at
+https://pjmartinka.github.io/cotu-move/, from a repository of its own.
+
 ## Where things are
 
 | To change | Open |
@@ -76,6 +84,7 @@ Every change to the `main` branch is published automatically by
 | The sign turning on top of the Darigold dairy | `src/traffic/darigoldSign.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
+| How characters move from the old address to cotu.online | `src/town/moving.ts` and `old-address/index.html` |
 | The script inside the Google Sheet | `sheet/town.gs` |
 | Buses, trains, boats and planes | `src/traffic/Traffic.ts`, and the drawings in `src/traffic/drawVehicle.ts` |
 | Little cars, bikes and walkers: how many, how fast, and who goes first | `src/street/StreetLife.ts`, and the drawings in `src/street/drawStreetLife.ts` |
