@@ -51,6 +51,9 @@ const plainBridge: ExpressionSpecification = [
   ["!", ["within", modeled]],
   ["any", ["<", ["zoom"], 13], ["!", ["within", harbor]]],
 ];
+// Up close, ours stands a little to the side of the real one.
+const vista: Polygon = { type: "Polygon", coordinates: [[[-122.6985, 45.518], [-122.6968, 45.518], [-122.6968, 45.5202], [-122.6985, 45.5202], [-122.6985, 45.518]]] };
+const notVista: ExpressionSpecification = ["any", ["<", ["zoom"], 13], ["!=", ["get", "brunnel"], "bridge"], ["!", ["within", vista]]];
 const isClear: ExpressionSpecification = ["within", clearArea as Polygon];
 
 // Locals say "SE Division", not "Southeast Division".
@@ -137,7 +140,7 @@ const ground: LayerSpecification[] = [
     source: CITY,
     "source-layer": "transportation",
     minzoom: 15.5,
-    filter: ["all", classIn("path"), notTunnel],
+    filter: ["all", classIn("path"), notTunnel, notVista],
     paint: { "line-color": palette.street, "line-width": width(0.3, 1, 5) },
   },
   {
@@ -163,7 +166,7 @@ const ground: LayerSpecification[] = [
     type: "line",
     source: CITY,
     "source-layer": "transportation",
-    filter: ["all", mainRoad, notTunnel],
+    filter: ["all", mainRoad, notTunnel, notVista],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: mainRoadPaint,
   },
@@ -208,7 +211,7 @@ const ground: LayerSpecification[] = [
     type: "line",
     source: CITY,
     "source-layer": "transportation",
-    filter: ["all", mainRoad, plainBridge],
+    filter: ["all", mainRoad, plainBridge, notVista],
     layout: { "line-join": "round" },
     paint: mainRoadPaint,
   },
@@ -266,7 +269,8 @@ const labels: LayerSpecification[] = [
     "source-layer": "transportation_name",
     minzoom: 16,
     // The tram counts as a street here, and its name would run across the towers.
-    filter: ["all", ["!=", ["get", "name"], "Portland Aerial Tram"], isClear],
+    // Vista Avenue's would lie on the ground where the real bridge is.
+    filter: ["all", ["!", ["in", ["get", "name"], ["literal", ["Portland Aerial Tram", "Southwest Vista Avenue"]]]], isClear],
     layout: {
       "symbol-placement": "line",
       "symbol-spacing": 420,

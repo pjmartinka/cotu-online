@@ -11,6 +11,8 @@ export type RaisedRoad = {
   width: number;
   line: Vec[];
   concrete?: boolean;
+  /** A landmark draws this one. It's only listed for how high it is. */
+  modeled?: boolean;
   /** Our buses, trains and little cars never take it, so they don't end up on it when they pass below. */
   freeway?: boolean;
   /** By joint, near a bridge: where its edges are instead, and how near that is, up to 1. */
@@ -45,11 +47,12 @@ export function jointed(line: Vec[]): Vec[] {
 }
 
 /** The ones in raisedRoads.json, by the bridge they lead to, if any. */
-export const listedRoads = (listed as { name: string; bridge?: string; freeway?: boolean; painted?: boolean; way?: RaisedRoad["way"]; width: number; line: number[][] }[]).map(({ name, bridge, freeway, painted, way, width, line }) => ({
+export const listedRoads = (listed as { name: string; bridge?: string; freeway?: boolean; painted?: boolean; modeled?: boolean; way?: RaisedRoad["way"]; width: number; line: number[][] }[]).map(({ name, bridge, freeway, painted, modeled, way, width, line }) => ({
   name,
   bridge,
   freeway,
   way,
+  modeled,
   width,
   concrete: !painted, // Painted ones match the bridge's own ramps beside them.
   line: line.map(([longitude, latitude, up]): Vec => [...toMeters(longitude, latitude), up]),
@@ -97,8 +100,8 @@ export function addRaisedRoads(shapes: Shapes, roads: RaisedRoad[], bridgeSurfac
   const bridgePaint = shapes.color;
   shapes.newPart();
   for (const road of roads) {
-    const { line, width, concrete } = road;
-    if (line.every(([, , up]) => up === 0)) continue;
+    const { line, width, concrete, modeled } = road;
+    if (modeled || line.every(([, , up]) => up === 0)) continue;
     const [paint, surface] = concrete ? [CONCRETE, PAVEMENT] : [bridgePaint, bridgeSurface];
     const walls = wallsBelow(line);
     const ends = [line[0], line[line.length - 1]].filter(([, , up]) => up < 1);

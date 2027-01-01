@@ -3,8 +3,9 @@
 // background, along with the streets for the people.
 import { VectorTile } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
-import { type Flat, fromWorld, toMeters } from "../map/ground";
+import { type Flat, fromMeters, fromWorld, toMeters, toWorld } from "../map/ground";
 import { roadHeight } from "../map/sketch/models/bridges";
+import { bent } from "../map/vistaBend";
 import { EXTENT, SNAP, STREET_ZOOM, findCrossings } from "../people/buildStreets";
 
 export type Road = {
@@ -37,6 +38,17 @@ type Kind = { rank: number; oneWay: boolean };
 export function buildRoads(data: ArrayBuffer, x: number, y: number): Road[] {
   const { transportation, poi } = new VectorTile(new PbfReader(new Uint8Array(data))).layers;
   const inMeters = ([px, py]: Flat) => toMeters(...fromWorld([(x + px / EXTENT) / 2 ** STREET_ZOOM, (y + py / EXTENT) / 2 ** STREET_ZOOM]));
+  const inSquare = (p: Flat): Flat => {
+    const [across, down] = toWorld(...fromMeters(p));
+    return [(across * 2 ** STREET_ZOOM - x) * EXTENT, (down * 2 ** STREET_ZOOM - y) * EXTENT];
+  };
+  /** Vista Avenue, moved to where our bridge is. */
+  const along = (line: Flat[]) =>
+    line.slice(1).reduce<Flat[]>((all, b, i) => {
+      const moved = bent(inMeters(line[i]), inMeters(b));
+      if (moved.length === 2) return [...all, b];
+      return [...all.slice(0, -1), ...moved.map(inSquare)];
+    }, line.slice(0, 1));
   const lines: Flat[] = []; // Two entries per piece of road: start, end.
   const kinds: Kind[] = [];
   const raised: boolean[] = [];
@@ -48,7 +60,7 @@ export function buildRoads(data: ArrayBuffer, x: number, y: number): Road[] {
     if (feature.type !== 2 || rank === undefined || ramp || brunnel === "tunnel" || (rank === 0 && !/^(cycleway|path|pedestrian)$/.test(String(subclass)))) continue;
     const kind = { rank, oneWay: Boolean(oneway) && rank > 0 };
     for (const points of feature.loadGeometry()) {
-      const line = points.map((p): Flat => [p.x, p.y]);
+      const line = along(points.map((p): Flat => [p.x, p.y]));
       if (oneway === -1) line.reverse();
       for (let k = 1; k < line.length; k++) {
         const piece = clip(line[k - 1], line[k]);

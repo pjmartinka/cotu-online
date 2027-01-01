@@ -198,6 +198,17 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Portland Japanese Garden", longitude: -122.70793, latitude: 45.51858, reach: 16, green: true },
   { name: "Portland Japanese Garden", longitude: -122.70865, latitude: 45.51905, reach: 14, green: true },
   { name: "Umami Cafe", longitude: -122.70845, latitude: 45.51905 },
+  // Along the deck, which is so high up that a tap on it lands on the ground well behind it. Then the arch.
+  { name: "Vista Bridge", longitude: -122.69841, latitude: 45.52000, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69846, latitude: 45.51980, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69851, latitude: 45.51961, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69856, latitude: 45.51941, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69860, latitude: 45.51922, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69863, latitude: 45.51911, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69833, latitude: 45.51967, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69837, latitude: 45.51949, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69842, latitude: 45.51932, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69846, latitude: 45.51914, reach: 13 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 

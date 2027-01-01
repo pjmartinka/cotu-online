@@ -66,6 +66,7 @@ import { twelveWest } from "./twelveWest";
 import { unionStation } from "./unionStation";
 import { veraKatz } from "./veraKatz";
 import { viaduct } from "./viaduct";
+import { vistaBridge } from "./vistaBridge";
 import { wallacePark } from "./wallace";
 import { waterTowers } from "./waterTowers";
 import type { Shapes } from "./Shapes";
@@ -136,6 +137,7 @@ const landmarks: Landmark[] = [
   newMarket,
   lanSu,
   japaneseGarden,
+  vistaBridge,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
