@@ -34,7 +34,7 @@ export function drawClear() {
       }
       const stray = STRAYS.reduce((sum, [long, far], i) => sum + (bumps(x / long + i * 31, y / long) - 0.5) * far, 0);
       // The line itself stays put. Farther out, the clouds do as they like.
-      picture[row * PIXELS + column] = 255 * smooth((inside + stray * smooth((FROM - inside) / TO) + TO) / (FROM + TO));
+      picture[row * PIXELS + column] = 255 * Math.min(1, Math.max(0, (inside + stray * smooth((FROM - inside) / TO) + TO) / (FROM + TO)));
     }
   }
   return { size: PIXELS, picture };
