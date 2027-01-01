@@ -13,7 +13,7 @@ const roseGardens: Flat[] = [
 ];
 const HALF_WIDE = 24;
 const HALF_TALL = 28;
-const ROSES = ["#e4577b", "#f3a0b4", "#d8353f", "#f6cf5b", "#fff3ec", "#f08a5d"].map(rgb);
+export const ROSES = ["#e4577b", "#f3a0b4", "#d8353f", "#f6cf5b", "#fff3ec", "#f08a5d"].map(rgb);
 
 /** Ladd's Circle: the rose from the app icon, lying on the lawn with the camellias around it. */
 const CIRCLE: Flat = [1697.5, 1296];
@@ -61,9 +61,9 @@ const clearings: Landmark["clearings"] = [
 ];
 
 /** A round bush: a green dome, dotted with flowers if it has a color. */
-function addBush(shapes: Shapes, [x, y]: Flat, radius: number, color: number[], simple = false) {
+export function addBush(shapes: Shapes, [x, y]: Flat, radius: number, color: number[], simple = false, z = 0) {
   shapes.color = color;
-  if (simple) return shapes.turned([x, y], [[radius, 0], [radius * 0.85, radius], [0.01, radius * 1.4]], 5);
+  if (simple) return shapes.turned([x, y], [[radius, z], [radius * 0.85, z + radius], [0.01, z + radius * 1.4]], 5);
   shapes.turned([x, y], [[radius * 0.8, 0], [radius, radius * 0.6], [radius * 0.6, radius * 1.2], [0.01, radius * 1.4]], 7);
 }
 

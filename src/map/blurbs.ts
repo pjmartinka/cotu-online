@@ -63,6 +63,7 @@ export const BLURBS: Record<string, string> = {
   "Mocks Crest (Skidmore Bluffs)": "Where everyone watches the sun set over the rail yard.",
   "Kelley Point Park": "Where the Willamette runs into the Columbia. Good logs.",
   "Peninsula Park Rose Garden": "Older than the famous one, and sunk into the ground so you come upon it.",
+  "Peninsula Park Bandstand": "The best seat for the roses, and the band is usually off.",
   "Crystal Springs Rhododendron Gardens": "Come in spring for the flowers, and any other time for the ducks.",
   "Keller Fountain Park": "A city block of waterfalls from 1970. You’re meant to climb in.",
   "Lovejoy Fountain Park": "The Keller’s older sibling, from 1966, and easier to have to yourself.",
