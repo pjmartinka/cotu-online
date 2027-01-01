@@ -32,6 +32,7 @@ Every change to the `main` branch is published automatically by
 | Bridge colors | `src/map/bridgeColors.ts` |
 | Bridge models | `src/map/sketch/models/bridges.ts` |
 | Ramps and other roads above the ground | `src/map/raisedRoads.json`, drawn by `src/map/sketch/models/raisedRoads.ts` |
+| Where the Vista Bridge runs, and moving what drives on it | `src/map/vistaBend.ts` |
 | Landmarks with their own look | One file each in `src/map/sketch/models/`, listed in `landmarks.ts` |
 | Buildings that only need different walls | `src/map/sketch/models/plainBuildings.ts` |
 | How buildings and trees spring up | `src/map/sketch/Spring.ts` |
@@ -221,7 +222,8 @@ Worth reading:
   bridge's made-up ramps on its `from` bank, or on
   the ones its `listedBanks` says. `bridgeEnds.ts` then cuts or stretches every road that
   leads to a bridge so it starts right at the end of the deck and shares its width.
-  Without one, it stands by itself.
+  Without one, it stands by itself. A `modeled` one is drawn by its landmark, and is only
+  listed for its height.
   A `painted` one is in its bridge's color. Where buses and trains cross from one to
   another that doesn't quite meet it, `Traffic.ts` eases them up or down.
   Nothing of ours drives on a `freeway`, so buses and trains passing below one don't
@@ -413,6 +415,14 @@ Worth reading:
   and a half times as wide and over twice as tall, to show the two figures holding it up. It
   also stands a meter and a half east of its real spot, out of the way of people walking by.
   What drips from it is in `src/traffic/falls.ts`.
+- **The Vista Bridge** (`vistaBridge.ts`): in life it points almost straight at us, which
+  would hide the arch. Here it runs about 33 degrees off its real line, straight on from
+  Vista Avenue, and curves back to the real street at the south end. `vistaBend.ts` moves
+  the cars and buses over with it. Hills hold up both ends in life, and here long ramps do,
+  so it's 25 meters up instead of about 37. Columns and arch follow its
+  [National Register papers](https://npgallery.nps.gov/AssetDetail/NRIS/84003093), and
+  the lamps are bigger than life. On purpose, nobody walks or stops on it, its card has no
+  Wikipedia link, and there are no jokes about it.
 - **KGW** (`kgw.ts`), on SW Jefferson: laid out from aerial photos. The station's FCC license
   has the roof at 10 meters and the top of the mast at 33. Here they're 12 and 41, mostly so
   the windows show under their hoods. The sign out front is about twice life size. The back
@@ -430,6 +440,14 @@ Worth reading:
   on their real outlines. Heights are guesses, and the Pavilion's roof is taller than in life.
   The castle wall's spot is a guess too. The map data has no woods inside the garden, so its
   firs are `planted`, and only where they don't hide a building. Any landmark can do that.
+- **Kennedy School** (`kennedySchool.ts`), in Concordia: laid out from aerial photos, with guessed
+  heights. The courtyard umbrellas and the chimney are bigger than life. The arched front on 33rd
+  faces away from the map's camera, and the soaking pool's exact spot is a guess.
+- **Voices of Remembrance** (`toriiGates.ts`), the five torii gates at the Expo Center MAX station.
+  It's a memorial to the Japanese Americans held at the Expo Center in 1942, so keep it life
+  size and quiet, with no jokes on its card. Nobody stops to do things near it (`hushed` in
+  `Crowd.ts`). The spots come from aerial photos up to 2022. TriMet later took the gates down to
+  restore them, planning to have them back in 2025; we couldn't confirm that they are.
 - **Fort Vancouver** (`fortVancouver.ts`): every building that has been put back up is on its
   real outline, and is measured along the north wall from the tower. Heights are judged from
   a picture. The wall of posts and the tower are taller than life, and there are fewer, fatter

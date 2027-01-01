@@ -2,6 +2,7 @@
 // made-up ones that keep to a timetable where it doesn't.
 import { type Flat, type LngLat, toMeters } from "../map/ground";
 import { ontoDeck, roadUnder } from "../map/sketch/models/bridges";
+import { ontoVista } from "../map/vistaBend";
 import { Path, ease, mix, shuttle, turnBetween } from "./Path";
 import { airport } from "./airport";
 import { Drawbridges } from "./Drawbridges";
@@ -225,7 +226,9 @@ export class Traffic {
     all.push(...this.bridges.ships());
     for (const vehicle of all) {
       if (!onWheels(vehicle.model)) continue;
-      const [x, y] = ontoDeck([vehicle.x, vehicle.y], vehicle.heading);
+      const vista = vehicle.model === "bus" ? ontoVista([vehicle.x, vehicle.y], vehicle.heading) : undefined;
+      if (vista) vehicle.heading += vista.turn;
+      const [x, y] = vista?.spot ?? ontoDeck([vehicle.x, vehicle.y], vehicle.heading);
       Object.assign(vehicle, { x, y }, this.smoothly(vehicle.id, [x, y], roadUnder([x, y], vehicle.heading, carLength / 2), now));
     }
     if (this.before.size > all.length * 2) for (const [id, was] of this.before) if (was.now !== now) this.before.delete(id);
