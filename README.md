@@ -72,6 +72,7 @@ Every change to the `main` branch is published automatically by
 | The made-up events | `src/events/events.ts` |
 | The rides moving at Oaks Park | `src/traffic/rides.ts` |
 | The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
+| The sign turning on top of the Darigold dairy | `src/traffic/darigoldSign.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
 | The script inside the Google Sheet | `sheet/town.gs` |
@@ -341,6 +342,16 @@ Worth reading:
 - **The bench** (`bench.ts`), on the lawn between those reservoirs: twice life size and still
   very small. It has no name or label on purpose, and nobody stops to do anything near it
   (`byTheBench`, used in `Crowd.ts`).
+- **The Laurelhurst Theater** (`laurelhurstTheater.ts`): the sign is about half again its
+  real size. Its faces are in `src/traffic/laurelhurstSign.ts`, painted by day and lit from
+  sunset to sunrise, in the neon colors from
+  [photos](https://commons.wikimedia.org/wiki/Category:Marquees_(signage)_in_Portland,_Oregon).
+  The fan folding up and opening again every 24 seconds is ours, and so are the movies.
+- **The old concrete plant** (`concretePlant.ts`), at the top of the Springwater Corridor:
+  the map data only has its long low building, so the rest is laid out from aerial photos,
+  with heights judged from a picture. The silo by the path is fatter than life, and the
+  long belt in the river is swung to the east, because in life it lines up with our view
+  and looks like a pole. All the graffiti is made up. Don't copy real tags.
 - **Franklin High School** (`franklin.ts`): on its real outlines, with heights guessed from an
   aerial picture. The clock tower is about half again as tall as in life, and the statue of
   Ben Franklin twice as big. The front door with the columns is on the far side, so we only
@@ -356,6 +367,10 @@ Worth reading:
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is
   down, worked out from the clock. Heights are guessed from a picture.
+- **Darigold** (`darigold.ts`), on SE 6th: plain blocks on their outlines from an aerial photo,
+  with heights guessed from a picture. The round sign on the tower is about twice life size,
+  and its lettering and speed are guesses. The concrete tower next door is from when this
+  was the Dairy Cooperative.
 - **Oaks Park** (`oaksPark.ts`): the coaster, AtmosFEAR and the Ferris wheel are all
   about a quarter bigger than life. They stand where the map data has them, except that
   the Ferris wheel's spot is worked out from an aerial picture. In life the wheel is almost
