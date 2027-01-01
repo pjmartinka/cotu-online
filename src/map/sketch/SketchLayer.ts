@@ -7,7 +7,7 @@ import {
 } from "maplibre-gl";
 import { ink } from "../palette";
 import { CITY } from "../sources";
-import { METER, ORIGIN, fromMeters } from "../ground";
+import { METER, ORIGIN, fromMeters, toMeters } from "../ground";
 import { BEAM_FLOATS, MESH_FLOATS, type Move, Shapes } from "./models/Shapes";
 import { addBridges } from "./models/bridges";
 import { addLandmarks } from "./models/landmarks";
@@ -19,6 +19,7 @@ import {
   beamVertex,
   buildingFragment,
   buildingVertex,
+  cloudFragment,
   meshVertex,
   modelFragment,
   paperFragment,
@@ -28,7 +29,8 @@ import {
 } from "./shaders";
 import roofSquareList from "./roofSquares.json";
 import treeSquareList from "./treeSquares.json";
-import { CLEAR_BOX, drawClear } from "./clearPicture";
+import { insideBy } from "../cityEdge";
+import { CLEAR_BOX, CLOUDS_FROM, drawClear } from "./clearPicture";
 import { type Program, compile } from "./compile";
 import type { TileReply, TileRequest } from "./worker";
 
@@ -42,6 +44,11 @@ const FETCH_CLOSER_FROM = 13.55;
 const FETCH_WIDER_UNTIL = 14.45;
 const RISE_MILLISECONDS = 500;
 const FADE_SECONDS = 0.6;
+// Clouds cross the screen this fast at any zoom, in pixels a second, and blow this way.
+const CLOUD_SPEED = 1.5;
+const WIND = [0.97, -0.24];
+// That's too slow to need a new picture every frame.
+const CLOUD_MILLISECONDS = 100;
 
 /** Which quarters of a square to draw, one bit each: 1 and 2 are the top, 4 and 8 the bottom. */
 type Piece = { tile: Tile; quarters: number };
@@ -84,6 +91,7 @@ export class SketchLayer implements CustomLayerInterface {
   private building!: Program;
   private tree!: Program;
   private paper!: Program;
+  private clouds!: Program;
   private mesh!: Program;
   private beam!: Program;
   private meshVao!: WebGLVertexArrayObject;
@@ -116,6 +124,12 @@ export class SketchLayer implements CustomLayerInterface {
   private finished!: WebGLTexture;
   private finishedFramebuffer!: WebGLFramebuffer;
   private hasFinished = false;
+  /** How many meters the clouds have blown. */
+  private drift = 0;
+  /** When the clouds were last drawn, and when the kept picture of them was. */
+  private blownAt = 0;
+  private cloudedAt = 0;
+  private cloudedFramebuffer!: WebGLFramebuffer;
   private lastMatrix = new Float64Array(16);
   private lastChange = 0;
   private rising = false;
@@ -183,6 +197,7 @@ export class SketchLayer implements CustomLayerInterface {
     this.building = compile(gl2, buildingVertex, buildingFragment);
     this.tree = compile(gl2, treeVertex, treeFragment);
     this.paper = compile(gl2, paperVertex, paperFragment);
+    this.clouds = compile(gl2, paperVertex, cloudFragment);
     this.mesh = compile(gl2, meshVertex, modelFragment);
     this.beam = compile(gl2, beamVertex, modelFragment);
     this.spotlight = new Spotlight(gl2);
@@ -207,13 +222,14 @@ export class SketchLayer implements CustomLayerInterface {
     this.worker.terminate();
     for (const tile of this.tiles.values()) this.forget(tile);
     this.tiles.clear();
-    for (const { program } of [this.building, this.tree, this.paper, this.mesh, this.beam]) gl.deleteProgram(program);
+    for (const { program } of [this.building, this.tree, this.paper, this.clouds, this.mesh, this.beam]) gl.deleteProgram(program);
     for (const texture of [this.noise, this.clear, this.mapPicture, this.colorPicture, this.facePicture, this.depth, this.finished]) {
       gl.deleteTexture(texture);
     }
     this.spotlight.remove();
     gl.deleteFramebuffer(this.framebuffer);
     gl.deleteFramebuffer(this.finishedFramebuffer);
+    gl.deleteFramebuffer(this.cloudedFramebuffer);
     gl.deleteBuffer(this.corners);
     gl.deleteVertexArray(this.emptyVao);
     gl.deleteVertexArray(this.meshVao);
@@ -275,11 +291,15 @@ export class SketchLayer implements CustomLayerInterface {
     const fadeMoved = this.moveFade(seconds);
     const settled = !moved && !bridgesMoved && !fadeMoved && !this.rising && performance.now() - this.lastChange > 600 && this.map.areTilesLoaded();
     if (settled && this.hasFinished) {
-      gl.disable(gl.SCISSOR_TEST);
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.finishedFramebuffer);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-      gl.blitFramebuffer(0, 0, this.width, this.height, 0, 0, this.width, this.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const now = performance.now();
+      const cloudy = this.cloudsInView(zoom);
+      const fresh = cloudy && this.cloudedAt > 0 && (this.calm || now - this.cloudedAt < CLOUD_MILLISECONDS);
+      this.show(fresh ? this.cloudedFramebuffer : this.finishedFramebuffer);
+      if (cloudy && !fresh) {
+        this.drawClouds(matrix, zoom);
+        this.keep(this.mapPicture);
+        this.cloudedAt = now;
+      }
       return;
     }
 
@@ -322,11 +342,75 @@ export class SketchLayer implements CustomLayerInterface {
     this.drawPaper(matrix, zoom);
     gl.bindVertexArray(null);
     this.hasFinished = settled;
-    if (settled) {
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, this.finished);
-      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, this.width, this.height);
-    }
+    if (settled) this.keep(this.finished);
+    this.cloudedAt = 0;
+    if (this.cloudsInView(zoom)) this.drawClouds(matrix, zoom);
+  }
+
+  /** Copies what's on the screen into a picture. */
+  private keep(picture: WebGLTexture) {
+    const { gl } = this;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, picture);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, this.width, this.height);
+  }
+
+  /** Puts a kept picture back on the screen. */
+  private show(kept: WebGLFramebuffer) {
+    const { gl } = this;
+    gl.disable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, kept);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, this.width, this.height, 0, 0, this.width, this.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  /** Over most of town there are none, and nothing to draw. */
+  private cloudsInView(zoom: number) {
+    const { lng, lat } = this.map.getCenter();
+    return insideBy(toMeters(lng, lat)) < (this.reach(zoom) / METER) * 1.2 + CLOUDS_FROM + 200;
+  }
+
+  /** From the middle of the screen to its farthest corner, on the ground. */
+  private reach(zoom: number) {
+    const { clientWidth, clientHeight } = this.map.getContainer();
+    return Math.hypot(clientWidth, clientHeight / Math.cos((this.map.getPitch() * Math.PI) / 180)) / 2 / (512 * 2 ** zoom);
+  }
+
+  private drawClouds(matrix: ArrayLike<number>, zoom: number) {
+    const { gl, clouds } = this;
+    const now = performance.now();
+    if (!this.calm) this.drift += (Math.min(0.25, (now - this.blownAt) / 1000) * CLOUD_SPEED) / (METER * 512 * 2 ** zoom);
+    this.blownAt = now;
+    gl.viewport(0, 0, this.width, this.height);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.depthMask(false);
+    gl.colorMask(true, true, true, true);
+    gl.enable(gl.BLEND);
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.useProgram(clouds.program);
+    this.setEdge(clouds);
+    gl.bindTexture(gl.TEXTURE_2D, this.noise);
+    this.setGround(clouds, matrix, zoom);
+    gl.uniform3fv(clouds.at("u_cloud"), ink.cloud);
+    gl.uniform3fv(clouds.at("u_cloud_shade"), ink.cloudShade);
+    gl.uniform1f(clouds.at("u_meter"), METER);
+    gl.uniform2f(clouds.at("u_drift"), WIND[0] * this.drift, WIND[1] * this.drift);
+    gl.bindVertexArray(this.emptyVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
+  }
+
+  /** Where on the ground the screen is, and how big to draw the paper's grain. */
+  private setGround(program: Program, matrix: ArrayLike<number>, zoom: number) {
+    const { gl } = this;
+    const whole = Math.floor(zoom);
+    gl.uniformMatrix3fv(program.at("u_screen_to_ground"), false, screenToGround(matrix));
+    gl.uniform1f(program.at("u_ground_scale"), 512 * 2 ** whole);
+    gl.uniform1f(program.at("u_zoom_step"), zoom - whole);
   }
 
   /** Whether the fading went any further. */
@@ -371,8 +455,7 @@ export class SketchLayer implements CustomLayerInterface {
     const { lng, lat } = this.map.getCenter();
     const center = MercatorCoordinate.fromLngLat([lng, lat]);
     const middle: [number, number] = [center.x - ORIGIN.x, center.y - ORIGIN.y];
-    const { clientWidth, clientHeight } = this.map.getContainer();
-    const reach = Math.hypot(clientWidth, clientHeight / Math.cos((this.map.getPitch() * Math.PI) / 180)) / 2 / (512 * 2 ** zoom);
+    const reach = this.reach(zoom);
     buildingSpring.update(zoom, seconds, this.pieces.length > 0, middle, reach);
     tallSpring.update(zoom, seconds, this.pieces.some(({ tile }) => tile.address.z === LAST_ZOOM), middle, reach);
     treeSpring.update(zoom, seconds, this.treePieces.length > 0, middle, reach);
@@ -506,7 +589,6 @@ export class SketchLayer implements CustomLayerInterface {
 
   private drawPaper(matrix: ArrayLike<number>, zoom: number) {
     const { gl, paper } = this;
-    const whole = Math.floor(zoom);
     const ratio = this.width / this.map.getContainer().clientWidth;
     gl.useProgram(paper.program);
     this.setEdge(paper);
@@ -521,19 +603,14 @@ export class SketchLayer implements CustomLayerInterface {
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.uniform1i(paper.at(name), unit);
     }
-    gl.uniformMatrix3fv(paper.at("u_screen_to_ground"), false, screenToGround(matrix));
+    this.setGround(paper, matrix, zoom);
     gl.uniform2f(paper.at("u_pixel"), 1 / this.width, 1 / this.height);
     gl.uniform1f(paper.at("u_ratio"), ratio);
-    gl.uniform1f(paper.at("u_ground_scale"), 512 * 2 ** whole);
-    gl.uniform1f(paper.at("u_zoom_step"), zoom - whole);
     gl.uniform1f(paper.at("u_near"), Math.min(1, Math.max(0, (zoom - 13) / 2.5)));
     gl.uniform3fv(paper.at("u_paper"), ink.paper);
     gl.uniform3fv(paper.at("u_ink"), ink.ink);
     gl.uniform3fv(paper.at("u_pencil"), ink.pencil);
     gl.uniform3fv(paper.at("u_wash"), ink.wash);
-    gl.uniform3fv(paper.at("u_cloud"), ink.cloud);
-    gl.uniform3fv(paper.at("u_cloud_shade"), ink.cloudShade);
-    gl.uniform1f(paper.at("u_meter"), METER);
     gl.uniform1f(paper.at("u_faded"), this.faded);
     if (this.faded > 0) gl.uniformMatrix4fv(paper.at("u_foot"), false, footOf(matrix));
     gl.bindVertexArray(this.emptyVao);
@@ -741,6 +818,7 @@ export class SketchLayer implements CustomLayerInterface {
     smooth(gl.NEAREST);
     this.framebuffer = gl.createFramebuffer()!;
     this.finishedFramebuffer = gl.createFramebuffer()!;
+    this.cloudedFramebuffer = gl.createFramebuffer()!;
   }
 
   private fitPictures(width: number, height: number) {
@@ -764,6 +842,9 @@ export class SketchLayer implements CustomLayerInterface {
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.finishedFramebuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.finished, 0);
+    // While nothing moves, the map's own picture isn't needed, so the clouds borrow it.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.cloudedFramebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.mapPicture, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, before);
   }
 
