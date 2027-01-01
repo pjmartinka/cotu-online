@@ -43,6 +43,7 @@ export const BLURBS: Record<string, string> = {
   "Fair-Haired Dumbbell": "Two offices, one bridge, and an outfit by the artist James Jean. The windows go wherever they like.",
   "Revolution Hall": "Washington High School until 1981. The auditorium kept its wooden seats, and the roof got a bar.",
   "Rev Hall Dog Park": "People here know every dog’s name and none of the owners’.",
+  "Nite Hawk": "Started in 1931 with oil changes and diner food. They kept the food.",
   "Franklin High School": "Douglas Engelbart went here, then invented the computer mouse. The statue is of the other inventor.",
   "ZGF": "Architects, in a building of their own design.",
   "Oregon Zoo": "It began in the 1880s with a pharmacist who had two bears and not enough room.",

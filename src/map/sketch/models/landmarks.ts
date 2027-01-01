@@ -24,6 +24,7 @@ import { mccallBeach } from "./mccallBeach";
 import { montgomeryPark } from "./montgomeryPark";
 import { museumShip } from "./museumShip";
 import { newmark } from "./newmark";
+import { niteHawk } from "./niteHawk";
 import { oaksPark } from "./oaksPark";
 import { omsi } from "./omsi";
 import { pantoneWall } from "./pantoneWall";
@@ -92,6 +93,7 @@ const landmarks: Landmark[] = [
   bench,
   concretePlant,
   franklin,
+  niteHawk,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
