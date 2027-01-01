@@ -36,6 +36,9 @@ export const windowKinds = {
   pioneer: { every: [4.05, 4.7], open: [0.4, 0.62], glass: ["#565f6e", "#6c7684"] },
   pioneerPlace: { every: [5.1, 5.3], open: [0.74, 0.62], glass: ["#7f9fb0", "#5d7f93"] },
   rotunda: { every: [6.6, 5.8], open: [0.5, 0.5], glass: ["#5d6674", "#748494"] },
+  lattice: { every: [1.25, 60], open: [0.68, 1], glass: ["#6b4644", "#7d5650"] },
+  shoji: { every: [1.9, 60], open: [0.84, 1], glass: ["#fbf6e8", "#f1e9d3"] },
+  cedar: { every: [2.7, 3.1], open: [0.6, 0.68], glass: ["#7d8f92", "#5f7278"] },
   ribbed: { every: [1.1, 60], open: [0.5, 1], glass: ["#34435a", "#2c3a50"] },
 } satisfies Record<string, Windows>;
 

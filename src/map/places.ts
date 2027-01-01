@@ -170,6 +170,15 @@ const buildings: Omit<Place, "from">[] = [
   { name: "KGW", longitude: -122.68935, latitude: 45.51795 },
   { name: "KGW", longitude: -122.68975, latitude: 45.51807, reach: 12 },
   { name: "Congregation Shaarie Torah", longitude: -122.702, latitude: 45.52935 },
+  // The lake, each hall, the gate and the boat, then the teahouse.
+  { name: "Lan Su Chinese Garden", longitude: -122.67296, latitude: 45.52565, reach: 34, green: true },
+  { name: "Lan Su Chinese Garden", longitude: -122.67309, latitude: 45.52555 },
+  { name: "Lan Su Chinese Garden", longitude: -122.67269, latitude: 45.52580 },
+  { name: "Lan Su Chinese Garden", longitude: -122.67265, latitude: 45.52560 },
+  { name: "Lan Su Chinese Garden", longitude: -122.67274, latitude: 45.52545 },
+  { name: "Lan Su Chinese Garden", longitude: -122.67331, latitude: 45.52551 },
+  { name: "Lan Su Chinese Garden", longitude: -122.67324, latitude: 45.52575 },
+  { name: "Yun Shui Teahouse", longitude: -122.67293, latitude: 45.5259 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
@@ -190,6 +199,7 @@ export const OUR_NAMES: Record<string, string> = {
   "Oregon Museum of Science and Industry": "OMSI",
   "Washington Monroe Property": "Rev Hall Dog Park",
   "Veterans Memorial Coliseum": "The Coliseum",
+  "Yun Shui Teahouse 雲水茶樓": "Yun Shui Teahouse",
 };
 
 /** Particular spots, for guessing what someone tapped on or is looking for. */
