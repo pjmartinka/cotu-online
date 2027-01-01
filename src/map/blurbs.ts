@@ -58,6 +58,9 @@ export const BLURBS: Record<string, string> = {
   "Voices of Remembrance": "Cedar gates by Valerie Otani, from 2004, for the Japanese Americans held at this site in 1942. The steel tags are shaped like the ones they were made to wear.",
   "Lan Su Chinese Garden": "A walled city block, put together by craftspeople from Suzhou, Portland’s sister city.",
   "Pioneer Courthouse": "From 1875, and still at it. The oldest federal building in the Northwest.",
+  "Pioneer Courthouse Square": "Nearly a parking garage. Instead the city sold some 50,000 bricks with people’s names on them, and opened it in 1984.",
+  "Weather Machine": "Every day at noon it plays a fanfare, blows some mist and puts up a sun, a heron or a dragon. You don’t want the dragon.",
+  "Allow Me": "He has been trying to get a cab since 1984.",
   "Pioneer Place": "Two glass roofs and a bridge over Fourth, so you can shop all winter without meeting the weather.",
   "Portland City Hall": "From 1895. The mayor has worked in stranger buildings since.",
   "The Old Church": "Wooden Gothic from the 1880s, saved from demolition in 1969. Now it’s mostly full of music.",
@@ -73,7 +76,7 @@ export const BLURBS: Record<string, string> = {
   "Grant Street Pier": "It hangs 90 feet out over the Columbia with no posts underneath. The mast is holding all of it, so be nice to the mast.",
   "Pearson Air Museum": "Beside one of the oldest airfields in the country.",
   // Parks
-  "Mill Ends Park": "Two feet across. A newspaperman in the forties said it was for leprechauns, and nobody could prove otherwise.",
+  "Mill Ends Park": "Two feet across. A newspaperman in the forties said it was for leprechauns. Japan has a smaller park now, and we don’t talk about it.",
   "Council Crest Park": "The high point of town. There was an amusement park up here until 1929.",
   "Rocky Butte": "A volcano with a stone fort on top that was never a fort.",
   "Mocks Crest (Skidmore Bluffs)": "Where everyone watches the sun set over the rail yard.",

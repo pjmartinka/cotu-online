@@ -15,6 +15,7 @@ import { centralLibrary } from "./centralLibrary";
 import { commonwealth } from "./commonwealth";
 import { concretePlant } from "./concretePlant";
 import { courthouse } from "./courthouse";
+import { courthouseSquare } from "./courthouseSquare";
 import { darigold } from "./darigold";
 import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
@@ -38,6 +39,7 @@ import { lanSu } from "./lanSu";
 import { laurelhurstTheater } from "./laurelhurstTheater";
 import { lloyd } from "./lloyd";
 import { mccallBeach } from "./mccallBeach";
+import { millEnds } from "./millEnds";
 import { montgomeryPark } from "./montgomeryPark";
 import { museumShip } from "./museumShip";
 import { newMarket } from "./newMarket";
@@ -140,6 +142,8 @@ const landmarks: Landmark[] = [
   newMarket,
   lanSu,
   japaneseGarden,
+  courthouseSquare,
+  millEnds,
   vistaBridge,
   kennedySchool,
   toriiGates,

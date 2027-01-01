@@ -4,6 +4,7 @@ import type { Cell } from "../map/PictureSheet";
 import type { Corners, Show } from "../map/Quads";
 import type { View } from "../map/View";
 import type { Vec } from "../map/sketch/models/Shapes";
+import { squareFalls } from "../map/sketch/models/courthouseSquare";
 import { falls } from "../map/sketch/models/kellerFountain";
 import { skidmore } from "../map/sketch/models/newMarket";
 import { type Pen, dot, line } from "../people/draw/pen";
@@ -25,7 +26,7 @@ function stripsOf(sheets: Vec[][]): Vec[][] {
 
 type Water = { kind: "falls" | "drips"; name: string; draw: (pen: Pen) => void; corners: Corners; show: Show };
 
-const strips = stripsOf(falls);
+const strips = stripsOf([...falls, ...squareFalls]);
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Which picture each strip shows now, and where. */
