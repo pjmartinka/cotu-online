@@ -16,8 +16,8 @@ export const POWELLS_CELLS: Record<Kind, Cell> = { powells: cell(W, SIGN, 2.2, S
 const SHOWING = { south: ["BOOK CLUB 7:30", "LATHE OF HEAVEN"], east: ["THE LUMINARIES", "YES ALL OF IT"] };
 
 export function drawPowellsPart(pen: Pen, _kind: Kind, name: string) {
-  if (name === "pool") return drawGlow(pen, POWELLS_CELLS.powells, ["255 225 170", "255 120 90"]);
-  if (name === "haze") return drawGlow(pen, POWELLS_CELLS.powells, ["255 190 140", "255 130 100"]);
+  if (name === "pool") return drawGlow(pen, POWELLS_CELLS.powells, ["255 232 180", "255 205 130"]);
+  if (name === "haze") return drawGlow(pen, POWELLS_CELLS.powells, ["255 226 170", "255 196 130"]);
   pen.lineCap = pen.lineJoin = "round";
   const [side, when] = name.split(" ") as [keyof typeof SHOWING, string];
   const lit = when !== "day";
