@@ -5,13 +5,15 @@ import { insideBy } from "../map/cityEdge";
 import { View, byZoom, metersPerPixel } from "../map/View";
 import { INK, type Pen, inside, shape } from "../people/draw/pen";
 import { BIG_BOATS, MOVING, type Model, UPRIGHTS, drawVehicle, lengthOf, onWheels } from "./drawVehicle";
+import { COIN_CELL, THIN_COIN_CELL, drawCoinPart, placeCoin } from "./darigoldSign";
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
 import { MARQUEE_CELL, drawMarqueePart, marqueeParts, placeMarquee } from "./schnitzSign";
 import { LETTER_CELL, drawLetter, isSunDown, placeLetters } from "./montgomerySign";
+import { THEATER_CELLS, drawTheaterPart, placeTheater } from "./laurelhurstSign";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
-type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter";
+type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter" | "coin" | "thinCoin" | keyof typeof THEATER_CELLS;
 
 const VEHICLE = { left: -88, top: -78, width: 176, height: 134 };
 const CELLS: Record<Picture, Cell> = {
@@ -23,6 +25,9 @@ const CELLS: Record<Picture, Cell> = {
   marquee: MARQUEE_CELL,
   loaf: LOAF_CELL,
   letter: LETTER_CELL,
+  coin: COIN_CELL,
+  thinCoin: THIN_COIN_CELL,
+  ...THEATER_CELLS,
 };
 
 const HEADINGS = 48;
@@ -84,6 +89,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const now = Date.now() / 1000;
     this.addSign(view, now);
     this.addLoaf(view, now);
+    this.addCoin(view, now);
     this.addLetters(view, now);
     if (view.zoom < FROM) {
       this.traffic.bridges.close();
@@ -101,6 +107,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const low = above < 0 ? this.placed : this.placed.slice(0, above);
     for (const placed of low) this.addVehicle(view, placed, now);
     this.addMarquee(view, now);
+    this.addTheater(view, now);
     for (const placed of this.placed.slice(low.length)) this.addVehicle(view, placed, now);
     if (picked[0]) this.addCard(view, picked[0]);
     this.quads.draw(this.sheet);
@@ -186,6 +193,13 @@ export class TrafficLayer implements CustomLayerInterface {
     for (const { part, corners, solid } of pieces) this.quads.add(view, trimmed(this.sheet.get("loaf", part, (pen) => drawLoafPart(pen, part))), corners, { ...show, solid: show.solid * solid });
   }
 
+  private addCoin(view: View, now: number) {
+    const { pieces, middle, radius } = placeCoin(view, now);
+    const show = { depth: view.depthAt(...middle, radius * 2), solid: clamp((view.zoom - 14) * 2) };
+    if (!show.solid) return;
+    for (const { part, corners, thin, solid } of pieces) this.quads.add(view, this.sheet.get(thin ? "thinCoin" : "coin", part, (pen) => drawCoinPart(pen, part, thin)), corners, { ...show, solid: show.solid * solid });
+  }
+
   private addLetters(view: View, now: number) {
     const solid = clamp((view.zoom - 13.2) * 2);
     if (!solid) return;
@@ -198,6 +212,12 @@ export class TrafficLayer implements CustomLayerInterface {
     const { corners, depth } = placeMarquee(view);
     const show = { depth, solid: clamp((view.zoom - FROM) * 3) };
     for (const part of marqueeParts(now)) this.quads.add(view, this.sheet.get("marquee", part, (pen) => drawMarqueePart(pen, part)), corners, show);
+  }
+
+  private addTheater(view: View, now: number) {
+    for (const { kind, name, corners, show } of placeTheater(view, clamp((view.zoom - FROM) * 3), now, isSunDown(now))) {
+      this.quads.add(view, this.sheet.get(kind, name, (pen) => drawTheaterPart(pen, kind, name)), corners, show);
+    }
   }
 
   /** The sign is a flat board, so its corners are found in town and then on the screen. */

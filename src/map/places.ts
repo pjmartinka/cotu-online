@@ -125,6 +125,8 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Reservoir 5 Gatehouse", longitude: -122.59747, latitude: 45.51163, reach: 12 },
   { name: "Reservoir 6 Gatehouse", longitude: -122.59904, latitude: 45.51133, reach: 12 },
   { name: "Reservoir 6 Gatehouse", longitude: -122.60125, latitude: 45.5113, reach: 12 },
+  { name: "Darigold", longitude: -122.65925, latitude: 45.5032 },
+  { name: "Laurelhurst Theater", longitude: -122.63752, latitude: 45.52324 },
   // From the gate down to the south end.
   { name: "Old Concrete Plant", longitude: -122.66223, latitude: 45.50385, reach: 18 },
   { name: "Old Concrete Plant", longitude: -122.66222, latitude: 45.50357, reach: 12 },
@@ -138,6 +140,11 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Old Concrete Plant", longitude: -122.66193, latitude: 45.50230, reach: 20 },
   { name: "Nite Hawk", longitude: -122.68247, latitude: 45.56953 },
   { name: "Franklin High School", longitude: -122.60697, latitude: 45.50225 },
+  { name: "Peninsula Park Rose Garden", longitude: -122.67361, latitude: 45.56712, reach: 50, green: true },
+  { name: "Peninsula Park Bandstand", longitude: -122.67361, latitude: 45.56769, reach: 13 },
+  { name: "Pioneer Courthouse", longitude: -122.67838, latitude: 45.51863 },
+  { name: "Pioneer Place", longitude: -122.67727, latitude: 45.51834 },
+  { name: "Pioneer Place", longitude: -122.67625, latitude: 45.51806 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
