@@ -292,7 +292,7 @@ export class PeopleLayer implements CustomLayerInterface {
     const { x, y } = view.place(pet.x, pet.y, pet.up);
     if (x < -80 || y < -80 || x > view.width + 80 || y > view.height + 120) return;
     // A cat is about 34% of a person's height.
-    const scale = (heightAt(view.zoom) * 0.34) / 56;
+    const scale = ((heightAt(view.zoom) * 0.34) / 56) * (pet.kind.size ?? 1);
     const left = pet.dx * Math.cos(view.bearing) + pet.dy * Math.sin(view.bearing) < -0.1;
     const frame = pet.frame(time);
     const { name, draw } = pet.kind;
