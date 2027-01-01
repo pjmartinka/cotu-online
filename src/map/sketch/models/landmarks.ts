@@ -23,6 +23,7 @@ import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { grantStreetPier } from "./grantStreetPier";
 import { harborWall } from "./harborWall";
+import { japaneseGarden } from "./japaneseGarden";
 import { kgw } from "./kgw";
 import { koinCenter } from "./koinCenter";
 import { lanSu } from "./lanSu";
@@ -118,6 +119,7 @@ const landmarks: Landmark[] = [
   kgw,
   shaarieTorah,
   lanSu,
+  japaneseGarden,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
@@ -125,6 +127,7 @@ const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot)
 export const facades = inDegrees(landmarks.flatMap(({ facades = [] }) => facades));
 export const replaced = inDegrees(landmarks.flatMap(({ replaces = [] }) => replaces));
 export const clearings = landmarks.flatMap(({ clearings = [] }) => clearings);
+export const planted = inDegrees(landmarks.flatMap(({ planted = [] }) => planted));
 
 export function addLandmarks(shapes: Shapes) {
   for (const { add } of landmarks) add?.(shapes);

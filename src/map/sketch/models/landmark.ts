@@ -19,6 +19,8 @@ export type Landmark = {
   replaces?: { at: Flat; reach: number }[];
   /** Where no trees go, so they don't hide it: around a spot, or along a line. */
   clearings?: { from: Flat; to?: Flat; reach: number }[];
+  /** Tall trees to add, where the map data has no woods. Only these may stand in a clearing. */
+  planted?: { at: Flat; conifer: boolean }[];
   /** Real buildings that stay, with walls of their own. */
   facades?: Facade[];
 };

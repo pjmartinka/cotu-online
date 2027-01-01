@@ -372,6 +372,11 @@ Worth reading:
   curl up more than in life, the teahouse is a bit taller, and the rocks by the lake are
   bigger. The planting is made up, and the trees inside the walls and along Everett are left
   out, since they'd hide it all.
+- **Portland Japanese Garden** (`japaneseGarden.ts`): the 1980 Pavilion, its raked gravel, and
+  [Kengo Kuma's village](https://www.architecturalrecord.com/articles/12872-portland-japanese-garden-cultural-village-by-kengo-kuma-associates),
+  on their real outlines. Heights are guesses, and the Pavilion's roof is taller than in life.
+  The castle wall's spot is a guess too. The map data has no woods inside the garden, so its
+  firs are `planted`, and only where they don't hide a building. Any landmark can do that.
 - **Fort Vancouver** (`fortVancouver.ts`): every building that has been put back up is on its
   real outline, and is measured along the north wall from the tower. Heights are judged from
   a picture. The wall of posts and the tower are taller than life, and there are fewer, fatter
