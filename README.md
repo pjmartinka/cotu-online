@@ -72,6 +72,7 @@ Every change to the `main` branch is published automatically by
 | The made-up events | `src/events/events.ts` |
 | The rides moving at Oaks Park | `src/traffic/rides.ts` |
 | The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
+| The sign turning on top of the Darigold dairy | `src/traffic/darigoldSign.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
 | The script inside the Google Sheet | `sheet/town.gs` |
@@ -345,6 +346,10 @@ Worth reading:
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is
   down, worked out from the clock. Heights are guessed from a picture.
+- **Darigold** (`darigold.ts`), on SE 6th: plain blocks on their outlines from an aerial photo,
+  with heights guessed from a picture. The round sign on the tower is about twice life size,
+  and its lettering and speed are guesses. The concrete tower next door is from when this
+  was the Dairy Cooperative.
 - **Oaks Park** (`oaksPark.ts`): the coaster, AtmosFEAR and the Ferris wheel are all
   about a quarter bigger than life. They stand where the map data has them, except that
   the Ferris wheel's spot is worked out from an aerial picture. In life the wheel is almost

@@ -30,6 +30,7 @@ export const windowKinds = {
   garage: { every: [30, 3.4], open: [1, 0.46], glass: ["#7c7a80", "#7c7a80"] },
   screen: { every: [1.4, 1.4], open: [0.5, 0.5], glass: ["#c4c6cb", "#d5d7da"] },
   montgomery: { every: [6.19, 4.1], open: [0.8, 0.7], glass: ["#b9c1c7", "#9ea8b1"] },
+  dairy: { every: [1.7, 4.6], open: [0.84, 0.56], glass: ["#39424f", "#54697c"] },
 } satisfies Record<string, Windows>;
 
 /** Collects the solid shapes and thin beams that make up every model. */
