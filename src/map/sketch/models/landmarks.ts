@@ -9,6 +9,7 @@ import { bench } from "./bench";
 import { bigPink } from "./bigPink";
 import { broadwayTower } from "./broadwayTower";
 import { bunyan } from "./bunyan";
+import { concretePlant } from "./concretePlant";
 import { courthouse } from "./courthouse";
 import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
@@ -88,6 +89,7 @@ const landmarks: Landmark[] = [
   salmonSprings,
   taborReservoirs,
   bench,
+  concretePlant,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

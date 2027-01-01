@@ -341,6 +341,11 @@ Worth reading:
 - **The bench** (`bench.ts`), on the lawn between those reservoirs: twice life size and still
   very small. It has no name or label on purpose, and nobody stops to do anything near it
   (`byTheBench`, used in `Crowd.ts`).
+- **The old concrete plant** (`concretePlant.ts`), at the top of the Springwater Corridor:
+  the map data only has its long low building, so the rest is laid out from aerial photos,
+  with heights judged from a picture. The silo by the path is fatter than life, and the
+  long belt in the river is swung to the east, because in life it lines up with our view
+  and looks like a pole. All the graffiti is made up. Don't copy real tags.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is
