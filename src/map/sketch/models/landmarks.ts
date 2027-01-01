@@ -23,6 +23,7 @@ import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { grantStreetPier } from "./grantStreetPier";
 import { harborWall } from "./harborWall";
+import { kellerFountain } from "./kellerFountain";
 import { kgw } from "./kgw";
 import { koinCenter } from "./koinCenter";
 import { laurelhurstTheater } from "./laurelhurstTheater";
@@ -116,6 +117,7 @@ const landmarks: Landmark[] = [
   pioneer,
   kgw,
   shaarieTorah,
+  kellerFountain,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

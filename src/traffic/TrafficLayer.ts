@@ -6,6 +6,7 @@ import { View, byZoom, metersPerPixel } from "../map/View";
 import { INK, type Pen, inside, shape } from "../people/draw/pen";
 import { BIG_BOATS, MOVING, type Model, UPRIGHTS, drawVehicle, lengthOf, onWheels } from "./drawVehicle";
 import { COIN_CELL, THIN_COIN_CELL, drawCoinPart, placeCoin } from "./darigoldSign";
+import { FALLS_CELL, placeFalls } from "./falls";
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
 import { MARQUEE_CELL, drawMarqueePart, marqueeParts, placeMarquee } from "./schnitzSign";
 import { LETTER_CELL, drawLetter, isSunDown, placeLetters } from "./montgomerySign";
@@ -13,7 +14,7 @@ import { THEATER_CELLS, drawTheaterPart, placeTheater } from "./laurelhurstSign"
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
-type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter" | "coin" | "thinCoin" | keyof typeof THEATER_CELLS;
+type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter" | "coin" | "thinCoin" | "falls" | keyof typeof THEATER_CELLS;
 
 const VEHICLE = { left: -88, top: -78, width: 176, height: 134 };
 const CELLS: Record<Picture, Cell> = {
@@ -27,6 +28,7 @@ const CELLS: Record<Picture, Cell> = {
   letter: LETTER_CELL,
   coin: COIN_CELL,
   thinCoin: THIN_COIN_CELL,
+  falls: FALLS_CELL,
   ...THEATER_CELLS,
 };
 
@@ -54,7 +56,7 @@ function longOf(model: Model, zoom: number) {
 
 type Placed = { vehicle: Vehicle; x: number; y: number };
 
-/** Draws everything that moves around town by itself, and the signs that do or light up. */
+/** Draws everything that moves around town by itself, the signs that do or light up, and the water at Keller Fountain. */
 export class TrafficLayer implements CustomLayerInterface {
   readonly id = "traffic";
   readonly type = "custom" as const;
@@ -91,6 +93,7 @@ export class TrafficLayer implements CustomLayerInterface {
     this.addLoaf(view, now);
     this.addCoin(view, now);
     this.addLetters(view, now);
+    for (const { name, draw, corners, show } of placeFalls(view, now)) this.quads.add(view, this.sheet.get("falls", name, draw), corners, show);
     if (view.zoom < FROM) {
       this.traffic.bridges.close();
       return this.quads.draw(this.sheet);
