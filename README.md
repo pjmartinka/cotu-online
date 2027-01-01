@@ -411,6 +411,12 @@ Worth reading:
   [National Register papers](https://npgallery.nps.gov/AssetDetail/NRIS/84003093), and
   the lamps are bigger than life. On purpose, nobody walks or stops on it, its card has no
   Wikipedia link, and there are no jokes about it.
+- **The Grotto** (`grotto.ts`): in life the cliff is south of the plaza and faces north, so
+  we'd only see the back of it. Here it's turned around and stands on the plaza's north side,
+  with the elevator and the glass chapel moved along with it. The plaza and the Chapel of Mary
+  are where they belong, though the chapel's tower is partly a guess. The rest of the gardens
+  aren't drawn. The cave is bigger than life and the Pietà about twice life size. The cliff
+  is 32 meters here and [34 in life](https://en.wikipedia.org/wiki/The_Grotto_(Portland,_Oregon)).
 - **KGW** (`kgw.ts`), on SW Jefferson: laid out from aerial photos. The station's FCC license
   has the roof at 10 meters and the top of the mast at 33. Here they're 12 and 41, mostly so
   the windows show under their hoods. The sign out front is about twice life size. The back

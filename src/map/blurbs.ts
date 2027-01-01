@@ -51,6 +51,7 @@ export const BLURBS: Record<string, string> = {
   "Nite Hawk": "Started in 1931 with oil changes and diner food. They kept the food.",
   "Franklin High School": "Douglas Engelbart went here, then invented the computer mouse. The statue is of the other inventor.",
   "ZGF": "Architects, in a building of their own design.",
+  "The Grotto": "A chapel in a cave in a cliff, with Mass out front since 1924. The elevator goes up to the gardens.",
   "Vista Bridge": "A concrete arch from 1926. The one before it was built in 1903 for the streetcar up to Council Crest.",
   "Oregon Zoo": "It began in the 1880s with a pharmacist who had two bears and not enough room.",
   "Portland Japanese Garden": "Raked gravel, koi and maples, up the hill from the roses.",

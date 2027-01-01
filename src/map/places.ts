@@ -219,6 +219,22 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Voices of Remembrance", longitude: -122.68599, latitude: 45.60501, reach: 9 },
   { name: "Voices of Remembrance", longitude: -122.68599, latitude: 45.60495, reach: 9 },
   { name: "Voices of Remembrance", longitude: -122.68605, latitude: 45.60490, reach: 9 },
+  // The plaza, the cliff from one end to the other, and the chapel. Last, where a tap near the top of the cliff lands.
+  { name: "The Grotto", longitude: -122.57194, latitude: 45.55318, reach: 12 },
+  { name: "The Grotto", longitude: -122.57169, latitude: 45.55316, reach: 14 },
+  { name: "The Grotto", longitude: -122.57139, latitude: 45.55314, reach: 13 },
+  { name: "The Grotto", longitude: -122.57203, latitude: 45.55343, reach: 14 },
+  { name: "The Grotto", longitude: -122.57178, latitude: 45.55349, reach: 15 },
+  { name: "The Grotto", longitude: -122.57149, latitude: 45.55349, reach: 15 },
+  { name: "The Grotto", longitude: -122.57121, latitude: 45.55349, reach: 15 },
+  { name: "The Grotto", longitude: -122.57093, latitude: 45.55352, reach: 15 },
+  { name: "The Grotto", longitude: -122.57098, latitude: 45.55321, reach: 10 },
+  { name: "The Grotto", longitude: -122.57080, latitude: 45.55325, reach: 12 },
+  { name: "The Grotto", longitude: -122.57067, latitude: 45.55338, reach: 12 },
+  { name: "The Grotto", longitude: -122.57201, latitude: 45.55365, reach: 13 },
+  { name: "The Grotto", longitude: -122.57175, latitude: 45.55368, reach: 13 },
+  { name: "The Grotto", longitude: -122.57149, latitude: 45.55369, reach: 13 },
+  { name: "The Grotto", longitude: -122.57121, latitude: 45.55369, reach: 13 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 

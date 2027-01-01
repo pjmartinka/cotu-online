@@ -25,6 +25,7 @@ import { firstPresbyterian } from "./firstPresbyterian";
 import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { grantStreetPier } from "./grantStreetPier";
+import { grotto } from "./grotto";
 import { harborWall } from "./harborWall";
 import { jacksonTower } from "./jacksonTower";
 import { hollywoodTheatre } from "./hollywoodTheatre";
@@ -142,6 +143,7 @@ const landmarks: Landmark[] = [
   vistaBridge,
   kennedySchool,
   toriiGates,
+  grotto,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
