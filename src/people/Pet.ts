@@ -15,6 +15,8 @@ export type PetKind = {
   home: LngLat | string;
   roam: number; // Meters around home.
   draw: (pen: Pen, mode: PetMode, frame: number) => void;
+  /** How big they are next to the cats, if not the same. */
+  size?: number;
   speed: number; // Meters a second.
   /** How many seconds of walking they're good for. */
   stamina?: number;
@@ -35,9 +37,9 @@ const PETS: PetKind[] = [
   // Lives with someone in the shared town, so only whoever may see their home sees her.
   { name: "Mollie", home: "8d04a1d8-f18a-463e-9454-43f4206c05df", roam: 200, draw: drawDog(), speed: 1.3, stamina: 14, pouncy: 0, sleepy: 0.6, old: true },
   // The regulars on the field by Revolution Hall. Made up.
-  { name: "Soup", home: FIELD, roam: 34, draw: drawDog({ coat: "#e0a458", dark: "#c07f35", pale: "#f3cf92", tan: "#e9b873", cream: "#f8e6c4", muzzle: "#f8e6c4" }), speed: 6.5, pouncy: 0.55, sleepy: 0.08 },
-  { name: "Deborah", home: FIELD, roam: 34, draw: drawDog({ coat: "#f4f0e8", dark: "#3a3a44", pale: "#ffffff", tan: "#f4f0e8", cream: "#ffffff", muzzle: "#fffaf2" }), speed: 7.5, pouncy: 0.7, sleepy: 0.05 },
-  { name: "Gary", home: FIELD, roam: 30, draw: drawDog({ coat: "#8a5a3c", dark: "#5d3a28", pale: "#b98560", tan: "#8a5a3c", cream: "#d9b08a", muzzle: "#c79a75" }), speed: 4, pouncy: 0.15, sleepy: 0.35 },
+  { name: "Galadriel", size: 0.6, home: FIELD, roam: 34, draw: drawDog({ coat: "#e0a458", dark: "#c07f35", pale: "#f3cf92", tan: "#e9b873", cream: "#f8e6c4", muzzle: "#f8e6c4" }), speed: 6.5, pouncy: 0.55, sleepy: 0.08 },
+  { name: "Gil-galad", size: 0.6, home: FIELD, roam: 34, draw: drawDog({ coat: "#f4f0e8", dark: "#3a3a44", pale: "#ffffff", tan: "#f4f0e8", cream: "#ffffff", muzzle: "#fffaf2" }), speed: 7.5, pouncy: 0.7, sleepy: 0.05 },
+  { name: "Círdan", size: 0.6, home: FIELD, roam: 30, draw: drawDog({ coat: "#8a5a3c", dark: "#5d3a28", pale: "#b98560", tan: "#8a5a3c", cream: "#d9b08a", muzzle: "#c79a75" }), speed: 4, pouncy: 0.15, sleepy: 0.35 },
 ];
 
 /** Every pet with a home in this town. Whoever is still where they were stays as they are. */
