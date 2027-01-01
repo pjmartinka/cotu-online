@@ -37,6 +37,9 @@ export const windowKinds = {
   pioneerPlace: { every: [5.1, 5.3], open: [0.74, 0.62], glass: ["#7f9fb0", "#5d7f93"] },
   rotunda: { every: [6.6, 5.8], open: [0.5, 0.5], glass: ["#5d6674", "#748494"] },
   ribbed: { every: [1.1, 60], open: [0.5, 1], glass: ["#34435a", "#2c3a50"] },
+  boards: { every: [0.95, 90], open: [0.14, 1], glass: ["#d6cbc2", "#d6cbc2"] },
+  jackson: { every: [3.9, 3.7], open: [0.44, 0.56], glass: ["#566071", "#8c98a3"] },
+  seaGreen: { every: [6.14, 3.85], open: [0.86, 0.74], glass: ["#8fdccd", "#68bdb3"] },
 } satisfies Record<string, Windows>;
 
 /** Collects the solid shapes and thin beams that make up every model. */

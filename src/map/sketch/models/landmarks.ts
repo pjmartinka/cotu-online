@@ -10,6 +10,8 @@ import { bethIsrael } from "./bethIsrael";
 import { bigPink } from "./bigPink";
 import { broadwayTower } from "./broadwayTower";
 import { bunyan } from "./bunyan";
+import { centralLibrary } from "./centralLibrary";
+import { commonwealth } from "./commonwealth";
 import { concretePlant } from "./concretePlant";
 import { courthouse } from "./courthouse";
 import { darigold } from "./darigold";
@@ -23,6 +25,7 @@ import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { grantStreetPier } from "./grantStreetPier";
 import { harborWall } from "./harborWall";
+import { jacksonTower } from "./jacksonTower";
 import { kgw } from "./kgw";
 import { koinCenter } from "./koinCenter";
 import { laurelhurstTheater } from "./laurelhurstTheater";
@@ -33,6 +36,7 @@ import { museumShip } from "./museumShip";
 import { newmark } from "./newmark";
 import { niteHawk } from "./niteHawk";
 import { oaksPark } from "./oaksPark";
+import { oldChurch } from "./oldChurch";
 import { omsi } from "./omsi";
 import { pantoneWall } from "./pantoneWall";
 import { peninsulaPark } from "./peninsulaPark";
@@ -116,6 +120,10 @@ const landmarks: Landmark[] = [
   pioneer,
   kgw,
   shaarieTorah,
+  oldChurch,
+  jacksonTower,
+  commonwealth,
+  centralLibrary,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

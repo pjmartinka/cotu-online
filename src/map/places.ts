@@ -126,6 +126,10 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Reservoir 6 Gatehouse", longitude: -122.59904, latitude: 45.51133, reach: 12 },
   { name: "Reservoir 6 Gatehouse", longitude: -122.60125, latitude: 45.5113, reach: 12 },
   { name: "Darigold", longitude: -122.65925, latitude: 45.5032 },
+  { name: "The Old Church", longitude: -122.68550, latitude: 45.51514 },
+  { name: "Jackson Tower", longitude: -122.67983, latitude: 45.51846 },
+  { name: "Commonwealth Building", longitude: -122.67797, latitude: 45.52083 },
+  { name: "Central Library", longitude: -122.68322, latitude: 45.51916 },
   { name: "Laurelhurst Theater", longitude: -122.63752, latitude: 45.52324 },
   // From the gate down to the south end.
   { name: "Old Concrete Plant", longitude: -122.66223, latitude: 45.50385, reach: 18 },
@@ -176,6 +180,7 @@ const buildings: Omit<Place, "from">[] = [
 /** What the map data calls some places above, so nothing gets named twice. */
 export const OUR_NAMES: Record<string, string> = {
   "Arlene Schnitzer Concert Hall": "The Schnitz",
+  "The Old Church Concert Hall": "The Old Church",
   "Newmark Theatre": "The Newmark",
   "Chapman Elementary School": "Chapman School",
   "Contact Station": "Fort Vancouver",

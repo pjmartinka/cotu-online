@@ -82,6 +82,7 @@ Every change to the `main` branch is published automatically by
 | The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
 | The Montgomery Park sign, and its red light at night | `src/traffic/montgomerySign.ts` |
+| The bulbs and the clock on Jackson Tower | `src/traffic/jacksonLights.ts` |
 | Weather: the board on the signpost, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map, or follows whatever was tapped | `src/map/IdleCamera.ts` |
 | What "About this place" on the signpost says, which lists every data source | `src/components/AboutBox.tsx` |
@@ -360,6 +361,19 @@ Worth reading:
   Ben Franklin twice as big. The front door with the columns is on the far side, so we only
   see the one by the lawn. `replaces` lists the school several times, because the edge of a
   map square cuts its outline into pieces.
+- **Jackson Tower** (`jacksonTower.ts`): on its real outline. The clock and the part it's on
+  are about a third bigger than life. `src/traffic/jacksonLights.ts` draws the light bulbs,
+  from sunset to sunrise, and the hands, which keep Portland time. The ledges
+  [really have bulbs](https://npgallery.nps.gov/NRHP/GetAsset/NRHP/96000995_text). The ones up
+  the corners are a guess. The block just south of it is drawn at 17 to 29 meters instead of
+  40 to 59, because it would hide all but the clock.
+- **The Old Church** (`oldChurch.ts`): on the city's outline of it, with heights guessed from
+  photos. The spire is a few meters taller than life.
+- **The Commonwealth Building** (`commonwealth.ts`), which opened as the Equitable Building: the
+  north end of the top floor really is open to the sky. What's on the roof is simplified.
+- **Central Library** (`centralLibrary.ts`): its outline and the roof garden are from the map
+  data and aerial photos, and its heights are guessed from photos. The map data says 11 meters,
+  which is too low. The plants out front are simplified.
 - **KGW** (`kgw.ts`), on SW Jefferson: laid out from aerial photos. The station's FCC license
   has the roof at 10 meters and the top of the mast at 33. Here they're 12 and 41, mostly so
   the windows show under their hoods. The sign out front is about twice life size. The back

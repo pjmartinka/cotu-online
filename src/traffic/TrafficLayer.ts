@@ -6,6 +6,7 @@ import { View, byZoom, metersPerPixel } from "../map/View";
 import { INK, type Pen, inside, shape } from "../people/draw/pen";
 import { BIG_BOATS, MOVING, type Model, UPRIGHTS, drawVehicle, lengthOf, onWheels } from "./drawVehicle";
 import { COIN_CELL, THIN_COIN_CELL, drawCoinPart, placeCoin } from "./darigoldSign";
+import { JACKSON_CELLS, drawJacksonPart, leftPart, placeJackson } from "./jacksonLights";
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
 import { MARQUEE_CELL, drawMarqueePart, marqueeParts, placeMarquee } from "./schnitzSign";
 import { LETTER_CELL, drawLetter, isSunDown, placeLetters } from "./montgomerySign";
@@ -13,7 +14,7 @@ import { THEATER_CELLS, drawTheaterPart, placeTheater } from "./laurelhurstSign"
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
-type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter" | "coin" | "thinCoin" | keyof typeof THEATER_CELLS;
+type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter" | "coin" | "thinCoin" | keyof typeof THEATER_CELLS | keyof typeof JACKSON_CELLS;
 
 const VEHICLE = { left: -88, top: -78, width: 176, height: 134 };
 const CELLS: Record<Picture, Cell> = {
@@ -28,6 +29,7 @@ const CELLS: Record<Picture, Cell> = {
   coin: COIN_CELL,
   thinCoin: THIN_COIN_CELL,
   ...THEATER_CELLS,
+  ...JACKSON_CELLS,
 };
 
 const HEADINGS = 48;
@@ -108,6 +110,7 @@ export class TrafficLayer implements CustomLayerInterface {
     for (const placed of low) this.addVehicle(view, placed, now);
     this.addMarquee(view, now);
     this.addTheater(view, now);
+    this.addJackson(view, now);
     for (const placed of this.placed.slice(low.length)) this.addVehicle(view, placed, now);
     if (picked[0]) this.addCard(view, picked[0]);
     this.quads.draw(this.sheet);
@@ -217,6 +220,12 @@ export class TrafficLayer implements CustomLayerInterface {
   private addTheater(view: View, now: number) {
     for (const { kind, name, corners, show } of placeTheater(view, clamp((view.zoom - FROM) * 3), now, isSunDown(now))) {
       this.quads.add(view, this.sheet.get(kind, name, (pen) => drawTheaterPart(pen, kind, name)), corners, show);
+    }
+  }
+
+  private addJackson(view: View, now: number) {
+    for (const { kind, name, corners, show, part } of placeJackson(view, clamp((view.zoom - FROM) * 3), now, isSunDown(now))) {
+      this.quads.add(view, leftPart(this.sheet.get(kind, name, (pen) => drawJacksonPart(pen, kind, name)), part), corners, show);
     }
   }
 
