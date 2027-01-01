@@ -17,6 +17,7 @@ import { fireboatDock } from "./fireboatDock";
 import { gardens } from "./gardens";
 import { harborWall } from "./harborWall";
 import { koinCenter } from "./koinCenter";
+import { laurelhurstTheater } from "./laurelhurstTheater";
 import { lloyd } from "./lloyd";
 import { mccallBeach } from "./mccallBeach";
 import { montgomeryPark } from "./montgomeryPark";
@@ -88,6 +89,7 @@ const landmarks: Landmark[] = [
   salmonSprings,
   taborReservoirs,
   bench,
+  laurelhurstTheater,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

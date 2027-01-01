@@ -341,6 +341,11 @@ Worth reading:
 - **The bench** (`bench.ts`), on the lawn between those reservoirs: twice life size and still
   very small. It has no name or label on purpose, and nobody stops to do anything near it
   (`byTheBench`, used in `Crowd.ts`).
+- **The Laurelhurst Theater** (`laurelhurstTheater.ts`): the sign is about half again its
+  real size. Its faces are in `src/traffic/laurelhurstSign.ts`, painted by day and lit from
+  sunset to sunrise, in the neon colors from
+  [photos](https://commons.wikimedia.org/wiki/Category:Marquees_(signage)_in_Portland,_Oregon).
+  The fan folding up and opening again every 24 seconds is ours, and so are the movies.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is
