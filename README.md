@@ -428,6 +428,14 @@ Worth reading:
   on their real outlines. Heights are guesses, and the Pavilion's roof is taller than in life.
   The castle wall's spot is a guess too. The map data has no woods inside the garden, so its
   firs are `planted`, and only where they don't hide a building. Any landmark can do that.
+- **Kennedy School** (`kennedySchool.ts`), in Concordia: laid out from aerial photos, with guessed
+  heights. The courtyard umbrellas and the chimney are bigger than life. The arched front on 33rd
+  faces away from the map's camera, and the soaking pool's exact spot is a guess.
+- **Voices of Remembrance** (`toriiGates.ts`), the five torii gates at the Expo Center MAX station.
+  It's a memorial to the Japanese Americans held at the Expo Center in 1942, so keep it life
+  size and quiet, with no jokes on its card. Nobody stops to do things near it (`hushed` in
+  `Crowd.ts`). The spots come from aerial photos up to 2022. TriMet later took the gates down to
+  restore them, planning to have them back in 2025; we couldn't confirm that they are.
 - **Fort Vancouver** (`fortVancouver.ts`): every building that has been put back up is on its
   real outline, and is measured along the north wall from the tower. Heights are judged from
   a picture. The wall of posts and the tower are taller than life, and there are fewer, fatter

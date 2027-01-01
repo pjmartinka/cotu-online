@@ -54,6 +54,7 @@ export const BLURBS: Record<string, string> = {
   "Vista Bridge": "A concrete arch from 1926. The one before it was built in 1903 for the streetcar up to Council Crest.",
   "Oregon Zoo": "It began in the 1880s with a pharmacist who had two bears and not enough room.",
   "Portland Japanese Garden": "Raked gravel, koi and maples, up the hill from the roses.",
+  "Voices of Remembrance": "Cedar gates by Valerie Otani, from 2004, for the Japanese Americans held at this site in 1942. The steel tags are shaped like the ones they were made to wear.",
   "Lan Su Chinese Garden": "A walled city block, put together by craftspeople from Suzhou, Portland’s sister city.",
   "Pioneer Courthouse": "From 1875, and still at it. The oldest federal building in the Northwest.",
   "Pioneer Place": "Two glass roofs and a bridge over Fourth, so you can shop all winter without meeting the weather.",

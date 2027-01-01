@@ -209,6 +209,16 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Vista Bridge", longitude: -122.69837, latitude: 45.51949, reach: 13 },
   { name: "Vista Bridge", longitude: -122.69842, latitude: 45.51932, reach: 13 },
   { name: "Vista Bridge", longitude: -122.69846, latitude: 45.51914, reach: 13 },
+  // In both halves, and a courtyard.
+  { name: "Kennedy School", longitude: -122.63001, latitude: 45.56447 },
+  { name: "Kennedy School", longitude: -122.62970, latitude: 45.56412 },
+  { name: "Kennedy School", longitude: -122.63001, latitude: 45.56470, reach: 14 },
+  // At each of the five gates.
+  { name: "Voices of Remembrance", longitude: -122.68555, latitude: 45.60583, reach: 9 },
+  { name: "Voices of Remembrance", longitude: -122.68595, latitude: 45.60518, reach: 9 },
+  { name: "Voices of Remembrance", longitude: -122.68599, latitude: 45.60501, reach: 9 },
+  { name: "Voices of Remembrance", longitude: -122.68599, latitude: 45.60495, reach: 9 },
+  { name: "Voices of Remembrance", longitude: -122.68605, latitude: 45.60490, reach: 9 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 

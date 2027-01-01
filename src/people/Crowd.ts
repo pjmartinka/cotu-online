@@ -4,6 +4,7 @@ import { insideBy, isClear } from "../map/cityEdge";
 import { deckUnder } from "../map/sketch/models/bridges";
 import { ledgeAt, lookouts } from "../map/sketch/models/kellerFountain";
 import { byTheBench } from "../map/sketch/models/bench";
+import { byTheGates } from "../map/sketch/models/toriiGates";
 import type { Flat, LngLat } from "../map/ground";
 import { fromMeters, toMeters, toWorld } from "../map/ground";
 import { ACTS, type ActName, actsAt } from "./draw/acts";
@@ -17,6 +18,9 @@ import { type Play, type Puff, knockOver, moveAlong, poke, popUp, shore } from "
 import type { FreewayPiece } from "../street/listedFreeways";
 import type { Road } from "../street/buildRoads";
 import type { StreetsReply, StreetsRequest } from "./streets.worker";
+
+/** Spots people only walk past, without stopping to do things. */
+const hushed = (x: number, y: number) => byTheBench(x, y) || byTheGates(x, y);
 
 const WALK_SPEED = 5; // Meters a second. Brisk, because they're drawn far larger than life.
 const HURRY_SPEED = 9;
@@ -269,7 +273,7 @@ export class Crowd {
       if (Math.random() < 0.7) return this.begin(w, any([...actsAt("roof"), "dance", "read", "guitar", "headstand"]));
       return this.climbDown(w);
     }
-    if (!w.gathering && !byTheBench(w.x, w.y) && Math.random() < eager) this.begin(w, any(actsAt("anywhere", "street", ...(this.cellAt(w.x, w.y) === GRASS ? (["grass", "grass"] as const) : []))));
+    if (!w.gathering && !hushed(w.x, w.y) && Math.random() < eager) this.begin(w, any(actsAt("anywhere", "street", ...(this.cellAt(w.x, w.y) === GRASS ? (["grass", "grass"] as const) : []))));
   }
 
   /** Starts something, wherever they are. */
@@ -285,6 +289,7 @@ export class Crowd {
   private finish(w: Walker) {
     w.act = undefined;
     w.actAt = this.time + between(12, 45);
+    if (hushed(w.x, w.y)) return;
     if (w.up > 0 && !deckUnder([w.x, w.y])) this.climbDown(w);
   }
 
@@ -387,9 +392,9 @@ export class Crowd {
     return undefined;
   }
 
-  /** No buildings or water in between, and not by the bench. */
+  /** No buildings or water in between, and nowhere that should be left in peace. */
   clearWay(w: Walker, x: number, y: number) {
-    if (byTheBench(x, y)) return false;
+    if (hushed(x, y)) return false;
     for (let t = 0; t < 1.01; t += 0.05) if (this.groundAt(w.x + (x - w.x) * t, w.y + (y - w.y) * t) !== 0) return false;
     return true;
   }

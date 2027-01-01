@@ -58,6 +58,8 @@ const isClear: ExpressionSpecification = ["within", clearArea as Polygon];
 
 // Locals say "SE Division", not "Southeast Division".
 const name: ExpressionSpecification = ["coalesce", ["get", "name:en"], ["get", "name"], ""];
+/** Leaves out what goes by a name in places.ts. */
+const notOurs = (called: ExpressionSpecification): ExpressionSpecification => ["!", ["in", called, ["literal", [...Object.keys(OUR_NAMES), ...places.map((place) => place.name)]]]];
 const shortName = [
   "case",
   ...(["Northeast", "Northwest", "Southeast", "Southwest"] as const).flatMap((word) => [
@@ -321,7 +323,7 @@ const labels: LayerSpecification[] = [
     source: CITY,
     "source-layer": "poi",
     minzoom: 17.4,
-    filter: ["all", ["has", "name"], WORTH_NAMING, ["!=", ["get", "subclass"], "artwork"], ["!", ["in", ["get", "name"], ["literal", [...Object.keys(OUR_NAMES), ...places.map((place) => place.name)]]]], isClear],
+    filter: ["all", ["has", "name"], WORTH_NAMING, ["!=", ["get", "subclass"], "artwork"], notOurs(["get", "name"]), notOurs(name), isClear],
     layout: {
       "text-field": name,
       "text-font": FONT,
