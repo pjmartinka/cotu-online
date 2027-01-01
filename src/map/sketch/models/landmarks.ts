@@ -31,6 +31,7 @@ import { newmark } from "./newmark";
 import { oaksPark } from "./oaksPark";
 import { omsi } from "./omsi";
 import { pantoneWall } from "./pantoneWall";
+import { pioneer } from "./pioneer";
 import { pittockMansion } from "./pittockMansion";
 import { plainBuildings } from "./plainBuildings";
 import { revolutionHall } from "./revolutionHall";
@@ -100,6 +101,7 @@ const landmarks: Landmark[] = [
   franklin,
   firstPresbyterian,
   bethIsrael,
+  pioneer,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
