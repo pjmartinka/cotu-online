@@ -15,8 +15,10 @@ import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
 import { dumbbell } from "./dumbbell";
 import { fireboatDock } from "./fireboatDock";
+import { fortVancouver } from "./fortVancouver";
 import { franklin } from "./franklin";
 import { gardens } from "./gardens";
+import { grantStreetPier } from "./grantStreetPier";
 import { harborWall } from "./harborWall";
 import { koinCenter } from "./koinCenter";
 import { lloyd } from "./lloyd";
@@ -34,6 +36,7 @@ import { riverHotel } from "./riverHotel";
 import { swiftRoosts } from "./roosts";
 import { roseQuarter } from "./roseQuarter";
 import { salmonSprings } from "./salmonSprings";
+import { salmonTower } from "./salmonTower";
 import { sandyJug } from "./sandyJug";
 import { schnitz } from "./schnitz";
 import { stadium } from "./stadium";
@@ -92,6 +95,9 @@ const landmarks: Landmark[] = [
   bench,
   concretePlant,
   franklin,
+  fortVancouver,
+  salmonTower,
+  grantStreetPier,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
