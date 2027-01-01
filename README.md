@@ -360,6 +360,13 @@ Worth reading:
   Ben Franklin twice as big. The front door with the columns is on the far side, so we only
   see the one by the lawn. `replaces` lists the school several times, because the edge of a
   map square cuts its outline into pieces.
+- **KGW** (`kgw.ts`), on SW Jefferson: laid out from aerial photos. The station's FCC license
+  has the roof at 10 meters and the top of the mast at 33. Here they're 12 and 41, mostly so
+  the windows show under their hoods. The sign out front is about twice life size. The back
+  and the east side are simplified.
+- **Congregation Shaarie Torah** (`shaarieTorah.ts`), in Northwest: on its real outline, with
+  heights guessed from an aerial picture. The concrete frame spreads its feet a little wider
+  than in life, and a few trees are left out so the ribbed walls show.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is

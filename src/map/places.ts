@@ -142,6 +142,10 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Pioneer Courthouse", longitude: -122.67838, latitude: 45.51863 },
   { name: "Pioneer Place", longitude: -122.67727, latitude: 45.51834 },
   { name: "Pioneer Place", longitude: -122.67625, latitude: 45.51806 },
+  // The white front half, the old back half, and the mast.
+  { name: "KGW", longitude: -122.68935, latitude: 45.51795 },
+  { name: "KGW", longitude: -122.68975, latitude: 45.51807, reach: 12 },
+  { name: "Congregation Shaarie Torah", longitude: -122.702, latitude: 45.52935 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 

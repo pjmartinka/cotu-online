@@ -19,6 +19,7 @@ import { fireboatDock } from "./fireboatDock";
 import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { harborWall } from "./harborWall";
+import { kgw } from "./kgw";
 import { koinCenter } from "./koinCenter";
 import { laurelhurstTheater } from "./laurelhurstTheater";
 import { lloyd } from "./lloyd";
@@ -39,6 +40,7 @@ import { roseQuarter } from "./roseQuarter";
 import { salmonSprings } from "./salmonSprings";
 import { sandyJug } from "./sandyJug";
 import { schnitz } from "./schnitz";
+import { shaarieTorah } from "./shaarieTorah";
 import { stadium } from "./stadium";
 import { taborReservoirs } from "./taborReservoirs";
 import { tram } from "./tram";
@@ -98,6 +100,8 @@ const landmarks: Landmark[] = [
   concretePlant,
   franklin,
   pioneer,
+  kgw,
+  shaarieTorah,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
