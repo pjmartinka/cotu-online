@@ -346,6 +346,12 @@ Worth reading:
   Ben Franklin twice as big. The front door with the columns is on the far side, so we only
   see the one by the lawn. `replaces` lists the school several times, because the edge of a
   map square cuts its outline into pieces.
+- **First Presbyterian Church** (`firstPresbyterian.ts`): on its real outline, with the garden
+  over its parking garage. The spire is about 10 meters taller than in life, and stouter.
+- **Congregation Beth Israel** (`bethIsrael.ts`): the synagogue, and its school across the
+  courtyard. The dome and entrance towers are a little taller than in life, and the other
+  heights are guessed from a picture. The trees in front of it are left out, and the
+  apartments across Flanders are drawn 20 meters tall instead of 48, or they'd hide it.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is
