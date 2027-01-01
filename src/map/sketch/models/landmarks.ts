@@ -25,6 +25,7 @@ import { grantStreetPier } from "./grantStreetPier";
 import { harborWall } from "./harborWall";
 import { kgw } from "./kgw";
 import { koinCenter } from "./koinCenter";
+import { lanSu } from "./lanSu";
 import { laurelhurstTheater } from "./laurelhurstTheater";
 import { lloyd } from "./lloyd";
 import { mccallBeach } from "./mccallBeach";
@@ -116,6 +117,7 @@ const landmarks: Landmark[] = [
   pioneer,
   kgw,
   shaarieTorah,
+  lanSu,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
