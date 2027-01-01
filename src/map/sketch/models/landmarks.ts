@@ -5,6 +5,7 @@ import { controlHouses } from "./bridges";
 import { type Flat, fromMeters } from "../../ground";
 import type { Landmark } from "./landmark";
 import { artMuseum } from "./artMuseum";
+import { bench } from "./bench";
 import { bigPink } from "./bigPink";
 import { broadwayTower } from "./broadwayTower";
 import { bunyan } from "./bunyan";
@@ -34,6 +35,7 @@ import { salmonSprings } from "./salmonSprings";
 import { sandyJug } from "./sandyJug";
 import { schnitz } from "./schnitz";
 import { stadium } from "./stadium";
+import { taborReservoirs } from "./taborReservoirs";
 import { tram } from "./tram";
 import { treeFarm } from "./treeFarm";
 import { twelveWest } from "./twelveWest";
@@ -84,6 +86,8 @@ const landmarks: Landmark[] = [
   revolutionHall,
   harborWall,
   salmonSprings,
+  taborReservoirs,
+  bench,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

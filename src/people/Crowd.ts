@@ -2,6 +2,7 @@ import { Ball } from "./Ball";
 import { type Pet, petsFor } from "./Pet";
 import { insideBy, isClear } from "../map/cityEdge";
 import { deckUnder } from "../map/sketch/models/bridges";
+import { byTheBench } from "../map/sketch/models/bench";
 import type { Flat, LngLat } from "../map/ground";
 import { fromMeters, toMeters, toWorld } from "../map/ground";
 import { ACTS, type ActName, actsAt } from "./draw/acts";
@@ -265,7 +266,7 @@ export class Crowd {
       if (Math.random() < 0.7) return this.begin(w, any([...actsAt("roof"), "dance", "read", "guitar", "headstand"]));
       return this.climbDown(w);
     }
-    if (!w.gathering && Math.random() < eager) this.begin(w, any(actsAt("anywhere", "street", ...(this.cellAt(w.x, w.y) === GRASS ? (["grass", "grass"] as const) : []))));
+    if (!w.gathering && !byTheBench(w.x, w.y) && Math.random() < eager) this.begin(w, any(actsAt("anywhere", "street", ...(this.cellAt(w.x, w.y) === GRASS ? (["grass", "grass"] as const) : []))));
   }
 
   /** Starts something, wherever they are. */
@@ -367,8 +368,9 @@ export class Crowd {
     return undefined;
   }
 
-  /** No buildings or water in between. */
+  /** No buildings or water in between, and not by the bench. */
   clearWay(w: Walker, x: number, y: number) {
+    if (byTheBench(x, y)) return false;
     for (let t = 0; t < 1.01; t += 0.05) if (this.groundAt(w.x + (x - w.x) * t, w.y + (y - w.y) * t) !== 0) return false;
     return true;
   }

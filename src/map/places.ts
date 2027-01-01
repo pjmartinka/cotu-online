@@ -121,6 +121,10 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Portland Spirit", longitude: -122.67233, latitude: 45.51546, reach: 11 },
   { name: "Portland Spirit", longitude: -122.67243, latitude: 45.51533, reach: 11 },
   { name: "Portland Spirit", longitude: -122.67253, latitude: 45.5152, reach: 9 },
+  { name: "Reservoir 1 Gatehouse", longitude: -122.59377, latitude: 45.50878, reach: 12 },
+  { name: "Reservoir 5 Gatehouse", longitude: -122.59747, latitude: 45.51163, reach: 12 },
+  { name: "Reservoir 6 Gatehouse", longitude: -122.59904, latitude: 45.51133, reach: 12 },
+  { name: "Reservoir 6 Gatehouse", longitude: -122.60125, latitude: 45.5113, reach: 12 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 

@@ -335,6 +335,12 @@ Worth reading:
   things tied up right against it start from there.
 - **Salmon Street Springs** (`salmonSprings.ts`): the steps go below zero too. The water is
   in `src/traffic/fountain.ts`, runs all year, and shoots higher than in life.
+- **The Mount Tabor gatehouses** (`taborReservoirs.ts`): on their real outlines, a bit taller
+  than life, with fewer and bigger teeth on top. Only Reservoir 5's and the east one at
+  Reservoir 6 are drawn from a picture. The other two are guesses in the same style.
+- **The bench** (`bench.ts`), on the lawn between those reservoirs: twice life size and still
+  very small. It has no name or label on purpose, and nobody stops to do anything near it
+  (`byTheBench`, used in `Crowd.ts`).
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is
