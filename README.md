@@ -360,6 +360,7 @@ Worth reading:
   Ben Franklin twice as big. The front door with the columns is on the far side, so we only
   see the one by the lawn. `replaces` lists the school several times, because the edge of a
   map square cuts its outline into pieces.
+<<<<<<< HEAD
 - **Fort Vancouver** (`fortVancouver.ts`): every building that has been put back up is on its
   real outline, and is measured along the north wall from the tower. Heights are judged from
   a picture. The wall of posts and the tower are taller than life, and there are fewer, fatter
@@ -372,6 +373,12 @@ Worth reading:
   each side of the deck, and two sets of four back to blocks on shore. The deck is level with
   the ground, so people can walk on it, and its edges go below zero like the harbor wall. How
   far the mast leans is a guess.
+=======
+- **The Nite Hawk** (`niteHawk.ts`), on Interstate: the diner is on its real outline. The sign
+  is about half again life size, with the head and beak bigger still. It stands where
+  aerial photos have it, and its heights are guessed from a picture. The letters are in
+  `lettering.ts`, which any model can use.
+>>>>>>> origin/main
 - **First Presbyterian Church** (`firstPresbyterian.ts`): on its real outline, with the garden
   over its parking garage. The spire is about 10 meters taller than in life, and stouter.
 - **Congregation Beth Israel** (`bethIsrael.ts`): the synagogue, and its school across the

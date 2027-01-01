@@ -30,6 +30,7 @@ import { mccallBeach } from "./mccallBeach";
 import { montgomeryPark } from "./montgomeryPark";
 import { museumShip } from "./museumShip";
 import { newmark } from "./newmark";
+import { niteHawk } from "./niteHawk";
 import { oaksPark } from "./oaksPark";
 import { omsi } from "./omsi";
 import { pantoneWall } from "./pantoneWall";
@@ -106,6 +107,7 @@ const landmarks: Landmark[] = [
   fortVancouver,
   salmonTower,
   grantStreetPier,
+  niteHawk,
   firstPresbyterian,
   bethIsrael,
   peninsulaPark,
