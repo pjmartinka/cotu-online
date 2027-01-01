@@ -82,12 +82,8 @@ Every change to the `main` branch is published automatically by
 | Freeway cars and trucks | `src/street/FreewayLife.ts`, and which freeway leads to which in `src/street/FreewayNet.ts` |
 | The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
-<<<<<<< HEAD
 | The marquee at Powell's, and what it says | `src/traffic/powellsSign.ts` |
-| The water at Keller Fountain and Skidmore Fountain | `src/traffic/falls.ts` |
-=======
 | The water at Keller Fountain, Skidmore Fountain and Pioneer Courthouse Square | `src/traffic/falls.ts` |
->>>>>>> origin/main
 | The Montgomery Park sign, and its red light at night | `src/traffic/montgomerySign.ts` |
 | The bulbs and the clock on Jackson Tower | `src/traffic/jacksonLights.ts` |
 | Weather: the board on the signpost, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
