@@ -5,6 +5,7 @@ import { controlHouses } from "./bridges";
 import { type Flat, fromMeters } from "../../ground";
 import type { Landmark } from "./landmark";
 import { artMuseum } from "./artMuseum";
+import { bagdadTheater } from "./bagdadTheater";
 import { bench } from "./bench";
 import { bethIsrael } from "./bethIsrael";
 import { bigPink } from "./bigPink";
@@ -26,6 +27,9 @@ import { gardens } from "./gardens";
 import { grantStreetPier } from "./grantStreetPier";
 import { harborWall } from "./harborWall";
 import { jacksonTower } from "./jacksonTower";
+import { hollywoodTheatre } from "./hollywoodTheatre";
+import { japaneseGarden } from "./japaneseGarden";
+import { kellerFountain } from "./kellerFountain";
 import { kgw } from "./kgw";
 import { koinCenter } from "./koinCenter";
 import { lanSu } from "./lanSu";
@@ -125,7 +129,11 @@ const landmarks: Landmark[] = [
   jacksonTower,
   commonwealth,
   centralLibrary,
+  hollywoodTheatre,
+  bagdadTheater,
+  kellerFountain,
   lanSu,
+  japaneseGarden,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
@@ -133,6 +141,7 @@ const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot)
 export const facades = inDegrees(landmarks.flatMap(({ facades = [] }) => facades));
 export const replaced = inDegrees(landmarks.flatMap(({ replaces = [] }) => replaces));
 export const clearings = landmarks.flatMap(({ clearings = [] }) => clearings);
+export const planted = inDegrees(landmarks.flatMap(({ planted = [] }) => planted));
 
 export function addLandmarks(shapes: Shapes) {
   for (const { add } of landmarks) add?.(shapes);

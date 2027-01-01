@@ -11,6 +11,9 @@ export const BANDS = 6;
 export const FINS = 7;
 export const GLASS = 8;
 
+/** An upright flat part of a sign: its left and right ends, seen from in front of it. */
+export type Face = { from: Flat; to: Flat };
+
 /** Everything one landmark needs, all in its own file. In meters, like the models. */
 export type Landmark = {
   /** Draws the model. */
@@ -19,6 +22,8 @@ export type Landmark = {
   replaces?: { at: Flat; reach: number }[];
   /** Where no trees go, so they don't hide it: around a spot, or along a line. */
   clearings?: { from: Flat; to?: Flat; reach: number }[];
+  /** Tall trees to add, where the map data has no woods. Only these may stand in a clearing. */
+  planted?: { at: Flat; conifer: boolean }[];
   /** Real buildings that stay, with walls of their own. */
   facades?: Facade[];
 };

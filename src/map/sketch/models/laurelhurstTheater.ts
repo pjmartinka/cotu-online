@@ -3,7 +3,7 @@
 // at night, are in src/traffic/laurelhurstSign.ts. The boards behind them are here.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
-import type { Landmark } from "./landmark";
+import type { Face, Landmark } from "./landmark";
 import { Axis, type Shapes, type Vec, outline, pane } from "./Shapes";
 
 const BLUE = rgb("#a9cfd3");
@@ -36,7 +36,6 @@ export const SIGN = {
 };
 
 const { middle, fan, boards, blade } = SIGN;
-export type Face = { from: Flat; to: Flat };
 /** Left and right ends of every upright face, seen from in front of it. */
 const face = (a: Flat, b: Flat): Face => ({ from: spot(middle + a[0], a[1]), to: spot(middle + b[0], b[1]) });
 export const FACES = {

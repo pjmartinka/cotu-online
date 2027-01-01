@@ -174,6 +174,8 @@ const buildings: Omit<Place, "from">[] = [
   { name: "KGW", longitude: -122.68935, latitude: 45.51795 },
   { name: "KGW", longitude: -122.68975, latitude: 45.51807, reach: 12 },
   { name: "Congregation Shaarie Torah", longitude: -122.702, latitude: 45.52935 },
+  { name: "Hollywood Theatre", longitude: -122.62063, latitude: 45.53545 },
+  { name: "Bagdad", longitude: -122.62546, latitude: 45.5118 },
   // The lake, each hall, the gate and the boat, then the teahouse.
   { name: "Lan Su Chinese Garden", longitude: -122.67296, latitude: 45.52565, reach: 34, green: true },
   { name: "Lan Su Chinese Garden", longitude: -122.67309, latitude: 45.52555 },
@@ -183,6 +185,14 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Lan Su Chinese Garden", longitude: -122.67331, latitude: 45.52551 },
   { name: "Lan Su Chinese Garden", longitude: -122.67324, latitude: 45.52575 },
   { name: "Yun Shui Teahouse", longitude: -122.67293, latitude: 45.5259 },
+  // The Pavilion, the three parts of the village, the raked gravel and the courtyard.
+  { name: "Portland Japanese Garden", longitude: -122.70768, latitude: 45.51871 },
+  { name: "Portland Japanese Garden", longitude: -122.70890, latitude: 45.51923 },
+  { name: "Portland Japanese Garden", longitude: -122.70853, latitude: 45.51926 },
+  { name: "Portland Japanese Garden", longitude: -122.70899, latitude: 45.51899 },
+  { name: "Portland Japanese Garden", longitude: -122.70793, latitude: 45.51858, reach: 16, green: true },
+  { name: "Portland Japanese Garden", longitude: -122.70865, latitude: 45.51905, reach: 14, green: true },
+  { name: "Umami Cafe", longitude: -122.70845, latitude: 45.51905 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
@@ -197,6 +207,8 @@ export const OUR_NAMES: Record<string, string> = {
   "Holy Trinity Greek Orthodox Church": "Holy Trinity",
   "Ladd Circle": "Ladd’s Circle",
   "Oregon Maritime Museum": "Maritime Museum",
+  "Japanese Arts Learning Center": "Portland Japanese Garden",
+  "Portland Japanese Garden Gift Shop": "Portland Japanese Garden",
   "Portland Spirit Dock": "Portland Spirit",
   "Portland International Airport": "PDX",
   "Portland Union Station": "Union Station",
