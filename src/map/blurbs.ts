@@ -28,6 +28,8 @@ export const BLURBS: Record<string, string> = {
   "1000 Broadway": "Also known as the Ban Roll-On Building. Look at the top.",
   "The Schnitz": "A 1928 movie palace that grew up to be the symphony’s house.",
   "First Congregational Church": "Venetian Gothic from the 1890s, a long way from Venice.",
+  "First Presbyterian Church": "Its bell was cast from Civil War cannons, and it tolled for Lincoln.",
+  "Congregation Beth Israel": "After an arsonist burned the old temple in 1923, the congregation met at First Presbyterian until this one was ready.",
   "Portland Art Museum": "The oldest art museum in the Northwest, founded in 1892.",
   "Oaks Park": "Rides since 1905. The roller rink’s floor can float when the river floods.",
   Darigold: "A dairy since 1945. The sign goes around so that everybody gets a turn.",
