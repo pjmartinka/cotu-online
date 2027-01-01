@@ -367,6 +367,18 @@ Worth reading:
 - **Congregation Shaarie Torah** (`shaarieTorah.ts`), in Northwest: on its real outline, with
   heights guessed from an aerial picture. The concrete frame spreads its feet a little wider
   than in life, and a few trees are left out so the ribbed walls show.
+- **Fort Vancouver** (`fortVancouver.ts`): every building that has been put back up is on its
+  real outline, and is measured along the north wall from the tower. Heights are judged from
+  a picture. The wall of posts and the tower are taller than life, and there are fewer, fatter
+  posts. The flag is a guess at the Hudson's Bay Company's. The garden's beds are simplified.
+- **Salmon Run Bell Tower** (`salmonTower.ts`), in Esther Short Park: on its real outline but
+  about 1.7 times its real 69 feet, with bigger salmon. The map data has the hotel to the
+  south at 26 meters, and it's drawn at 18 so the falls at the foot of the tower show.
+- **Grant Street Pier** (`grantStreetPier.ts`): traced from aerial photos. The cables run like
+  [the real ones](https://www.structuremag.org/article/reclaiming-the-waterfront/): four to
+  each side of the deck, and two sets of four back to blocks on shore. The deck is level with
+  the ground, so people can walk on it, and its edges go below zero like the harbor wall. How
+  far the mast leans is a guess.
 - **The Nite Hawk** (`niteHawk.ts`), on Interstate: the diner is on its real outline. The sign
   is about half again life size, with the head and beak bigger still. It stands where
   aerial photos have it, and its heights are guessed from a picture. The letters are in

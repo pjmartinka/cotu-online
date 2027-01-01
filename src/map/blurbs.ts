@@ -60,7 +60,9 @@ export const BLURBS: Record<string, string> = {
   "Portland International Raceway": "The straights are streets left over from Vanport, a whole city lost in the 1948 flood.",
   "Witch's Castle": "Really a park restroom from the thirties, wrecked by a storm. Don’t tell the teenagers.",
   "Oregon Rail Heritage Center": "Where the city keeps its steam locomotives, including the SP 4449.",
-  "Fort Vancouver National Historic Site": "The Hudson’s Bay Company ran the whole Northwest fur trade from here, starting in 1825.",
+  "Fort Vancouver": "The Hudson’s Bay Company ran the fur trade from here. The tower went up after a navy ship saluted and the fort had nothing to salute back with.",
+  "Salmon Run Bell Tower": "35 bells, four clocks and a moving diorama about salmon. The one on top is not going upstream from there.",
+  "Grant Street Pier": "It hangs 90 feet out over the Columbia with no posts underneath. The mast is holding all of it, so be nice to the mast.",
   "Pearson Air Museum": "Beside one of the oldest airfields in the country.",
   // Parks
   "Mill Ends Park": "Two feet across. A newspaperman in the forties said it was for leprechauns, and nobody could prove otherwise.",

@@ -17,9 +17,11 @@ import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
 import { dumbbell } from "./dumbbell";
 import { fireboatDock } from "./fireboatDock";
+import { fortVancouver } from "./fortVancouver";
 import { firstPresbyterian } from "./firstPresbyterian";
 import { franklin } from "./franklin";
 import { gardens } from "./gardens";
+import { grantStreetPier } from "./grantStreetPier";
 import { harborWall } from "./harborWall";
 import { kgw } from "./kgw";
 import { koinCenter } from "./koinCenter";
@@ -42,6 +44,7 @@ import { riverHotel } from "./riverHotel";
 import { swiftRoosts } from "./roosts";
 import { roseQuarter } from "./roseQuarter";
 import { salmonSprings } from "./salmonSprings";
+import { salmonTower } from "./salmonTower";
 import { sandyJug } from "./sandyJug";
 import { schnitz } from "./schnitz";
 import { shaarieTorah } from "./shaarieTorah";
@@ -103,6 +106,9 @@ const landmarks: Landmark[] = [
   laurelhurstTheater,
   concretePlant,
   franklin,
+  fortVancouver,
+  salmonTower,
+  grantStreetPier,
   niteHawk,
   firstPresbyterian,
   bethIsrael,
