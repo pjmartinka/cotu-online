@@ -2,7 +2,8 @@ import { Ball } from "./Ball";
 import { type Pet, petsFor } from "./Pet";
 import { insideBy, isClear } from "../map/cityEdge";
 import { deckUnder } from "../map/sketch/models/bridges";
-import { ledgeAt, lookouts } from "../map/sketch/models/kellerFountain";
+import { seats, terraceAt } from "../map/sketch/models/courthouseSquare";
+import { ledgeAt as cliffAt, lookouts } from "../map/sketch/models/kellerFountain";
 import { byTheBench } from "../map/sketch/models/bench";
 import type { Flat, LngLat } from "../map/ground";
 import { fromMeters, toMeters, toWorld } from "../map/ground";
@@ -17,6 +18,9 @@ import { type Play, type Puff, knockOver, moveAlong, poke, popUp, shore } from "
 import type { FreewayPiece } from "../street/listedFreeways";
 import type { Road } from "../street/buildRoads";
 import type { StreetsReply, StreetsRequest } from "./streets.worker";
+
+/** How high something people can climb on is. */
+const ledgeAt = (p: Flat) => cliffAt(p) ?? terraceAt(p);
 
 const WALK_SPEED = 5; // Meters a second. Brisk, because they're drawn far larger than life.
 const HURRY_SPEED = 9;
@@ -362,9 +366,9 @@ export class Crowd {
     this.begin(w, any(actsAt("anywhere", "street")));
   }
 
-  /** Up the bank to the top of Keller Fountain, one person at a time. Only from sides that aren't a cliff. */
+  /** Up to the top of Keller Fountain or onto the steps of the square, one person at a time. Only from sides that aren't a cliff. */
   private climbFountain(w: Walker) {
-    const to = any(lookouts);
+    const to = any(Math.hypot(seats[0][0] - w.x, seats[0][1] - w.y) < 90 ? seats : lookouts);
     const away = Math.hypot(to[0] - w.x, to[1] - w.y);
     if (away > 70 || this.walkers.some((other) => other !== w && (other.up > 0 || other.errand) && Math.hypot(to[0] - other.x, to[1] - other.y) < 40)) return false;
     let before = 0;
