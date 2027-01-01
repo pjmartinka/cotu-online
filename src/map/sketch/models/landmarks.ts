@@ -24,6 +24,7 @@ import { gardens } from "./gardens";
 import { grantStreetPier } from "./grantStreetPier";
 import { harborWall } from "./harborWall";
 import { japaneseGarden } from "./japaneseGarden";
+import { kellerFountain } from "./kellerFountain";
 import { kgw } from "./kgw";
 import { koinCenter } from "./koinCenter";
 import { lanSu } from "./lanSu";
@@ -118,6 +119,7 @@ const landmarks: Landmark[] = [
   pioneer,
   kgw,
   shaarieTorah,
+  kellerFountain,
   lanSu,
   japaneseGarden,
 ];
