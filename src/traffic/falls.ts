@@ -1,11 +1,12 @@
 // Water pouring over the edge at Keller Fountain: streaks and foam, on top of the plain
-// sheets in the model.
+// sheets in the model. And what drips from the bowl of Skidmore Fountain into its pool.
 import type { Cell } from "../map/PictureSheet";
 import type { Corners, Show } from "../map/Quads";
 import type { View } from "../map/View";
 import type { Vec } from "../map/sketch/models/Shapes";
 import { falls } from "../map/sketch/models/kellerFountain";
-import { type Pen, dot } from "../people/draw/pen";
+import { skidmore } from "../map/sketch/models/newMarket";
+import { type Pen, dot, line } from "../people/draw/pen";
 
 /** One picture is a strip of the fall, about WIDE meters across. The bottom is full of foam. */
 export const FALLS_CELL: Cell = { left: -20, top: 0, width: 40, height: 74, detail: 2, count: 8 };
@@ -43,6 +44,49 @@ export function placeFalls(view: View, now: number): { name: string; draw: (pen:
     const [pose, kind] = [(beat + i * 3) % POSES, i % 2];
     return [{ name: `falls ${kind} ${pose}`, draw: (pen) => drawStrip(pen, kind, pose), corners, show: { depth, solid } }];
   });
+}
+
+// Units in a meter, and how much heights and distances on the ground shrink on the screen.
+const DRIP_UNITS = 8;
+const [UPRIGHT, FLAT] = [0.82, 0.574];
+/** (0, 0) is the middle of the bowl. */
+export const DRIPS_CELL: Cell = { left: -36, top: -22, width: 72, height: 96, detail: 3, count: POSES };
+
+/** The same, for Skidmore Fountain. */
+export function placeDrips(view: View, now: number): { name: string; draw: (pen: Pen) => void; corners: Corners; show: Show }[] {
+  const { at, bowl, reach } = skidmore;
+  const scale = 1 / DRIP_UNITS / view.size;
+  const { x, y } = view.place(...at, bowl);
+  if (view.zoom < FROM || x < -200 || y < -200 || x > view.width + 200 || y > view.height + 200) return [];
+  const pose = calm() ? 0 : Math.floor(now * 8) % POSES;
+  const { left, top, width, height } = DRIPS_CELL;
+  const corners = [[left, top], [left + width, top], [left + width, top + height], [left, top + height]].map(([across, down]): [number, number] => [x + across * scale, y + down * scale]);
+  return [{ name: `drips ${pose}`, draw: (pen) => drawDrips(pen, pose), corners, show: { depth: view.depthAt(...at, bowl / 2, reach + 1), solid: Math.min(1, (view.zoom - FROM) * 2) } }];
+}
+
+function drawDrips(pen: Pen, pose: number) {
+  pen.lineCap = "round";
+  const down = (skidmore.bowl - skidmore.pool) * UPRIGHT * DRIP_UNITS;
+  const rim = skidmore.reach * DRIP_UNITS;
+  // A little spout in the middle.
+  const high = 10 + (pose % 2) * 2;
+  line(pen, "#5fa9cf", 4.6, [0, 0], [0, -high]);
+  line(pen, "#eefaff", 2.6, [0, 0], [0, -high]);
+  dot(pen, "#fbfeff", 0, -high, 3.2, 2.6);
+  // Strings of drops, all around the near side of the bowl.
+  for (let i = 0; i < 9; i++) {
+    const turn = ((i + 0.5) / 9) * Math.PI;
+    const [x, y] = [Math.cos(turn) * rim, Math.sin(turn) * rim * FLAT];
+    for (let k = 0; k < 3; k++) {
+      // They pick up speed on the way.
+      const t = ((pose / POSES + i * 0.37 + k) % 3) / 3;
+      const at = y + 2 + t * t * (down - 2);
+      const long = 3 + t * 5;
+      line(pen, "#5fa9cf", 3, [x, at], [x, Math.min(y + down, at + long)]);
+      line(pen, "#f6fcff", 1.7, [x, at], [x, Math.min(y + down, at + long)]);
+    }
+    if ((i + pose) % 2) dot(pen, "#fbfeff", x, y + down, 2.8, 1.5);
+  }
 }
 
 function drawStrip(pen: Pen, kind: number, pose: number) {

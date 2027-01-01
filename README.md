@@ -81,7 +81,7 @@ Every change to the `main` branch is published automatically by
 | Freeway cars and trucks | `src/street/FreewayLife.ts`, and which freeway leads to which in `src/street/FreewayNet.ts` |
 | The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
-| The water pouring over Keller Fountain | `src/traffic/falls.ts` |
+| The water at Keller Fountain and Skidmore Fountain | `src/traffic/falls.ts` |
 | The Montgomery Park sign, and its red light at night | `src/traffic/montgomerySign.ts` |
 | Weather: the board on the signpost, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map, or follows whatever was tapped | `src/map/IdleCamera.ts` |
@@ -368,6 +368,13 @@ Worth reading:
   `src/traffic/falls.ts`. Now and then someone passing by walks up the bank to the top
   (`climbFountain` in `Crowd.ts`), and anyone thrown there lands on it, since `ledgeAt` says
   how high it is. Trees on the near side are left out.
+- **New Market Theater and Skidmore Fountain** (`newMarket.ts`): the theater, the building next
+  door and the line of iron arches stand where the map data and aerial photos have them.
+  We had no picture of the front on First, so its windows and colors are guesses, and so are
+  the heights. The arches are about half again as tall as life, and the fountain about one
+  and a half times as wide and over twice as tall, to show the two figures holding it up. It
+  also stands a meter and a half east of its real spot, out of the way of people walking by.
+  What drips from it is in `src/traffic/falls.ts`.
 - **KGW** (`kgw.ts`), on SW Jefferson: laid out from aerial photos. The station's FCC license
   has the roof at 10 meters and the top of the mast at 33. Here they're 12 and 41, mostly so
   the windows show under their hoods. The sign out front is about twice life size. The back

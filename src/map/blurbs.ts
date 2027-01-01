@@ -36,6 +36,8 @@ export const BLURBS: Record<string, string> = {
   "Montgomery Park": "It was Montgomery Ward’s warehouse. When they renamed it, the sign only needed two new letters.",
   "Wells Fargo Center": "The tallest building in Oregon since 1972. The city soon made rules against another one.",
   "Old Concrete Plant": "Ross Island Sand & Gravel mixed concrete here. Everyone since has only brought paint.",
+  "New Market Theater": "Opera upstairs and groceries downstairs, in the 1870s. Then it was a warehouse, then a garage.",
+  "Skidmore Fountain": "From 1888, for horses, men and dogs. There’s a height for each.",
   "Fireboat Dock": "Station 21 keeps its boats down here, for when the thing on fire is on the river, or in it.",
   "Vera Katz Statue": "Mayor from 1993 to 2005. The esplanade is named for her, so she gets the good seat.",
   "Audrey McCall Beach": "Named for a first lady of Oregon. Volunteers hauled about 19 tons of concrete out of it first.",

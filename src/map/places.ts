@@ -75,6 +75,11 @@ const buildings: Omit<Place, "from">[] = [
   { name: "OMSI", longitude: -122.66545, latitude: 45.50745 },
   { name: "Pittock Mansion", longitude: -122.71617, latitude: 45.52495 },
   { name: "KOIN Tower", longitude: -122.67761, latitude: 45.51317 },
+  { name: "New Market Theater", longitude: -122.67174, latitude: 45.5222 },
+  // The top of the falls, and the pool. Without these it goes by the next park over.
+  { name: "Keller Fountain Park", longitude: -122.67932, latitude: 45.51278, reach: 18, green: true },
+  { name: "Keller Fountain Park", longitude: -122.67902, latitude: 45.51268, reach: 22, green: true },
+  { name: "Skidmore Fountain", longitude: -122.67107, latitude: 45.52241, reach: 10, green: true },
   { name: "Maritime Museum", longitude: -122.66976, latitude: 45.52015 },
   { name: "R2-D2 Building", longitude: -122.67198, latitude: 45.52498 },
   { name: "Overlook Water Tower", longitude: -122.68714, latitude: 45.55674 },

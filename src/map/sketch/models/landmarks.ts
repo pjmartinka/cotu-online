@@ -32,6 +32,7 @@ import { lloyd } from "./lloyd";
 import { mccallBeach } from "./mccallBeach";
 import { montgomeryPark } from "./montgomeryPark";
 import { museumShip } from "./museumShip";
+import { newMarket } from "./newMarket";
 import { newmark } from "./newmark";
 import { niteHawk } from "./niteHawk";
 import { oaksPark } from "./oaksPark";
@@ -119,6 +120,7 @@ const landmarks: Landmark[] = [
   kgw,
   shaarieTorah,
   kellerFountain,
+  newMarket,
   lanSu,
 ];
 
