@@ -24,14 +24,14 @@ const replaces: Landmark["replaces"] = [
   ...([[-844, 422.2], [-843.6, 421.8], [-837.3, 435.6], [-829.8, 415.7], [-809.7, 417.2], [-838.8, 377.7], [-846.5, 398.2], [-850.5, 408], [-817.7, 412.4], [-832.5, 392.1], [-817.9, 431.4]] as Flat[]).map((at) => ({ at, reach: 2 })),
 ];
 
-export const block = (shapes: Shapes, color: number[], box: Box, low: number, high: number) => {
+export const block = (shapes: Shapes, color: number[], box: Box, low: number, high: number, line = main) => {
   shapes.color = color;
-  shapes.prism(outline(main, ...box), low, high);
+  shapes.prism(outline(line, ...box), low, high);
 };
 
-/** A pointed roof from one end of a box to the other, along Main Street or across it. */
-export function gable(shapes: Shapes, [t0, t1, s0, s1]: Box, low: number, high: number, along: boolean, roof: number[], wall: number[]) {
-  const at = (t: number, s: number, z: number) => main.at(t, s, z);
+/** A pointed roof from one end of a box to the other, along a line (Main Street, if it isn't given) or across it. */
+export function gable(shapes: Shapes, [t0, t1, s0, s1]: Box, low: number, high: number, along: boolean, roof: number[], wall: number[], line = main) {
+  const at = (t: number, s: number, z: number) => line.at(t, s, z);
   const [tm, sm] = [(t0 + t1) / 2, (s0 + s1) / 2];
   const [a, b, c, d] = [at(t0, s0, low), at(t1, s0, low), at(t1, s1, low), at(t0, s1, low)];
   const [from, to] = along ? [at(t0, sm, high), at(t1, sm, high)] : [at(tm, s0, high), at(tm, s1, high)];

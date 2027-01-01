@@ -22,13 +22,13 @@ const EAVES = 11;
 const MIDDLE = 5010.2;
 
 /** West, east, north, south. */
-type Box = [x0: number, x1: number, y0: number, y1: number];
+export type Box = [x0: number, x1: number, y0: number, y1: number];
 
 const corners = ([x0, x1, y0, y1]: Box): Flat[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const grow = ([x0, x1, y0, y1]: Box, by: number): Box => [x0 - by, x1 + by, y0 - by, y1 + by];
 const around = (x: number, y: number, r: number): Box => [x - r, x + r, y - r, y + r];
 
-function block(shapes: Shapes, color: number[], box: Box, low: number, high: number, taper = 1) {
+export function block(shapes: Shapes, color: number[], box: Box, low: number, high: number, taper = 1) {
   shapes.color = color;
   shapes.prism(corners(box), low, high, taper);
 }
@@ -48,12 +48,12 @@ function addWalls(shapes: Shapes, box: Box, top: number, kind: "school" | "schoo
 }
 
 /** A roof that slopes in from every side. It ends in a ridge, or flat if there's room left. */
-function addHip(shapes: Shapes, box: Box, low: number, high: number, inset: number) {
+export function addHip(shapes: Shapes, box: Box, low: number, high: number, inset: number, color = SLATE) {
   const [x0, x1, y0, y1] = grow(box, 0.7);
   const [dx, dy] = [Math.min(inset, (x1 - x0) / 2), Math.min(inset, (y1 - y0) / 2)];
   const lower = corners([x0, x1, y0, y1]);
   const upper = corners([x0 + dx, x1 - dx, y0 + dy, y1 - dy]);
-  shapes.color = SLATE;
+  shapes.color = color;
   lower.forEach((a, i) => {
     const j = (i + 1) % 4;
     shapes.polygon([[...lower[j], low], [...a, low], [...upper[i], high], [...upper[j], high]], true);

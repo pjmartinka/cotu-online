@@ -4,6 +4,7 @@
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";
 import type { Landmark } from "./landmark";
+import { LETTERS, type Surface, spray } from "./lettering";
 import { Axis, type Shapes, type Vec, outline } from "./Shapes";
 
 const WHITE = rgb("#fbf8f0");
@@ -194,24 +195,11 @@ function addDrive(shapes: Shapes) {
   };
   panel("#2f5a86", 0.3, 2.6);
   panel("#3f8d57", 2.6, 5.4);
-  const letters: Flat[][][] = [
-    [[[0, 0], [0, 1]], [[1, 1], [0, 0.4]], [[0.35, 0.6], [1, 0]]],
-    [[[1, 0.85], [0.5, 1], [0, 0.7], [0, 0.3], [0.5, 0], [1, 0.15], [1, 0.5], [0.55, 0.5]]],
-    [[[0, 1], [0.25, 0], [0.5, 0.7], [0.75, 0], [1, 1]]],
-    [[[0.5, 0.53], [0.05, 0.75], [0.5, 1], [0.95, 0.75], [0.5, 0.53], [0, 0.25], [0.5, 0], [1, 0.25], [0.5, 0.53]]],
-  ];
   shapes.color = WHITE;
-  letters.forEach((strokes, i) => {
-    shapes.newPart();
-    const r = 0.17;
-    for (const stroke of strokes) {
-      for (let k = 1; k < stroke.length; k++) {
-        const [[u0, v0], [u1, v1]] = [stroke[k - 1], stroke[k]].map(([u, v]): Flat => [0.55 + i * 1.33 + u * 0.95, 3.15 + v * 1.7]);
-        const long = Math.hypot(u1 - u0, v1 - v0);
-        const [du, dv] = [((u1 - u0) / long) * r, ((v1 - v0) / long) * r];
-        shapes.polygon([sign.at(u0 - du - dv, 0.5, v0 - dv + du), sign.at(u1 + du - dv, 0.5, v1 + dv + du), sign.at(u1 + du + dv, 0.5, v1 + dv - du), sign.at(u0 - du + dv, 0.5, v0 - dv - du)]);
-      }
-    }
+  shapes.newPart();
+  const face: Surface = (across, up, out) => sign.at(across, 0.4 + out, up);
+  [..."KGW8"].forEach((letter, i) => {
+    for (const stroke of LETTERS[letter]) spray(shapes, face, stroke.map(([u, v]): Flat => [0.55 + i * 1.33 + u * 0.95, 3.15 + v * 1.7]), 0.34, 0.1);
   });
 }
 

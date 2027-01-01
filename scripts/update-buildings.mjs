@@ -63,6 +63,8 @@ function readAddress(text) {
     .replace(/(^|[ '-])([a-z])/g, (all) => all.toUpperCase())
     .replace(/\bMc([a-z])/g, (_, letter) => `Mc${letter.toUpperCase()}`);
   const full = `${side.toUpperCase()} ${name}`;
+  // The Nite Hawk, which the list files under the other end of its lot.
+  if (full === "N Interstate Ave" && number === "6403") return { number: 6423, street: full };
   // The list still has the old name of this one.
   return { number: Number(number), street: full === "SW Stark St" ? "SW Harvey Milk St" : full };
 }

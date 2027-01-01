@@ -6,6 +6,7 @@ import { type Flat, fromMeters } from "../../ground";
 import type { Landmark } from "./landmark";
 import { artMuseum } from "./artMuseum";
 import { bench } from "./bench";
+import { bethIsrael } from "./bethIsrael";
 import { bigPink } from "./bigPink";
 import { broadwayTower } from "./broadwayTower";
 import { bunyan } from "./bunyan";
@@ -16,6 +17,7 @@ import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
 import { dumbbell } from "./dumbbell";
 import { fireboatDock } from "./fireboatDock";
+import { firstPresbyterian } from "./firstPresbyterian";
 import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { harborWall } from "./harborWall";
@@ -27,9 +29,11 @@ import { mccallBeach } from "./mccallBeach";
 import { montgomeryPark } from "./montgomeryPark";
 import { museumShip } from "./museumShip";
 import { newmark } from "./newmark";
+import { niteHawk } from "./niteHawk";
 import { oaksPark } from "./oaksPark";
 import { omsi } from "./omsi";
 import { pantoneWall } from "./pantoneWall";
+import { peninsulaPark } from "./peninsulaPark";
 import { pioneer } from "./pioneer";
 import { pittockMansion } from "./pittockMansion";
 import { plainBuildings } from "./plainBuildings";
@@ -99,6 +103,10 @@ const landmarks: Landmark[] = [
   laurelhurstTheater,
   concretePlant,
   franklin,
+  niteHawk,
+  firstPresbyterian,
+  bethIsrael,
+  peninsulaPark,
   pioneer,
   kgw,
   shaarieTorah,
