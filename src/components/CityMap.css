@@ -189,6 +189,14 @@
   margin: 2px 0 0 -8px;
 }
 
+/* Lettered like the names on the map, with nothing behind it. */
+.outlined {
+  color: var(--paper);
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+
 .following {
   position: absolute;
   bottom: var(--above-dock);
@@ -196,26 +204,18 @@
   transform: translateX(-50%);
   margin: 0;
   padding: 4px 16px 6px;
-  border-radius: 16px;
-  background: rgb(43 42 53 / 0.82);
-  color: var(--paper);
-  font-size: 1.15rem;
+  font-size: 1.3rem;
   pointer-events: none;
 }
 
-/* Just under whoever was tapped, and never off the screen. */
+/* Under whoever was tapped. */
 .tap-hint {
   position: absolute;
-  top: min(var(--y) + 66px, 100dvh - 190px);
-  left: clamp(116px, var(--x), 100vw - 116px);
-  transform: translateX(-50%);
+  top: 0;
+  left: 0;
   width: max-content;
   margin: 0;
-  padding: 3px 13px 5px;
-  border-radius: 14px;
-  background: rgb(43 42 53 / 0.82);
-  color: var(--paper);
-  font-size: 1.05rem;
+  font: 1.15rem/1.2 var(--font);
   pointer-events: none;
 }
 
@@ -225,10 +225,9 @@
   max-width: calc(100vw - 24px);
   padding: 4px 18px 6px;
   border: 0;
-  border-radius: 16px;
-  background: rgb(43 42 53 / 0.82);
+  background: none;
   color: var(--paper);
-  font-size: 1.15rem;
+  font-size: 1.3rem;
   line-height: 1.2;
   pointer-events: auto;
 }

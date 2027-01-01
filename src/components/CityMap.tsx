@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EventMarkers } from "../events/EventMarkers";
 import type { GameSigns } from "../games/GameSigns";
 import { type TownEvent, isOn } from "../events/events";
@@ -54,7 +54,6 @@ const FAVORITE_RADIUS = 130;
 const EVENT_ZOOM = 16.7;
 const NOTHING: TownEvent[] = [];
 const TAP_LINE = 8000; // Milliseconds to show who was tapped.
-const HINT_TIME = 3500;
 
 // Down the screen, in the map's own directions.
 const TOWARD_US = Math.PI / 2 + (START.bearing * Math.PI) / 180;
@@ -105,8 +104,6 @@ export function CityMap() {
   const [box, setBox] = useState<"request" | "about" | "invite" | "device">();
   /** Someone who was just tapped. */
   const [tappedId, setTappedId] = useState<string>();
-  /** Says how to get to a friend's card, the first time one is tapped. */
-  const [hint, setHint] = useState<{ x: number; y: number }>();
   /** Whose card is open. */
   const [cardId, setCardId] = useState<string>();
   /** The box for giving my character something to say, when it's open. */
@@ -146,7 +143,7 @@ export function CityMap() {
       };
       let lastTap = { id: "", at: 0 };
       let hinted = false;
-      made.hands.onTap = (walker, { x, y }) => {
+      made.hands.onTap = (walker) => {
         const { id, near } = walker.person;
         const now = performance.now();
         const twice = lastTap.id === id && now - lastTap.at < DOUBLE_TAP;
@@ -156,7 +153,9 @@ export function CityMap() {
         setMenu(undefined);
         setTappedId(walker.isMe ? undefined : id);
         const isFriend = !walker.isMe && near === 1;
-        setHint(isFriend && !hinted ? { x, y } : undefined);
+        // Said once, the first time a friend is tapped.
+        if (isFriend && !hinted) made.people.hint.show(walker, "Double tap for settings");
+        else made.people.hint.hide();
         hinted ||= isFriend;
         // Friends have no line to tap, so this is the way to their card.
         setCardId(twice && !walker.isMe ? id : undefined);
@@ -273,12 +272,6 @@ export function CityMap() {
     const timer = window.setTimeout(() => setTappedId(undefined), TAP_LINE);
     return () => window.clearTimeout(timer);
   }, [tappedId]);
-
-  useEffect(() => {
-    if (!hint) return;
-    const timer = window.setTimeout(() => setHint(undefined), HINT_TIME);
-    return () => window.clearTimeout(timer);
-  }, [hint]);
 
   const picked = useMemo(() => events?.find(({ id }) => panel && id === pickedId), [events, panel, pickedId]);
 
@@ -662,14 +655,10 @@ export function CityMap() {
 
       {shown && line && !card && !saying && !searching && stage === "play" && !panel && !here && !box && !menu &&
         (shown.near ? (
-          <button type="button" className="following" data-stays onClick={() => setCardId(shown.id)}>{line}</button>
+          <button type="button" className="following outlined" data-stays onClick={() => setCardId(shown.id)}>{line}</button>
         ) : (
-          <p className="following">{line}</p>
+          <p className="following outlined">{line}</p>
         ))}
-
-      {hint && !card && !menu && stage === "play" && !panel && !box && !searching && (
-        <p className="tap-hint" style={{ "--x": `${hint.x}px`, "--y": `${hint.y}px` } as CSSProperties}>Double tap for settings</p>
-      )}
 
       {trouble !== "ok" && (stage === "play" || stage === "welcome") && (
         <div className="trouble" role="status">

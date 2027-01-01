@@ -10,6 +10,7 @@ import type { Puff } from "./play";
 import { REACH, isOnTop, isShaky } from "./piles";
 import { LINE, Web } from "./Web";
 import { SpeechBubbles } from "./SpeechBubbles";
+import { TapHint } from "./TapHint";
 import { WATER } from "./buildGround";
 import { hasWords } from "./draw/body";
 import { ACTS, BEATS, drawAct } from "./draw/acts";
@@ -77,6 +78,7 @@ export class PeopleLayer implements CustomLayerInterface {
   private gl!: WebGL2RenderingContext;
   private quads!: Quads;
   private bubbles!: SpeechBubbles;
+  hint!: TapHint;
   private sheet?: PictureSheet<Picture>;
   private sheetFor = "";
   private lastTime = 0;
@@ -100,12 +102,15 @@ export class PeopleLayer implements CustomLayerInterface {
     this.quads = new Quads(this.gl, this.city);
     this.bubbles?.remove();
     this.bubbles = new SpeechBubbles(map.getContainer(), () => map.triggerRepaint());
+    this.hint?.remove();
+    this.hint = new TapHint(map.getContainer(), () => map.triggerRepaint());
   }
 
   onRemove() {
     clearTimeout(this.timer);
     this.quads.remove();
     this.bubbles.remove();
+    this.hint.remove();
     this.sheet?.remove();
   }
 
@@ -221,6 +226,7 @@ export class PeopleLayer implements CustomLayerInterface {
     this.placed = solid < 0.5 ? [] : placed;
     if (solid < 0.5) this.ballSpots = this.petSpots = [];
     const tall = heightAt(view.zoom);
+    this.hint.update(this.placed);
     this.bubbles.update(this.placed, view, tall, (walker) => !walker.isMe && walker !== this.followed && this.behindBuilding(walker, tall));
 
     // Keeps things moving, at half the usual pace to go easy on the battery.
