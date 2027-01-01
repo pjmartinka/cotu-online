@@ -12,7 +12,7 @@ const SIDES = ["south", "east"] as const;
 const [W, H] = [long(FACES.south), (SIGN.top - SIGN.low) * 10];
 export const POWELLS_CELLS: Record<Kind, Cell> = { powells: cell(W, SIGN, 2.2, SIDES.length * (STEPS + 1) + 2) };
 
-/** What's on: the book club's books, for anyone who knows. */
+/** What the board on each side says. */
 const SHOWING = { south: ["BOOK CLUB 7:30", "LATHE OF HEAVEN"], east: ["THE LUMINARIES", "YES ALL OF IT"] };
 
 export function drawPowellsPart(pen: Pen, _kind: Kind, name: string) {
