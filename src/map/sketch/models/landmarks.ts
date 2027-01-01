@@ -11,6 +11,7 @@ import { broadwayTower } from "./broadwayTower";
 import { bunyan } from "./bunyan";
 import { concretePlant } from "./concretePlant";
 import { courthouse } from "./courthouse";
+import { darigold } from "./darigold";
 import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
 import { dumbbell } from "./dumbbell";
@@ -92,6 +93,7 @@ const landmarks: Landmark[] = [
   salmonSprings,
   taborReservoirs,
   bench,
+  darigold,
   laurelhurstTheater,
   concretePlant,
   franklin,

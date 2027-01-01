@@ -30,6 +30,7 @@ export const BLURBS: Record<string, string> = {
   "First Congregational Church": "Venetian Gothic from the 1890s, a long way from Venice.",
   "Portland Art Museum": "The oldest art museum in the Northwest, founded in 1892.",
   "Oaks Park": "Rides since 1905. The roller rink’s floor can float when the river floods.",
+  Darigold: "A dairy since 1945. The sign goes around so that everybody gets a turn.",
   "Montgomery Park": "It was Montgomery Ward’s warehouse. When they renamed it, the sign only needed two new letters.",
   "Wells Fargo Center": "The tallest building in Oregon since 1972. The city soon made rules against another one.",
   "Old Concrete Plant": "Ross Island Sand & Gravel mixed concrete here. Everyone since has only brought paint.",
