@@ -9,11 +9,13 @@ import { bench } from "./bench";
 import { bigPink } from "./bigPink";
 import { broadwayTower } from "./broadwayTower";
 import { bunyan } from "./bunyan";
+import { concretePlant } from "./concretePlant";
 import { courthouse } from "./courthouse";
 import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
 import { dumbbell } from "./dumbbell";
 import { fireboatDock } from "./fireboatDock";
+import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { harborWall } from "./harborWall";
 import { koinCenter } from "./koinCenter";
@@ -90,6 +92,8 @@ const landmarks: Landmark[] = [
   taborReservoirs,
   bench,
   laurelhurstTheater,
+  concretePlant,
+  franklin,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

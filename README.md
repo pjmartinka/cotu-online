@@ -346,6 +346,16 @@ Worth reading:
   sunset to sunrise, in the neon colors from
   [photos](https://commons.wikimedia.org/wiki/Category:Marquees_(signage)_in_Portland,_Oregon).
   The fan folding up and opening again every 24 seconds is ours, and so are the movies.
+- **The old concrete plant** (`concretePlant.ts`), at the top of the Springwater Corridor:
+  the map data only has its long low building, so the rest is laid out from aerial photos,
+  with heights judged from a picture. The silo by the path is fatter than life, and the
+  long belt in the river is swung to the east, because in life it lines up with our view
+  and looks like a pole. All the graffiti is made up. Don't copy real tags.
+- **Franklin High School** (`franklin.ts`): on its real outlines, with heights guessed from an
+  aerial picture. The clock tower is about half again as tall as in life, and the statue of
+  Ben Franklin twice as big. The front door with the columns is on the far side, so we only
+  see the one by the lawn. `replaces` lists the school several times, because the edge of a
+  map square cuts its outline into pieces.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is

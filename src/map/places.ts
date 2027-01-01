@@ -126,6 +126,18 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Reservoir 6 Gatehouse", longitude: -122.59904, latitude: 45.51133, reach: 12 },
   { name: "Reservoir 6 Gatehouse", longitude: -122.60125, latitude: 45.5113, reach: 12 },
   { name: "Laurelhurst Theater", longitude: -122.63752, latitude: 45.52324 },
+  // From the gate down to the south end.
+  { name: "Old Concrete Plant", longitude: -122.66223, latitude: 45.50385, reach: 18 },
+  { name: "Old Concrete Plant", longitude: -122.66222, latitude: 45.50357, reach: 12 },
+  { name: "Old Concrete Plant", longitude: -122.66215, latitude: 45.50342, reach: 18 },
+  { name: "Old Concrete Plant", longitude: -122.66236, latitude: 45.50296, reach: 15 },
+  { name: "Old Concrete Plant", longitude: -122.66222, latitude: 45.50280, reach: 14 },
+  { name: "Old Concrete Plant", longitude: -122.66195, latitude: 45.50277, reach: 14 },
+  { name: "Old Concrete Plant", longitude: -122.66182, latitude: 45.50256, reach: 11 },
+  { name: "Old Concrete Plant", longitude: -122.66254, latitude: 45.50279, reach: 13 },
+  { name: "Old Concrete Plant", longitude: -122.66211, latitude: 45.50253, reach: 18 },
+  { name: "Old Concrete Plant", longitude: -122.66193, latitude: 45.50230, reach: 20 },
+  { name: "Franklin High School", longitude: -122.60697, latitude: 45.50225 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
