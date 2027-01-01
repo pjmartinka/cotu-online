@@ -72,6 +72,7 @@ Every change to the `main` branch is published automatically by
 | The made-up events | `src/events/events.ts` |
 | The rides moving at Oaks Park | `src/traffic/rides.ts` |
 | The loaf turning on the bakery roof | `src/traffic/loafSign.ts` |
+| The sign turning on top of the Darigold dairy | `src/traffic/darigoldSign.ts` |
 | The small finds that open other games | `src/games/GameSigns.ts` |
 | Places that calendar events can name | `src/events/calendar.ts` |
 | The script inside the Google Sheet | `sheet/town.gs` |
@@ -308,6 +309,9 @@ Worth reading:
   top. The order it lights up in and its neon color are guesses. PacWest Center, two
   blocks south, is 98 meters here instead of 127, because it would hide the sign. The
   bell tower is stouter and a bit taller than life, and the dome is bigger.
+- **Pioneer Courthouse and Pioneer Place** (`pioneer.ts`): placed from the map data and
+  the city's 2024 aerial photo. The cupola, the glass pyramid and the glass dome are
+  taller than life, so they show from farther out. Heights are guessed from pictures.
 - **Portland Art Museum** (`artMuseum.ts`): the red brick front, the old Masonic temple
   and the frosted glass [Rothko Pavilion](https://en.wikipedia.org/wiki/Rothko_Pavilion)
   between them, on the same line along Main Street. The pavilion is newer than most
@@ -341,6 +345,11 @@ Worth reading:
 - **The bench** (`bench.ts`), on the lawn between those reservoirs: twice life size and still
   very small. It has no name or label on purpose, and nobody stops to do anything near it
   (`byTheBench`, used in `Crowd.ts`).
+- **The Laurelhurst Theater** (`laurelhurstTheater.ts`): the sign is about half again its
+  real size. Its faces are in `src/traffic/laurelhurstSign.ts`, painted by day and lit from
+  sunset to sunrise, in the neon colors from
+  [photos](https://commons.wikimedia.org/wiki/Category:Marquees_(signage)_in_Portland,_Oregon).
+  The fan folding up and opening again every 24 seconds is ours. Peter picked the movies.
 - **The old concrete plant** (`concretePlant.ts`), at the top of the Springwater Corridor:
   the map data only has its long low building, so the rest is laid out from aerial photos,
   with heights judged from a picture. The silo by the path is fatter than life, and the
@@ -363,10 +372,26 @@ Worth reading:
   each side of the deck, and two sets of four back to blocks on shore. The deck is level with
   the ground, so people can walk on it, and its edges go below zero like the harbor wall. How
   far the mast leans is a guess.
+- **First Presbyterian Church** (`firstPresbyterian.ts`): on its real outline, with the garden
+  over its parking garage. The spire is about 10 meters taller than in life, and stouter.
+- **Congregation Beth Israel** (`bethIsrael.ts`): the synagogue, and its school across the
+  courtyard. The dome and entrance towers are a little taller than in life, and the other
+  heights are guessed from a picture. The trees in front of it are left out, and the
+  apartments across Flanders are drawn 20 meters tall instead of 48, or they'd hide it.
+- **Peninsula Park** (`peninsulaPark.ts`): the sunken rose garden, its fountain and its
+  bandstand, laid out from map data and aerial photos. One quarter is described and
+  mirrored to the others. The floor goes below zero, like the harbor wall. There are far
+  fewer roses than in life, each much bigger, and their colors, the heights and the
+  fountain's spray (`src/traffic/fountain.ts`) are guesses. The big trees on the south side
+  are left out, since they'd hide the roses.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is
   down, worked out from the clock. Heights are guessed from a picture.
+- **Darigold** (`darigold.ts`), on SE 6th: plain blocks on their outlines from an aerial photo,
+  with heights guessed from a picture. The round sign on the tower is about twice life size,
+  and its lettering and speed are guesses. The concrete tower next door is from when this
+  was the Dairy Cooperative.
 - **Oaks Park** (`oaksPark.ts`): the coaster, AtmosFEAR and the Ferris wheel are all
   about a quarter bigger than life. They stand where the map data has them, except that
   the Ferris wheel's spot is worked out from an aerial picture. In life the wheel is almost

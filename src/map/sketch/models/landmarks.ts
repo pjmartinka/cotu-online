@@ -6,21 +6,25 @@ import { type Flat, fromMeters } from "../../ground";
 import type { Landmark } from "./landmark";
 import { artMuseum } from "./artMuseum";
 import { bench } from "./bench";
+import { bethIsrael } from "./bethIsrael";
 import { bigPink } from "./bigPink";
 import { broadwayTower } from "./broadwayTower";
 import { bunyan } from "./bunyan";
 import { concretePlant } from "./concretePlant";
 import { courthouse } from "./courthouse";
+import { darigold } from "./darigold";
 import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
 import { dumbbell } from "./dumbbell";
 import { fireboatDock } from "./fireboatDock";
 import { fortVancouver } from "./fortVancouver";
+import { firstPresbyterian } from "./firstPresbyterian";
 import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { grantStreetPier } from "./grantStreetPier";
 import { harborWall } from "./harborWall";
 import { koinCenter } from "./koinCenter";
+import { laurelhurstTheater } from "./laurelhurstTheater";
 import { lloyd } from "./lloyd";
 import { mccallBeach } from "./mccallBeach";
 import { montgomeryPark } from "./montgomeryPark";
@@ -29,6 +33,8 @@ import { newmark } from "./newmark";
 import { oaksPark } from "./oaksPark";
 import { omsi } from "./omsi";
 import { pantoneWall } from "./pantoneWall";
+import { peninsulaPark } from "./peninsulaPark";
+import { pioneer } from "./pioneer";
 import { pittockMansion } from "./pittockMansion";
 import { plainBuildings } from "./plainBuildings";
 import { revolutionHall } from "./revolutionHall";
@@ -93,11 +99,17 @@ const landmarks: Landmark[] = [
   salmonSprings,
   taborReservoirs,
   bench,
+  darigold,
+  laurelhurstTheater,
   concretePlant,
   franklin,
   fortVancouver,
   salmonTower,
   grantStreetPier,
+  firstPresbyterian,
+  bethIsrael,
+  peninsulaPark,
+  pioneer,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

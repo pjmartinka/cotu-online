@@ -1,5 +1,5 @@
 // The Salmon Run bell tower in Esther Short Park, Vancouver: brick, bells, four clocks and
-// a salmon on the very top. It stands on its real outline, but it's half again as tall as
+// a salmon on the very top. It stands on its real outline, but it's about 1.7 times as tall as
 // life, and the salmon are bigger still.
 import type { Flat } from "../../ground";
 import { rgb } from "../../palette";

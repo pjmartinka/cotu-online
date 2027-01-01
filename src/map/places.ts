@@ -125,6 +125,8 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Reservoir 5 Gatehouse", longitude: -122.59747, latitude: 45.51163, reach: 12 },
   { name: "Reservoir 6 Gatehouse", longitude: -122.59904, latitude: 45.51133, reach: 12 },
   { name: "Reservoir 6 Gatehouse", longitude: -122.60125, latitude: 45.5113, reach: 12 },
+  { name: "Darigold", longitude: -122.65925, latitude: 45.5032 },
+  { name: "Laurelhurst Theater", longitude: -122.63752, latitude: 45.52324 },
   // From the gate down to the south end.
   { name: "Old Concrete Plant", longitude: -122.66223, latitude: 45.50385, reach: 18 },
   { name: "Old Concrete Plant", longitude: -122.66222, latitude: 45.50357, reach: 12 },
@@ -156,6 +158,13 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Salmon Run Bell Tower", longitude: -122.67438, latitude: 45.62589, reach: 14 },
   { name: "Grant Street Pier", longitude: -122.68103, latitude: 45.62372, reach: 20 },
   { name: "Grant Street Pier", longitude: -122.68125, latitude: 45.62363, reach: 14 },
+  { name: "First Presbyterian Church", longitude: -122.6843, latitude: 45.52112 },
+  { name: "Congregation Beth Israel", longitude: -122.69092, latitude: 45.52602 },
+  { name: "Peninsula Park Rose Garden", longitude: -122.67361, latitude: 45.56712, reach: 50, green: true },
+  { name: "Peninsula Park Bandstand", longitude: -122.67361, latitude: 45.56769, reach: 13 },
+  { name: "Pioneer Courthouse", longitude: -122.67838, latitude: 45.51863 },
+  { name: "Pioneer Place", longitude: -122.67727, latitude: 45.51834 },
+  { name: "Pioneer Place", longitude: -122.67625, latitude: 45.51806 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 
