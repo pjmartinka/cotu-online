@@ -199,6 +199,19 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Portland Japanese Garden", longitude: -122.70865, latitude: 45.51905, reach: 14, green: true },
   { name: "Umami Cafe", longitude: -122.70845, latitude: 45.51905 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
+  // Each quarter of the block.
+  { name: "Powell's City of Books", longitude: -122.68142, latitude: 45.52320 },
+  { name: "Powell's City of Books", longitude: -122.68181, latitude: 45.52319 },
+  { name: "Powell's City of Books", longitude: -122.68143, latitude: 45.52347 },
+  { name: "Powell's City of Books", longitude: -122.68182, latitude: 45.52347 },
+  { name: "Crystal Ballroom", longitude: -122.6848, latitude: 45.52271 },
+  { name: "The Armory", longitude: -122.68165, latitude: 45.52418 },
+  // The brewhouse, the tanks, the smokestack, and the two across the courtyard.
+  { name: "Weinhard Brewhouse", longitude: -122.68294, latitude: 45.52315 },
+  { name: "Weinhard Brewhouse", longitude: -122.68274, latitude: 45.52313 },
+  { name: "Weinhard Brewhouse", longitude: -122.68285, latitude: 45.52336 },
+  { name: "Weinhard Brewhouse", longitude: -122.68296, latitude: 45.52352 },
+  { name: "Weinhard Brewhouse", longitude: -122.68278, latitude: 45.52352 },
 ];
 
 /** What the map data calls some places above, so nothing gets named twice. */
@@ -206,6 +219,8 @@ export const OUR_NAMES: Record<string, string> = {
   "Arlene Schnitzer Concert Hall": "The Schnitz",
   "The Old Church Concert Hall": "The Old Church",
   "Newmark Theatre": "The Newmark",
+  "The Armory (Portland, Oregon)": "The Armory",
+  "Portland Center Stage at The Armory": "The Armory",
   "Chapman Elementary School": "Chapman School",
   "Contact Station": "Fort Vancouver",
   "Fort Vancouver National Historic Site": "Fort Vancouver",

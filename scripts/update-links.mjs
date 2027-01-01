@@ -35,6 +35,7 @@ const CORRECTED = {
   "Vera Katz Eastbank Esplanade": "https://www.portland.gov/parks/eastbank-esplanade",
   "Washington Park": "https://www.portland.gov/parks/washington-park",
   "Rose Garden": "https://www.portland.gov/parks/washington-park-international-rose-test-garden",
+  "The Armory": "https://www.pcs.org",
   "Bagdad": "https://www.mcmenamins.com/bagdad-theater-pub",
   "Ladd’s Circle": "https://www.portland.gov/parks/ladd-circle-park-and-rose-gardens",
   "Montgomery Park": "",

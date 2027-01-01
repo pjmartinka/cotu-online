@@ -4,17 +4,20 @@
 import { controlHouses } from "./bridges";
 import { type Flat, fromMeters } from "../../ground";
 import type { Landmark } from "./landmark";
+import { armory } from "./armory";
 import { artMuseum } from "./artMuseum";
 import { bagdadTheater } from "./bagdadTheater";
 import { bench } from "./bench";
 import { bethIsrael } from "./bethIsrael";
 import { bigPink } from "./bigPink";
+import { brewhouse } from "./brewhouse";
 import { broadwayTower } from "./broadwayTower";
 import { bunyan } from "./bunyan";
 import { centralLibrary } from "./centralLibrary";
 import { commonwealth } from "./commonwealth";
 import { concretePlant } from "./concretePlant";
 import { courthouse } from "./courthouse";
+import { crystalBallroom } from "./crystalBallroom";
 import { darigold } from "./darigold";
 import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
@@ -49,6 +52,7 @@ import { peninsulaPark } from "./peninsulaPark";
 import { pioneer } from "./pioneer";
 import { pittockMansion } from "./pittockMansion";
 import { plainBuildings } from "./plainBuildings";
+import { powells } from "./powells";
 import { revolutionHall } from "./revolutionHall";
 import { riverHotel } from "./riverHotel";
 import { swiftRoosts } from "./roosts";
@@ -136,6 +140,10 @@ const landmarks: Landmark[] = [
   newMarket,
   lanSu,
   japaneseGarden,
+  powells,
+  crystalBallroom,
+  armory,
+  brewhouse,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

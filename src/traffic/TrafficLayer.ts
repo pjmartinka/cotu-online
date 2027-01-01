@@ -13,6 +13,7 @@ import { MARQUEE_CELL, drawMarqueePart, marqueeParts, placeMarquee } from "./sch
 import { LETTER_CELL, drawLetter, isSunDown, placeLetters } from "./montgomerySign";
 import { BAGDAD_CELLS, drawBagdadPart, placeBagdad } from "./bagdadSign";
 import { HOLLYWOOD_CELLS, drawHollywoodPart, placeHollywood } from "./hollywoodSign";
+import { POWELLS_CELLS, drawPowellsPart, placePowells } from "./powellsSign";
 import { THEATER_CELLS, drawTheaterPart, placeTheater } from "./laurelhurstSign";
 import type { Piece } from "./neon";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
@@ -35,7 +36,7 @@ const CELLS: Record<Picture, Cell> = {
   ...JACKSON_CELLS,
 };
 // The movie theaters have a sheet of their own, or they would crowd the buses into smaller drawings.
-const THEATERS = { ...THEATER_CELLS, ...HOLLYWOOD_CELLS, ...BAGDAD_CELLS };
+const THEATERS = { ...THEATER_CELLS, ...HOLLYWOOD_CELLS, ...BAGDAD_CELLS, ...POWELLS_CELLS };
 
 // So does the water at the fountains.
 const WATERS = { falls: FALLS_CELL, drips: DRIPS_CELL };
@@ -258,6 +259,7 @@ export class TrafficLayer implements CustomLayerInterface {
     add(placeTheater(view, solid, now, lit), drawTheaterPart);
     add(placeHollywood(view, solid, now, lit), drawHollywoodPart);
     add(placeBagdad(view, solid, now, lit), drawBagdadPart);
+    add(placePowells(view, solid, now, lit), drawPowellsPart);
   }
 
   private addJackson(view: View, now: number) {

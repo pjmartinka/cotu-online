@@ -54,6 +54,8 @@ export const BLURBS: Record<string, string> = {
   "Oregon Zoo": "It began in the 1880s with a pharmacist who had two bears and not enough room.",
   "Portland Japanese Garden": "Raked gravel, koi and maples, up the hill from the roses.",
   "Lan Su Chinese Garden": "A walled city block, put together by craftspeople from Suzhou, Portland’s sister city.",
+  "The Armory": "Built in 1891 to drill the National Guard. Since 2006, any guns have been props.",
+  "Weinhard Brewhouse": "Henry Weinhard offered to run beer from here through Skidmore Fountain on its first day. Nobody took him up on it.",
   "Pioneer Courthouse": "From 1875, and still at it. The oldest federal building in the Northwest.",
   "Pioneer Place": "Two glass roofs and a bridge over Fourth, so you can shop all winter without meeting the weather.",
   "Portland City Hall": "From 1895. The mayor has worked in stranger buildings since.",

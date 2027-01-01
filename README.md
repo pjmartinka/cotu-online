@@ -81,6 +81,7 @@ Every change to the `main` branch is published automatically by
 | Freeway cars and trucks | `src/street/FreewayLife.ts`, and which freeway leads to which in `src/street/FreewayNet.ts` |
 | The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
+| The marquee at Powell's, and what it says | `src/traffic/powellsSign.ts` |
 | The water at Keller Fountain and Skidmore Fountain | `src/traffic/falls.ts` |
 | The Montgomery Park sign, and its red light at night | `src/traffic/montgomerySign.ts` |
 | The bulbs and the clock on Jackson Tower | `src/traffic/jacksonLights.ts` |
@@ -369,6 +370,18 @@ Worth reading:
   with heights judged from a picture. The silo by the path is fatter than life, and the
   long belt in the river is swung to the east, because in life it lines up with our view
   and looks like a pole. All the graffiti is made up. Don't copy real tags.
+- **Powell's** (`powells.ts`): the marquee on the corner of 10th is about half again its real
+  size, with faces in `src/traffic/powellsSign.ts`. What it says is made up; change `SHOWING`
+  there. Layouts of this and the next three are from the map data, the city's outlines and
+  aerial photos. No street photos were at hand, so colors, windows and the look of the sign are
+  from written descriptions and memory, and most heights are guesses.
+- **The Crystal Ballroom** (`crystalBallroom.ts`): the arched windows face north in life, so the
+  back wall has a copy of them. The dancers are ours. The shops behind it are drawn at 6 meters,
+  not 15, to keep the windows in view.
+- **The Armory** (`armory.ts`): the turrets on 10th are about twice as stout as life. The Henry, the
+  condos next door, is drawn at 16 meters instead of 51, or it would hide the roof.
+- **The Weinhard Brewhouse** (`brewhouse.ts`): the smokestack is 45 meters. In life it's 29, and the
+  brewhouse would hide it from here.
 - **Franklin High School** (`franklin.ts`): on its real outlines, with heights guessed from an
   aerial picture. The clock tower is about half again as tall as in life, and the statue of
   Ben Franklin twice as big. The front door with the columns is on the far side, so we only
