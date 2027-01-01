@@ -82,8 +82,12 @@ Every change to the `main` branch is published automatically by
 | Freeway cars and trucks | `src/street/FreewayLife.ts`, and which freeway leads to which in `src/street/FreewayNet.ts` |
 | The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
+<<<<<<< HEAD
 | The marquee at Powell's, and what it says | `src/traffic/powellsSign.ts` |
 | The water at Keller Fountain and Skidmore Fountain | `src/traffic/falls.ts` |
+=======
+| The water at Keller Fountain, Skidmore Fountain and Pioneer Courthouse Square | `src/traffic/falls.ts` |
+>>>>>>> origin/main
 | The Montgomery Park sign, and its red light at night | `src/traffic/montgomerySign.ts` |
 | The bulbs and the clock on Jackson Tower | `src/traffic/jacksonLights.ts` |
 | Weather: the board on the signpost, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
@@ -317,6 +321,18 @@ Worth reading:
 - **Pioneer Courthouse and Pioneer Place** (`pioneer.ts`): placed from the map data and
   the city's 2024 aerial photo. The cupola, the glass pyramid and the glass dome are
   taller than life, so they show from farther out. Heights are guessed from pictures.
+- **Pioneer Courthouse Square** (`courthouseSquare.ts`): laid out from the city's 2012 and
+  2024 aerial photos. In life the block slopes. Here the corner by Broadway and Yamhill is a
+  low terrace, which the steps climb to, and there are 7 of them, not two dozen. People
+  sometimes sit there (`seats`), and `terraceAt` gives the height to stand at. Heights are
+  guessed, which columns are broken and where the toppled one lies are made up, and "Allow
+  Me" is half again life size. The Weather Machine always shows its sun. The real one only
+  does at noon, and only if it will be clear. Two office buildings toward the river are
+  drawn at about 60% of their height, or they would hide the steps.
+- **Mill Ends Park** (`millEnds.ts`): two feet across, as in life, so it's about 6 pixels wide
+  at the closest zoom. Peter wants it that way, so don't enlarge it. There's a leprechaun.
+  It sits on the map data's single line for Naito, about 3 meters toward the river from its
+  real spot in the median, so cars go by on both sides.
 - **Portland Art Museum** (`artMuseum.ts`): the red brick front, the old Masonic temple
   and the frosted glass [Rothko Pavilion](https://en.wikipedia.org/wiki/Rothko_Pavilion)
   between them, on the same line along Main Street. The pavilion is newer than most
@@ -424,6 +440,12 @@ Worth reading:
   [National Register papers](https://npgallery.nps.gov/AssetDetail/NRIS/84003093), and
   the lamps are bigger than life. On purpose, nobody walks or stops on it, its card has no
   Wikipedia link, and there are no jokes about it.
+- **The Grotto** (`grotto.ts`): in life the cliff is south of the plaza and faces north, so
+  we'd only see the back of it. Here it's turned around and stands on the plaza's north side,
+  with the elevator and the glass chapel moved along with it. The plaza and the Chapel of Mary
+  are where they belong, though the chapel's tower is partly a guess. The rest of the gardens
+  aren't drawn. The cave is bigger than life and the Pietà about twice life size. The cliff
+  is 32 meters here and [34 in life](https://en.wikipedia.org/wiki/The_Grotto_(Portland,_Oregon)).
 - **KGW** (`kgw.ts`), on SW Jefferson: laid out from aerial photos. The station's FCC license
   has the roof at 10 meters and the top of the mast at 33. Here they're 12 and 41, mostly so
   the windows show under their hoods. The sign out front is about twice life size. The back

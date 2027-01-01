@@ -18,6 +18,7 @@ import { commonwealth } from "./commonwealth";
 import { concretePlant } from "./concretePlant";
 import { courthouse } from "./courthouse";
 import { crystalBallroom } from "./crystalBallroom";
+import { courthouseSquare } from "./courthouseSquare";
 import { darigold } from "./darigold";
 import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
@@ -28,6 +29,7 @@ import { firstPresbyterian } from "./firstPresbyterian";
 import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { grantStreetPier } from "./grantStreetPier";
+import { grotto } from "./grotto";
 import { harborWall } from "./harborWall";
 import { jacksonTower } from "./jacksonTower";
 import { hollywoodTheatre } from "./hollywoodTheatre";
@@ -40,6 +42,7 @@ import { lanSu } from "./lanSu";
 import { laurelhurstTheater } from "./laurelhurstTheater";
 import { lloyd } from "./lloyd";
 import { mccallBeach } from "./mccallBeach";
+import { millEnds } from "./millEnds";
 import { montgomeryPark } from "./montgomeryPark";
 import { museumShip } from "./museumShip";
 import { newMarket } from "./newMarket";
@@ -147,9 +150,12 @@ const landmarks: Landmark[] = [
   crystalBallroom,
   armory,
   brewhouse,
+  courthouseSquare,
+  millEnds,
   vistaBridge,
   kennedySchool,
   toriiGates,
+  grotto,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));

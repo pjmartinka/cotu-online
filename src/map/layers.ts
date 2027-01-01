@@ -54,6 +54,8 @@ const plainBridge: ExpressionSpecification = [
 // Up close, ours stands a little to the side of the real one.
 const vista: Polygon = { type: "Polygon", coordinates: [[[-122.6985, 45.518], [-122.6968, 45.518], [-122.6968, 45.5202], [-122.6985, 45.5202], [-122.6985, 45.518]]] };
 const notVista: ExpressionSpecification = ["any", ["<", ["zoom"], 13], ["!=", ["get", "brunnel"], "bridge"], ["!", ["within", vista]]];
+// The Grotto's cliff stands in front of NE Skidmore, whose name would run across the rock.
+const behindGrotto: ExpressionSpecification = ["all", ["==", ["get", "name"], "Northeast Skidmore Street"], ["<", ["distance", { type: "Point", coordinates: [-122.5712, 45.5536] }], 60]];
 const isClear: ExpressionSpecification = ["within", clearArea as Polygon];
 
 // Locals say "SE Division", not "Southeast Division".
@@ -272,7 +274,7 @@ const labels: LayerSpecification[] = [
     minzoom: 16,
     // The tram counts as a street here, and its name would run across the towers.
     // Vista Avenue's would lie on the ground where the real bridge is.
-    filter: ["all", ["!", ["in", ["get", "name"], ["literal", ["Portland Aerial Tram", "Southwest Vista Avenue"]]]], isClear],
+    filter: ["all", ["!", ["in", ["get", "name"], ["literal", ["Portland Aerial Tram", "Southwest Vista Avenue"]]]], ["!", behindGrotto], isClear],
     layout: {
       "symbol-placement": "line",
       "symbol-spacing": 420,
