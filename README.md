@@ -349,7 +349,7 @@ Worth reading:
   real size. Its faces are in `src/traffic/laurelhurstSign.ts`, painted by day and lit from
   sunset to sunrise, in the neon colors from
   [photos](https://commons.wikimedia.org/wiki/Category:Marquees_(signage)_in_Portland,_Oregon).
-  The fan folding up and opening again every 24 seconds is ours, and so are the movies.
+  The fan folding up and opening again every 24 seconds is ours. Peter picked the movies.
 - **The old concrete plant** (`concretePlant.ts`), at the top of the Springwater Corridor:
   the map data only has its long low building, so the rest is laid out from aerial photos,
   with heights judged from a picture. The silo by the path is fatter than life, and the
@@ -366,6 +366,12 @@ Worth reading:
   courtyard. The dome and entrance towers are a little taller than in life, and the other
   heights are guessed from a picture. The trees in front of it are left out, and the
   apartments across Flanders are drawn 20 meters tall instead of 48, or they'd hide it.
+- **Peninsula Park** (`peninsulaPark.ts`): the sunken rose garden, its fountain and its
+  bandstand, laid out from map data and aerial photos. One quarter is described and
+  mirrored to the others. The floor goes below zero, like the harbor wall. There are far
+  fewer roses than in life, each much bigger, and their colors, the heights and the
+  fountain's spray (`src/traffic/fountain.ts`) are guesses. The big trees on the south side
+  are left out, since they'd hide the roses.
 - **Montgomery Park** (`montgomeryPark.ts`): the walls and sign are where aerial photos
   have them. The sign faces east, as in life, so we see it at an angle. Its letters are
   about 10 meters tall, twice the real ones so they can be read, and go red when the sun is

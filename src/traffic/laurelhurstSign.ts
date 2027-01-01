@@ -20,7 +20,7 @@ const BOARD_WIDE = long(FACES.eastBoard);
 export const THEATER_CELLS: Record<Kind, Cell> = {
   theaterFan: cell(fan.half * 20, fan, 1.8, FAN_STEPS + 4),
   theaterBlade: cell(BLADE_WIDE, blade, 2, 2),
-  theaterBoard: cell(BOARD_WIDE, boards, 2.6, 4),
+  theaterBoard: cell(BOARD_WIDE, boards, 2.6, 2),
 };
 
 const [RED, PINK, GREEN, YELLOW, WHITE] = ["#ff4a1c", "#ff3d86", "#2fe67c", "#ffb52e", "#f4f2ff"];
@@ -163,11 +163,11 @@ function drawBlade(pen: Pen, name: string) {
   });
 }
 
-const SHOWING = { east: ["RAIN 7 00", "MORE RAIN 9 15", "PIZZA BEER WINE"], west: ["LATE SHOW", "SUN BREAK", "1 NIGHT ONLY"] };
+/** What both boards say. */
+const SHOWING = ["SURFS UP 7:00", "FIRST COW 9:00", "WE ID"];
 
 function drawBoard(pen: Pen, name: string) {
-  const [side, when] = name.split(" ");
-  const lit = when === "lit";
+  const lit = name === "lit";
   const tall = (boards.top - boards.low) * 10;
   const right = BOARD_WIDE;
   panel(pen, lit ? "#4a1228" : "#a3274d", [[0, 0], [right, 0], [right, tall], [0, tall]], 2.5);
@@ -180,7 +180,7 @@ function drawBoard(pen: Pen, name: string) {
   pen.shadowBlur = 0;
   pen.save();
   pen.translate(right / 2, 0);
-  poster(pen, SHOWING[side as keyof typeof SHOWING], 7, right - 15, tall - 11, "#8a2136");
+  poster(pen, SHOWING, 7, right - 15, tall - 11, "#8a2136");
   pen.restore();
   // Little waves along the top and down both ends.
   const wave = (from: Spot, to: Spot, waves: number) => () => {
@@ -247,8 +247,8 @@ export function placeTheater(view: View, solid: number, now: number, lit: boolea
   return [
     ...(lit ? [glow("haze", haze), glow("pool", pool)] : []),
     piece("theaterFan", lit ? `${fanStep(now)}` : "day", FACES.fan, fan),
-    piece("theaterBoard", `west ${when}`, FACES.westBoard, boards),
-    piece("theaterBoard", `east ${when}`, FACES.eastBoard, boards),
+    piece("theaterBoard", when, FACES.westBoard, boards),
+    piece("theaterBoard", when, FACES.eastBoard, boards),
     piece("theaterBlade", when, FACES.blade, blade),
   ];
 }
