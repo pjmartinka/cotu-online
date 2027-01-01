@@ -4,7 +4,7 @@ import { METER, ORIGIN } from "../ground";
 
 const PIXELS = 288;
 // Town melts into the clouds slowly, from a little inside the line to well past it. In meters.
-const FROM = 500;
+export const CLOUDS_FROM = 500;
 const TO = 5000;
 // How far that strays, by how long each stray is.
 const STRAYS = [[5200, 2000], [2600, 1700], [1050, 1000], [430, 500]];
@@ -28,13 +28,13 @@ export function drawClear() {
       const x = left + (column + 0.5) * step;
       const y = top + (row + 0.5) * step;
       const inside = insideBy([x, y]);
-      if (inside > FROM * 3 || inside < -FARTHEST) {
+      if (inside > CLOUDS_FROM * 3 || inside < -FARTHEST) {
         picture[row * PIXELS + column] = inside > 0 ? 255 : 0;
         continue;
       }
       const stray = STRAYS.reduce((sum, [long, far], i) => sum + (bumps(x / long + i * 31, y / long) - 0.5) * far, 0);
       // The line itself stays put. Farther out, the clouds do as they like.
-      picture[row * PIXELS + column] = 255 * Math.min(1, Math.max(0, (inside + stray * smooth((FROM - inside) / TO) + TO) / (FROM + TO)));
+      picture[row * PIXELS + column] = 255 * Math.min(1, Math.max(0, (inside + stray * smooth((CLOUDS_FROM - inside) / TO) + TO) / (CLOUDS_FROM + TO)));
     }
   }
   return { size: PIXELS, picture };

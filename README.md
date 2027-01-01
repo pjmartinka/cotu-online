@@ -185,7 +185,8 @@ Worth reading:
 - **Clouds** come in torn pieces past that line: stray scraps first, then banks with
   town showing through the gaps, then solid a few kilometers out. Each piece has a
   soft edge. It should never look like one clean outline, or like one even fade.
-  It's in `clearPicture.ts`, and `cover` in `shaders.ts`. Searching for something past the line goes to the
+  They drift slowly through the edge, changing shape as they go, while the edge stays
+  put. It's in `clearPicture.ts`, and `cloudFragment` in `shaders.ts`. Searching for something past the line goes to the
   edge of town in its direction, and people who live out there hang around the
   middle of town.
 - **Camera:** the map library can't draw a true parallel (axonometric) view, but

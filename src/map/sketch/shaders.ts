@@ -594,6 +594,14 @@ void main() {
 }
 `;
 
+const grain = /* glsl */ `
+// Noise pinned to the ground. It blends between two sizes while zooming, so
+// marks keep roughly the same size on screen.
+vec4 grain(vec2 q, float size) {
+  return mix(texture(u_noise, q / (256.0 * size)), texture(u_noise, q * 2.0 / (256.0 * size)), u_zoom_step);
+}
+`;
+
 export const paperFragment = /* glsl */ `#version 300 es
 precision highp float;
 in vec3 v_ground;
@@ -609,9 +617,6 @@ uniform vec3 u_paper;
 uniform vec3 u_ink;
 uniform vec3 u_pencil;
 uniform vec3 u_wash;
-uniform vec3 u_cloud;
-uniform vec3 u_cloud_shade;
-uniform float u_meter;
 uniform sampler2D u_lit;     // where the places that keep their color are, see Spotlight.ts
 uniform float u_faded;       // how much everything else has faded
 uniform highp sampler2D u_depth;
@@ -619,12 +624,7 @@ uniform mat4 u_foot;         // from anything on the screen to the ground right 
 out vec4 out_final;
 ${finished}
 
-// Noise pinned to the ground. It blends between two sizes while zooming, so
-// marks keep roughly the same size on screen.
-vec4 grain(vec2 q, float size) {
-  return mix(texture(u_noise, q / (256.0 * size)), texture(u_noise, q * 2.0 / (256.0 * size)), u_zoom_step);
-}
-
+${grain}
 float faceOf(vec4 f) {
   return f.a < 0.5 ? 0.0 : floor(f.r * 255.0 + 0.5) + floor(f.g * 255.0 + 0.5) * 256.0;
 }
@@ -661,53 +661,6 @@ float groundLine(vec2 uv, float radius) {
   vec3 dx = texture(u_map, uv + vec2(r.x, 0.0)).rgb - texture(u_map, uv - vec2(r.x, 0.0)).rgb;
   vec3 dy = texture(u_map, uv + vec2(0.0, r.y)).rgb - texture(u_map, uv - vec2(0.0, r.y)).rgb;
   return smoothstep(0.035, 0.16, length(dx) + length(dy));
-}
-
-// Smooth noise, without the creases that plain blending would leave.
-float mist(vec2 p) {
-  vec2 cell = floor(p);
-  vec2 f = p - cell;
-  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return textureLod(u_noise, (cell + f + 0.5) / 256.0, 0.0).r;
-}
-
-float billow(vec2 p) {
-  return mist(p) * 0.55 + mist(p * 2.1 + 17.3) * 0.28 + mist(p * 4.3 + 5.1) * 0.12 + mist(p * 8.9 + 31.7) * 0.05;
-}
-
-// The same, but rougher: small scraps count nearly as much as big banks. Each
-// size is turned a little, so the pieces don't line up in a grid.
-float tatters(vec2 p) {
-  const mat2 TURN = mat2(0.8, 0.6, -0.6, 0.8);
-  float sum = mist(p) * 0.25;
-  p = TURN * p * 2.3 + 11.9;
-  sum += mist(p) * 0.29;
-  p = TURN * p * 2.2 + 23.7;
-  sum += mist(p) * 0.22;
-  p = TURN * p * 2.2 + 3.1;
-  sum += mist(p) * 0.14;
-  return sum + mist(TURN * p * 2.2 + 47.3) * 0.1;
-}
-
-// Clouds cover everything past the edge of town. They come in torn pieces: a few
-// stray scraps first, then banks with town showing through the gaps, then solid.
-vec3 cover(vec3 drawing, vec2 ground) {
-  float outside = 1.0 - clearAt(ground);
-  if (outside < 0.004) return drawing;
-  // Turned to face the viewer and stretched against the tilt, so the billows
-  // look round on screen.
-  vec2 p = mat2(0.883, 0.469, -0.469, 0.883) * (ground / u_meter) / vec2(3300.0, 5400.0);
-  p += (vec2(mist(p * 1.3 + 3.0), mist(p * 1.3 + 40.0)) - 0.5) * 0.35;
-  float thick = billow(p);
-  // Light comes from the upper left, so the far side of each billow is shaded.
-  float lit = thick - billow(p + vec2(0.22, 0.24));
-  // Pulled out sideways a little, the way wind would.
-  float torn = tatters(vec2(p.x * 1.5 + p.y * 0.5, p.y * 2.6 - p.x * 0.5) + 60.0);
-  float pile = (torn - 0.5) * 7.5 + (thick - 0.5) * 0.8 + outside * 2.5 + pow(outside, 5.0) * 1.6 - 1.1;
-  // Each piece has a feathered edge, and a thin haze hangs around it.
-  float veil = max(smoothstep(-0.15, 1.05, pile), 0.4 * smoothstep(-1.1, 0.5, pile)) * smoothstep(0.0, 0.14, outside);
-  vec3 cloud = mix(u_cloud_shade, u_cloud, smoothstep(-0.15, 1.0, 0.68 + lit * 1.5 + (thick - 0.5) * 0.9 + (torn - 0.5) * 0.9));
-  return mix(drawing, cloud, veil);
 }
 
 void main() {
@@ -806,11 +759,76 @@ void main() {
     result = mix(result, pale, u_faded * (1.0 - keep));
   }
 
-  result = cover(result, ground);
-
   // Paper tooth: pencil and paint skip over the dips.
   float lightness = 1.0 - dot(result, vec3(0.3, 0.5, 0.2));
   result += (tooth.r - 0.5) * (0.035 + 0.16 * lightness);
   out_final = vec4(clamp(result, 0.0, 1.0), 1.0);
+}
+`;
+
+// The clouds go on last, over the finished drawing, so they can drift without
+// the town under them being drawn again.
+export const cloudFragment = /* glsl */ `#version 300 es
+precision highp float;
+in vec3 v_ground;
+uniform float u_ground_scale; // ground position to pixels, at a whole zoom level
+uniform float u_zoom_step;    // how far between two whole zoom levels
+uniform vec3 u_cloud;
+uniform vec3 u_cloud_shade;
+uniform float u_meter;
+uniform vec2 u_drift;         // how far the wind has blown them, in meters
+out vec4 out_final;
+${finished}
+${grain}
+// Smooth noise, without the creases that plain blending would leave.
+float mist(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = p - cell;
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return textureLod(u_noise, (cell + f + 0.5) / 256.0, 0.0).r;
+}
+
+float billow(vec2 p) {
+  return mist(p) * 0.55 + mist(p * 2.1 + 17.3) * 0.28 + mist(p * 4.3 + 5.1) * 0.12 + mist(p * 8.9 + 31.7) * 0.05;
+}
+
+// The same, but rougher: small scraps count nearly as much as big banks. Each
+// size is turned a little, so the pieces don't line up in a grid.
+float tatters(vec2 p) {
+  // Small scraps blow along a bit faster, so the pieces slowly change shape.
+  float slip = u_drift.x / 7000.0;
+  const mat2 TURN = mat2(0.8, 0.6, -0.6, 0.8);
+  float sum = mist(p) * 0.25;
+  p = TURN * p * 2.3 + 11.9 - slip;
+  sum += mist(p) * 0.29;
+  p = TURN * p * 2.2 + 23.7 - slip;
+  sum += mist(p) * 0.22;
+  p = TURN * p * 2.2 + 3.1 - slip;
+  sum += mist(p) * 0.14;
+  return sum + mist(TURN * p * 2.2 + 47.3) * 0.1;
+}
+
+// Clouds cover everything past the edge of town. They come in torn pieces: a few
+// stray scraps first, then banks with town showing through the gaps, then solid.
+// The edge itself stays put while the pieces blow through it.
+void main() {
+  vec2 ground = v_ground.xy / v_ground.z;
+  float outside = 1.0 - clearAt(ground);
+  if (outside < 0.004) discard;
+  // Turned to face the viewer and stretched against the tilt, so the billows
+  // look round on screen.
+  vec2 p = mat2(0.883, 0.469, -0.469, 0.883) * (ground / u_meter - u_drift) / vec2(3300.0, 5400.0);
+  p += (vec2(mist(p * 1.3 + 3.0), mist(p * 1.3 + 40.0)) - 0.5) * 0.35;
+  float thick = billow(p);
+  // Light comes from the upper left, so the far side of each billow is shaded.
+  float lit = thick - billow(p + vec2(0.22, 0.24));
+  // Pulled out sideways a little, the way wind would.
+  float torn = tatters(vec2(p.x * 1.5 + p.y * 0.5, p.y * 2.6 - p.x * 0.5) + 60.0);
+  float pile = (torn - 0.5) * 7.5 + (thick - 0.5) * 0.8 + outside * 2.5 + pow(outside, 5.0) * 1.6 - 1.1;
+  // Each piece has a feathered edge, and a thin haze hangs around it.
+  float veil = max(smoothstep(-0.15, 1.05, pile), 0.4 * smoothstep(-1.1, 0.5, pile)) * smoothstep(0.0, 0.14, outside);
+  vec3 cloud = mix(u_cloud_shade, u_cloud, smoothstep(-0.15, 1.0, 0.68 + lit * 1.5 + (thick - 0.5) * 0.9 + (torn - 0.5) * 0.9));
+  cloud += (grain(ground * u_ground_scale, 0.9).r - 0.5) * 0.035; // Paper tooth.
+  out_final = vec4(clamp(cloud, 0.0, 1.0), veil);
 }
 `;
