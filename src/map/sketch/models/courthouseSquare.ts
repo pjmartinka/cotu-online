@@ -359,6 +359,6 @@ export const courthouseSquare: Landmark = {
     { from: spot(-18, 4), to: spot(4, 4), reach: 23 },
     { from: spot(-32, 36), to: spot(22, 36), reach: 8 },
     // Small ones that would be up to their necks in the slope by Broadway.
-    { from: spot(-35, -2), to: spot(-35, 30), reach: 3 },
+    { from: spot(-34, -8), to: spot(-34, 32), reach: 6 },
   ],
 };
