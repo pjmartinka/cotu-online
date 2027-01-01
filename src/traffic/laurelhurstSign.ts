@@ -2,18 +2,14 @@
 // to sunrise. The colors are the real ones. The boards behind them, and where they
 // are, are in models/laurelhurstTheater.ts.
 import type { Cell } from "../map/PictureSheet";
-import type { Corners, Show } from "../map/Quads";
 import type { View } from "../map/View";
-import { FACES, type Face, SIGN, UNDER } from "../map/sketch/models/laurelhurstTheater";
-import { INK, type Pen, type Spot, line, poster } from "../people/draw/pen";
+import { FACES, SIGN, UNDER } from "../map/sketch/models/laurelhurstTheater";
+import type { Face } from "../map/sketch/models/landmark";
+import { type Pen, type Spot, line, poster } from "../people/draw/pen";
+import { type Height, type Piece, cell, drawGlow, long, panel, path, placeFace, placeGlows, tubes } from "./neon";
 
 type Kind = "theaterFan" | "theaterBlade" | "theaterBoard";
 const { fan, boards, blade } = SIGN;
-// Ten units to a meter, from the top left corner of each face, with room around it for the glow.
-const ROOM = 16;
-const long = ({ from, to }: Face) => Math.hypot(to[0] - from[0], to[1] - from[1]) * 10;
-const cell = (wide: number, { low, top }: { low: number; top: number }, detail: number, count: number): Cell => ({ left: -ROOM, top: -ROOM, width: wide + ROOM * 2, height: (top - low) * 10 + ROOM * 2, detail, count });
-
 const FAN_STEPS = 5;
 const BLADE_WIDE = long(FACES.blade);
 const BOARD_WIDE = long(FACES.eastBoard);
@@ -24,36 +20,6 @@ export const THEATER_CELLS: Record<Kind, Cell> = {
 };
 
 const [RED, PINK, GREEN, YELLOW, WHITE] = ["#ff4a1c", "#ff3d86", "#2fe67c", "#ffb52e", "#f4f2ff"];
-
-/** Glass tubes along these lines, either glowing or just there. */
-function tubes(pen: Pen, color: string | CanvasGradient, glow: string, wide: number, lit: boolean, draw: () => void) {
-  const trace = (style: string | CanvasGradient, width: number) => {
-    pen.strokeStyle = style;
-    pen.lineWidth = width;
-    pen.beginPath();
-    draw();
-    pen.stroke();
-  };
-  if (!lit) return trace("rgb(255 246 222 / 0.75)", wide * 0.6);
-  pen.shadowColor = glow;
-  pen.shadowBlur = 14;
-  trace(color, wide);
-  pen.shadowBlur = 0;
-  trace("rgb(255 255 255 / 0.5)", wide * 0.3);
-}
-
-const path = (pen: Pen, spots: Spot[]) => spots.forEach((at, i) => pen[i ? "lineTo" : "moveTo"](...at));
-
-function panel(pen: Pen, color: string, spots: Spot[], edge = 2) {
-  pen.beginPath();
-  path(pen, spots);
-  pen.closePath();
-  pen.fillStyle = color;
-  pen.fill();
-  pen.strokeStyle = INK;
-  pen.lineWidth = edge;
-  pen.stroke();
-}
 
 const MIDDLE = fan.half * 10;
 const TALL = (fan.top - fan.low) * 10;
@@ -196,56 +162,21 @@ function drawBoard(pen: Pen, name: string) {
   for (const x of [2.4, right - 2.4]) tubes(pen, GREEN, GREEN, 1.4, lit, wave([x, 6], [x, tall - 2], 5));
 }
 
-/** The haze around the sign, or its light on the sidewalk, in the same size of picture as the fan. */
-function drawGlow(pen: Pen, [inner, outer]: [string, string]) {
-  const { left, top, width, height } = THEATER_CELLS.theaterFan;
-  pen.translate(left + width / 2, top + height / 2);
-  pen.scale(width / 2, height / 2);
-  const soft = pen.createRadialGradient(0, 0, 0, 0, 0, 1);
-  soft.addColorStop(0, `rgb(${inner} / 0.5)`);
-  soft.addColorStop(0.5, `rgb(${outer} / 0.27)`);
-  soft.addColorStop(1, `rgb(${outer} / 0)`);
-  pen.fillStyle = soft;
-  pen.fillRect(-1, -1, 2, 2);
-}
-
 export function drawTheaterPart(pen: Pen, kind: Kind, name: string) {
   pen.lineCap = pen.lineJoin = "round";
-  if (name === "pool") drawGlow(pen, ["255 205 120", "255 120 110"]);
-  else if (name === "haze") drawGlow(pen, ["255 70 110", "190 70 220"]);
+  if (name === "pool") drawGlow(pen, THEATER_CELLS[kind], ["255 205 120", "255 120 110"]);
+  else if (name === "haze") drawGlow(pen, THEATER_CELLS[kind], ["255 70 110", "190 70 220"]);
   else if (kind === "theaterFan") drawFan(pen, name);
   else if (kind === "theaterBlade") drawBlade(pen, name);
   else drawBoard(pen, name);
 }
 
-type Piece = { kind: Kind; name: string; corners: Corners; show: Show };
-
 /** Every face of the sign, back to front. */
-export function placeTheater(view: View, solid: number, now: number, lit: boolean): Piece[] {
-  const spotAt = (x: number, y: number, up: number): Spot => {
-    const at = view.place(x, y, up);
-    return [at.x, at.y];
-  };
-  const room = ROOM / 10;
-  const piece = (kind: Kind, name: string, { from, to }: Face, { low, top }: { low: number; top: number }): Piece => {
-    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-    const wide = Math.hypot(dx, dy);
-    const corner = (t: number, up: number) => spotAt(from[0] + (dx / wide) * t, from[1] + (dy / wide) * t, up);
-    return {
-      kind,
-      name,
-      corners: [corner(-room, top + room), corner(wide + room, top + room), corner(wide + room, low - room), corner(-room, low - room)],
-      show: { depth: view.standingAt((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, 0, 5), solid },
-    };
-  };
+export function placeTheater(view: View, solid: number, now: number, lit: boolean): Piece<Kind>[] {
+  const piece = (kind: Kind, name: string, face: Face, height: Height) => placeFace(view, solid, kind, name, face, height);
   const when = lit ? "lit" : "day";
-  const [x, y] = UNDER;
-  const glow = (name: string, corners: Corners): Piece => ({ kind: "theaterFan", name, corners, show: { depth: view.standingAt(x, y, 0, 5), solid } });
-  const [left, right] = [x - 13, x + 13];
-  const haze = [spotAt(left, y, 25), spotAt(right, y, 25), spotAt(right, y, -1), spotAt(left, y, -1)];
-  const pool = [spotAt(x - 10, y - 5, 0), spotAt(x + 10, y - 5, 0), spotAt(x + 10, y + 6, 0), spotAt(x - 10, y + 6, 0)];
   return [
-    ...(lit ? [glow("haze", haze), glow("pool", pool)] : []),
+    ...(lit ? placeGlows(view, solid, "theaterFan" as Kind, UNDER) : []),
     piece("theaterFan", lit ? `${fanStep(now)}` : "day", FACES.fan, fan),
     piece("theaterBoard", when, FACES.westBoard, boards),
     piece("theaterBoard", when, FACES.eastBoard, boards),

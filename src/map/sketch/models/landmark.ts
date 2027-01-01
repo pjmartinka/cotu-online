@@ -11,6 +11,9 @@ export const BANDS = 6;
 export const FINS = 7;
 export const GLASS = 8;
 
+/** An upright flat part of a sign: its left and right ends, seen from in front of it. */
+export type Face = { from: Flat; to: Flat };
+
 /** Everything one landmark needs, all in its own file. In meters, like the models. */
 export type Landmark = {
   /** Draws the model. */

@@ -170,6 +170,8 @@ const buildings: Omit<Place, "from">[] = [
   { name: "KGW", longitude: -122.68935, latitude: 45.51795 },
   { name: "KGW", longitude: -122.68975, latitude: 45.51807, reach: 12 },
   { name: "Congregation Shaarie Torah", longitude: -122.702, latitude: 45.52935 },
+  { name: "Hollywood Theatre", longitude: -122.62063, latitude: 45.53545 },
+  { name: "Bagdad", longitude: -122.62546, latitude: 45.5118 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 

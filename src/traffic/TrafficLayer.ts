@@ -9,11 +9,14 @@ import { COIN_CELL, THIN_COIN_CELL, drawCoinPart, placeCoin } from "./darigoldSi
 import { LOAF_CELL, drawLoafPart, placeLoaf, trimmed } from "./loafSign";
 import { MARQUEE_CELL, drawMarqueePart, marqueeParts, placeMarquee } from "./schnitzSign";
 import { LETTER_CELL, drawLetter, isSunDown, placeLetters } from "./montgomerySign";
+import { BAGDAD_CELLS, drawBagdadPart, placeBagdad } from "./bagdadSign";
+import { HOLLYWOOD_CELLS, drawHollywoodPart, placeHollywood } from "./hollywoodSign";
 import { THEATER_CELLS, drawTheaterPart, placeTheater } from "./laurelhurstSign";
+import type { Piece } from "./neon";
 import { SIGN_CELL, type SignPart, drawSignPart, placeSign, signParts } from "./stagSign";
 import { type Traffic, type Vehicle, lineName } from "./Traffic";
 
-type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter" | "coin" | "thinCoin" | keyof typeof THEATER_CELLS;
+type Picture = "vehicle" | "bigBoat" | "tag" | "card" | "sign" | "marquee" | "loaf" | "letter" | "coin" | "thinCoin";
 
 const VEHICLE = { left: -88, top: -78, width: 176, height: 134 };
 const CELLS: Record<Picture, Cell> = {
@@ -27,8 +30,9 @@ const CELLS: Record<Picture, Cell> = {
   letter: LETTER_CELL,
   coin: COIN_CELL,
   thinCoin: THIN_COIN_CELL,
-  ...THEATER_CELLS,
 };
+// The movie theaters have a sheet of their own, or they would crowd the buses into smaller drawings.
+const THEATERS = { ...THEATER_CELLS, ...HOLLYWOOD_CELLS, ...BAGDAD_CELLS };
 
 const HEADINGS = 48;
 const PART = (Math.PI * 2) / HEADINGS;
@@ -61,8 +65,11 @@ export class TrafficLayer implements CustomLayerInterface {
   readonly renderingMode = "3d" as const;
 
   private map!: MapLibreMap;
+  private gl!: WebGL2RenderingContext;
   private quads!: Quads;
   private sheet!: PictureSheet<Picture>;
+  /** Made the first time a theater is on the screen. */
+  private theaters?: PictureSheet<keyof typeof THEATERS>;
   private placed: Placed[] = [];
   /** When the Montgomery Park sign came on, in seconds, if it has. */
   private litSince?: number;
@@ -74,6 +81,7 @@ export class TrafficLayer implements CustomLayerInterface {
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
+    this.gl = gl as WebGL2RenderingContext;
     this.quads = new Quads(gl as WebGL2RenderingContext, this.city);
     this.sheet = new PictureSheet(gl as WebGL2RenderingContext, CELLS);
   }
@@ -81,6 +89,8 @@ export class TrafficLayer implements CustomLayerInterface {
   onRemove() {
     this.quads.remove();
     this.sheet.remove();
+    this.theaters?.remove();
+    this.theaters = undefined;
   }
 
   render(_: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
@@ -107,7 +117,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const low = above < 0 ? this.placed : this.placed.slice(0, above);
     for (const placed of low) this.addVehicle(view, placed, now);
     this.addMarquee(view, now);
-    this.addTheater(view, now);
+    this.addTheaters(view, now);
     for (const placed of this.placed.slice(low.length)) this.addVehicle(view, placed, now);
     if (picked[0]) this.addCard(view, picked[0]);
     this.quads.draw(this.sheet);
@@ -214,10 +224,20 @@ export class TrafficLayer implements CustomLayerInterface {
     for (const part of marqueeParts(now)) this.quads.add(view, this.sheet.get("marquee", part, (pen) => drawMarqueePart(pen, part)), corners, show);
   }
 
-  private addTheater(view: View, now: number) {
-    for (const { kind, name, corners, show } of placeTheater(view, clamp((view.zoom - FROM) * 3), now, isSunDown(now))) {
-      this.quads.add(view, this.sheet.get(kind, name, (pen) => drawTheaterPart(pen, kind, name)), corners, show);
-    }
+  private addTheaters(view: View, now: number) {
+    const [solid, lit] = [clamp((view.zoom - FROM) * 3), isSunDown(now)];
+    const add = <Kind extends keyof typeof THEATERS>(pieces: Piece<Kind>[], draw: (pen: Pen, kind: Kind, name: string) => void) => {
+      const shown = pieces.filter(({ corners }) => corners.some(([x, y]) => x > 0 && x < view.width && y > 0 && y < view.height));
+      if (!shown.length) return;
+      // Whatever was added before goes underneath.
+      this.quads.draw(this.sheet);
+      const sheet = (this.theaters ??= new PictureSheet(this.gl, THEATERS));
+      for (const { kind, name, corners, show } of shown) this.quads.add(view, sheet.get(kind, name, (pen) => draw(pen, kind, name)), corners, show);
+      this.quads.draw(sheet);
+    };
+    add(placeTheater(view, solid, now, lit), drawTheaterPart);
+    add(placeHollywood(view, solid, now, lit), drawHollywoodPart);
+    add(placeBagdad(view, solid, now, lit), drawBagdadPart);
   }
 
   /** The sign is a flat board, so its corners are found in town and then on the screen. */

@@ -350,6 +350,18 @@ Worth reading:
   sunset to sunrise, in the neon colors from
   [photos](https://commons.wikimedia.org/wiki/Category:Marquees_(signage)_in_Portland,_Oregon).
   The fan folding up and opening again every 24 seconds is ours. Peter picked the movies.
+- **The Hollywood Theatre** (`hollywoodTheatre.ts`) and **the Bagdad** (`bagdadTheater.ts`): in
+  life both show their fronts to the north, where we can't see them, so we cheat. The
+  Hollywood's tower has the same face on its back, turned a little toward us, and its tall
+  sign stands about 12 meters farther down Sandy, or the tower would hide it. The Bagdad's
+  blade is turned around, and its marquee hangs about 2 meters too high. Both marquees have
+  a board that faces south. Towers and signs are about half again life size. Layouts are
+  from the city's outlines and aerial photos, and heights are guesses. Colors are from older
+  photos ([Hollywood](https://commons.wikimedia.org/wiki/File:Hollywood_Theater_-_Portland_Oregon.jpg),
+  [Bagdad](https://commons.wikimedia.org/wiki/File:BagdadTheatre.jpg)), and the Hollywood's
+  2015 marquee is from a written description. Sign faces are in `src/traffic/hollywoodSign.ts`
+  and `bagdadSign.ts`, with what all three theaters share in `neon.ts`. The movies are made
+  up: change `SHOWING`.
 - **The old concrete plant** (`concretePlant.ts`), at the top of the Springwater Corridor:
   the map data only has its long low building, so the rest is laid out from aerial photos,
   with heights judged from a picture. The silo by the path is fatter than life, and the
