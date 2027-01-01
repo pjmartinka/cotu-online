@@ -198,6 +198,27 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Portland Japanese Garden", longitude: -122.70793, latitude: 45.51858, reach: 16, green: true },
   { name: "Portland Japanese Garden", longitude: -122.70865, latitude: 45.51905, reach: 14, green: true },
   { name: "Umami Cafe", longitude: -122.70845, latitude: 45.51905 },
+  // Along the deck, which is so high up that a tap on it lands on the ground well behind it. Then the arch.
+  { name: "Vista Bridge", longitude: -122.69841, latitude: 45.52000, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69846, latitude: 45.51980, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69851, latitude: 45.51961, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69856, latitude: 45.51941, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69860, latitude: 45.51922, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69863, latitude: 45.51911, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69833, latitude: 45.51967, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69837, latitude: 45.51949, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69842, latitude: 45.51932, reach: 13 },
+  { name: "Vista Bridge", longitude: -122.69846, latitude: 45.51914, reach: 13 },
+  // In both halves, and a courtyard.
+  { name: "Kennedy School", longitude: -122.63001, latitude: 45.56447 },
+  { name: "Kennedy School", longitude: -122.62970, latitude: 45.56412 },
+  { name: "Kennedy School", longitude: -122.63001, latitude: 45.56470, reach: 14 },
+  // At each of the five gates.
+  { name: "Voices of Remembrance", longitude: -122.68555, latitude: 45.60583, reach: 9 },
+  { name: "Voices of Remembrance", longitude: -122.68595, latitude: 45.60518, reach: 9 },
+  { name: "Voices of Remembrance", longitude: -122.68599, latitude: 45.60501, reach: 9 },
+  { name: "Voices of Remembrance", longitude: -122.68599, latitude: 45.60495, reach: 9 },
+  { name: "Voices of Remembrance", longitude: -122.68605, latitude: 45.60490, reach: 9 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
   // Each quarter of the block.
   { name: "Powell's City of Books", longitude: -122.68142, latitude: 45.52320 },

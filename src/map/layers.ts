@@ -51,10 +51,15 @@ const plainBridge: ExpressionSpecification = [
   ["!", ["within", modeled]],
   ["any", ["<", ["zoom"], 13], ["!", ["within", harbor]]],
 ];
+// Up close, ours stands a little to the side of the real one.
+const vista: Polygon = { type: "Polygon", coordinates: [[[-122.6985, 45.518], [-122.6968, 45.518], [-122.6968, 45.5202], [-122.6985, 45.5202], [-122.6985, 45.518]]] };
+const notVista: ExpressionSpecification = ["any", ["<", ["zoom"], 13], ["!=", ["get", "brunnel"], "bridge"], ["!", ["within", vista]]];
 const isClear: ExpressionSpecification = ["within", clearArea as Polygon];
 
 // Locals say "SE Division", not "Southeast Division".
 const name: ExpressionSpecification = ["coalesce", ["get", "name:en"], ["get", "name"], ""];
+/** Leaves out what goes by a name in places.ts. */
+const notOurs = (called: ExpressionSpecification): ExpressionSpecification => ["!", ["in", called, ["literal", [...Object.keys(OUR_NAMES), ...places.map((place) => place.name)]]]];
 const shortName = [
   "case",
   ...(["Northeast", "Northwest", "Southeast", "Southwest"] as const).flatMap((word) => [
@@ -137,7 +142,7 @@ const ground: LayerSpecification[] = [
     source: CITY,
     "source-layer": "transportation",
     minzoom: 15.5,
-    filter: ["all", classIn("path"), notTunnel],
+    filter: ["all", classIn("path"), notTunnel, notVista],
     paint: { "line-color": palette.street, "line-width": width(0.3, 1, 5) },
   },
   {
@@ -163,7 +168,7 @@ const ground: LayerSpecification[] = [
     type: "line",
     source: CITY,
     "source-layer": "transportation",
-    filter: ["all", mainRoad, notTunnel],
+    filter: ["all", mainRoad, notTunnel, notVista],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: mainRoadPaint,
   },
@@ -208,7 +213,7 @@ const ground: LayerSpecification[] = [
     type: "line",
     source: CITY,
     "source-layer": "transportation",
-    filter: ["all", mainRoad, plainBridge],
+    filter: ["all", mainRoad, plainBridge, notVista],
     layout: { "line-join": "round" },
     paint: mainRoadPaint,
   },
@@ -266,7 +271,8 @@ const labels: LayerSpecification[] = [
     "source-layer": "transportation_name",
     minzoom: 16,
     // The tram counts as a street here, and its name would run across the towers.
-    filter: ["all", ["!=", ["get", "name"], "Portland Aerial Tram"], isClear],
+    // Vista Avenue's would lie on the ground where the real bridge is.
+    filter: ["all", ["!", ["in", ["get", "name"], ["literal", ["Portland Aerial Tram", "Southwest Vista Avenue"]]]], isClear],
     layout: {
       "symbol-placement": "line",
       "symbol-spacing": 420,
@@ -317,7 +323,7 @@ const labels: LayerSpecification[] = [
     source: CITY,
     "source-layer": "poi",
     minzoom: 17.4,
-    filter: ["all", ["has", "name"], WORTH_NAMING, ["!=", ["get", "subclass"], "artwork"], ["!", ["in", ["get", "name"], ["literal", [...Object.keys(OUR_NAMES), ...places.map((place) => place.name)]]]], isClear],
+    filter: ["all", ["has", "name"], WORTH_NAMING, ["!=", ["get", "subclass"], "artwork"], notOurs(["get", "name"]), notOurs(name), isClear],
     layout: {
       "text-field": name,
       "text-font": FONT,

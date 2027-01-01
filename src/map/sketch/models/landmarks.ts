@@ -33,6 +33,7 @@ import { jacksonTower } from "./jacksonTower";
 import { hollywoodTheatre } from "./hollywoodTheatre";
 import { japaneseGarden } from "./japaneseGarden";
 import { kellerFountain } from "./kellerFountain";
+import { kennedySchool } from "./kennedySchool";
 import { kgw } from "./kgw";
 import { koinCenter } from "./koinCenter";
 import { lanSu } from "./lanSu";
@@ -64,12 +65,14 @@ import { schnitz } from "./schnitz";
 import { shaarieTorah } from "./shaarieTorah";
 import { stadium } from "./stadium";
 import { taborReservoirs } from "./taborReservoirs";
+import { toriiGates } from "./toriiGates";
 import { tram } from "./tram";
 import { treeFarm } from "./treeFarm";
 import { twelveWest } from "./twelveWest";
 import { unionStation } from "./unionStation";
 import { veraKatz } from "./veraKatz";
 import { viaduct } from "./viaduct";
+import { vistaBridge } from "./vistaBridge";
 import { wallacePark } from "./wallace";
 import { waterTowers } from "./waterTowers";
 import type { Shapes } from "./Shapes";
@@ -144,6 +147,9 @@ const landmarks: Landmark[] = [
   crystalBallroom,
   armory,
   brewhouse,
+  vistaBridge,
+  kennedySchool,
+  toriiGates,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
