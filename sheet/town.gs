@@ -3,7 +3,7 @@
 
 /** The name of the Google Calendar whose events show on the map. */
 const CALENDAR = "P Town";
-const SITE = "https://pjmartinka.github.io/cotu-online/";
+const SITE = "https://cotu.online/";
 
 const PEOPLE = "People";
 const INVITE = "Invite link";

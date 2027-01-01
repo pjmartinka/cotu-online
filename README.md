@@ -3,7 +3,7 @@
 The Center of the Universe (Online).
 A browser-based Portland, Oregon and a mapped social calendar.
 
-Live site: https://pjmartinka.github.io/cotu-online/
+Live site: https://cotu.online/
 
 ## Run it on your computer (Windows)
 
@@ -23,8 +23,9 @@ Then open http://localhost:3000. Press Ctrl+C in PowerShell to stop it.
 Every change to the `main` branch is published automatically by
 `.github/workflows/deploy.yml`. It takes a minute or two.
 
-The address is set in the same file. While the site moves to cotu.online, one build
-works at both addresses, so the domain can be connected or removed at any time.
+The site is built for cotu.online only. Without that domain in the repository's Pages
+settings, it would need `NEXT_PUBLIC_BASE_PATH: /cotu-online` in that file to work at
+https://pjmartinka.github.io/cotu-online/.
 
 Friends' characters are saved in their browsers, by address. `src/town/moving.ts`
 brings them from the old address to cotu.online, with the help of
