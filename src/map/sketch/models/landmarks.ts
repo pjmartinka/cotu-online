@@ -14,6 +14,7 @@ import { docks } from "./docks";
 import { droidBuilding } from "./droidBuilding";
 import { dumbbell } from "./dumbbell";
 import { fireboatDock } from "./fireboatDock";
+import { franklin } from "./franklin";
 import { gardens } from "./gardens";
 import { harborWall } from "./harborWall";
 import { koinCenter } from "./koinCenter";
@@ -88,6 +89,7 @@ const landmarks: Landmark[] = [
   salmonSprings,
   taborReservoirs,
   bench,
+  franklin,
 ];
 
 const inDegrees = <Spot extends { at: Flat }>(spots: Spot[]) => spots.map((spot) => ({ ...spot, at: fromMeters(spot.at) }));
