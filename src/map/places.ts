@@ -126,6 +126,7 @@ const buildings: Omit<Place, "from">[] = [
   { name: "Reservoir 6 Gatehouse", longitude: -122.59904, latitude: 45.51133, reach: 12 },
   { name: "Reservoir 6 Gatehouse", longitude: -122.60125, latitude: 45.5113, reach: 12 },
   { name: "Darigold", longitude: -122.65925, latitude: 45.5032 },
+  { name: "Franklin High School", longitude: -122.60697, latitude: 45.50225 },
   { name: "Wells Fargo Center", longitude: -122.67936, latitude: 45.51432 },
 ];
 

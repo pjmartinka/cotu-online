@@ -194,7 +194,7 @@ export class TrafficLayer implements CustomLayerInterface {
     const { pieces, middle, radius } = placeCoin(view, now);
     const show = { depth: view.depthAt(...middle, radius * 2), solid: clamp((view.zoom - 14) * 2) };
     if (!show.solid) return;
-    for (const { part, corners, thin } of pieces) this.quads.add(view, this.sheet.get(thin ? "thinCoin" : "coin", part, (pen) => drawCoinPart(pen, part, thin)), corners, show);
+    for (const { part, corners, thin, solid } of pieces) this.quads.add(view, this.sheet.get(thin ? "thinCoin" : "coin", part, (pen) => drawCoinPart(pen, part, thin)), corners, { ...show, solid: show.solid * solid });
   }
 
   private addLetters(view: View, now: number) {
