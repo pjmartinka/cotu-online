@@ -5,7 +5,7 @@ import earcut from "earcut";
 import { PbfReader } from "pbf";
 import { type LngLat, fromMeters, toWorld } from "../ground";
 import { CHAPEL, CHURCH, HOUSE, RoofList, addRoof, areaInside, fitRoof } from "./roofs";
-import { clearings, facades, replaced } from "./models/landmarks";
+import { clearings, facades, planted, replaced } from "./models/landmarks";
 import { underRoads } from "./models/raisedRoads";
 
 export type TileAddress = { z: number; x: number; y: number };
@@ -474,7 +474,12 @@ function addTrees(tile: VectorTile, address: TileAddress, listed?: Uint32Array):
       addYardTrees(feature, unit, trees);
     }
   }
-  return keepDry(tile, clear(trees, address, unit));
+  const kept = clear(trees, address, unit);
+  for (const { at, conifer } of planted) {
+    const { x, y } = inTile(at, address);
+    inventTree(kept, x, y, hash(Math.round(x), Math.round(y)), conifer);
+  }
+  return keepDry(tile, kept);
 }
 
 export function buildTile(data: ArrayBuffer, address: TileAddress, listedTrees?: Uint32Array, listedRoofs?: Uint32Array): TileShapes {

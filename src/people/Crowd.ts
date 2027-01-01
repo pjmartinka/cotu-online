@@ -2,6 +2,7 @@ import { Ball } from "./Ball";
 import { type Pet, petsFor } from "./Pet";
 import { insideBy, isClear } from "../map/cityEdge";
 import { deckUnder } from "../map/sketch/models/bridges";
+import { ledgeAt, lookouts } from "../map/sketch/models/kellerFountain";
 import { byTheBench } from "../map/sketch/models/bench";
 import type { Flat, LngLat } from "../map/ground";
 import { fromMeters, toMeters, toWorld } from "../map/ground";
@@ -248,6 +249,8 @@ export class Crowd {
 
   /** Building or deck height in meters, or WATER (see buildGround.ts), if that part of town has loaded. */
   groundAt(x: number, y: number): number | undefined {
+    const ledge = ledgeAt([x, y]);
+    if (ledge !== undefined) return ledge;
     const cell = this.cellAt(x, y);
     return cell === GRASS || cell === 0 ? deckUnder([x, y]) : cell;
   }
@@ -337,6 +340,7 @@ export class Crowd {
       w.restUntil = this.time + between(2, 6);
       return;
     }
+    if (Math.random() < 0.5 && this.climbFountain(w)) return;
     const chance = Math.random();
     // Nobody can walk past a loose ball.
     const ball = this.balls.find(({ x, y }) => Math.hypot(x - w.x, y - w.y) < 180 && this.clearWay(w, x, y));
@@ -356,6 +360,21 @@ export class Crowd {
       }
     }
     this.begin(w, any(actsAt("anywhere", "street")));
+  }
+
+  /** Up the bank to the top of Keller Fountain, one person at a time. Only from sides that aren't a cliff. */
+  private climbFountain(w: Walker) {
+    const to = any(lookouts);
+    const away = Math.hypot(to[0] - w.x, to[1] - w.y);
+    if (away > 70 || this.walkers.some((other) => other !== w && (other.up > 0 || other.errand) && Math.hypot(to[0] - other.x, to[1] - other.y) < 40)) return false;
+    let before = 0;
+    for (let t = 0; t <= 1; t += 0.5 / away) {
+      const up = this.groundAt(w.x + (to[0] - w.x) * t, w.y + (to[1] - w.y) * t);
+      if (up === undefined || Math.abs(up - before) > 2.2) return false;
+      before = up;
+    }
+    w.errand = { to, act: any(["sunbathe", "dance", "read", "headstand", "bubbles"]) };
+    return true;
   }
 
   private lookAround(w: Walker, near: number, far: number, good: (x: number, y: number) => boolean): Flat | undefined {
@@ -470,6 +489,7 @@ export class Crowd {
     w.dy = (y - w.y) / gap;
     w.x += w.dx * step;
     w.y += w.dy * step;
+    w.up = ledgeAt([w.x, w.y]) ?? 0;
     w.steps += seconds * 1.5;
     w.moving = true;
   }

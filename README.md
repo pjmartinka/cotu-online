@@ -81,6 +81,7 @@ Every change to the `main` branch is published automatically by
 | Freeway cars and trucks | `src/street/FreewayLife.ts`, and which freeway leads to which in `src/street/FreewayNet.ts` |
 | The Portland sign with the stag, and the order it lights up in | `src/traffic/stagSign.ts` |
 | The Portland sign on the Schnitz | `src/traffic/schnitzSign.ts`, and its board in `src/map/sketch/models/schnitz.ts` |
+| The water pouring over Keller Fountain | `src/traffic/falls.ts` |
 | The Montgomery Park sign, and its red light at night | `src/traffic/montgomerySign.ts` |
 | Weather: the board on the signpost, and what falls on the map | `src/weather/` and `src/components/WeatherSky.tsx` |
 | The camera that wanders when nobody touches the map, or follows whatever was tapped | `src/map/IdleCamera.ts` |
@@ -372,6 +373,13 @@ Worth reading:
   Ben Franklin twice as big. The front door with the columns is on the far side, so we only
   see the one by the lawn. `replaces` lists the school several times, because the edge of a
   map square cuts its outline into pieces.
+- **Keller Fountain** (`kellerFountain.ts`): laid out from map data and aerial photos, with the
+  heights judged from pictures. In life the top is level with Fourth and the pool is below
+  Third. The map's ground is flat, so here the pool is on the ground and everything else
+  rises from it, about half again as tall as life. The moving water is in
+  `src/traffic/falls.ts`. Now and then someone passing by walks up the bank to the top
+  (`climbFountain` in `Crowd.ts`), and anyone thrown there lands on it, since `ledgeAt` says
+  how high it is. Trees on the near side are left out.
 - **KGW** (`kgw.ts`), on SW Jefferson: laid out from aerial photos. The station's FCC license
   has the roof at 10 meters and the top of the mast at 33. Here they're 12 and 41, mostly so
   the windows show under their hoods. The sign out front is about twice life size. The back
@@ -384,6 +392,11 @@ Worth reading:
   curl up more than in life, the teahouse is a bit taller, and the rocks by the lake are
   bigger. The planting is made up, and the trees inside the walls and along Everett are left
   out, since they'd hide it all.
+- **Portland Japanese Garden** (`japaneseGarden.ts`): the 1980 Pavilion, its raked gravel, and
+  [Kengo Kuma's village](https://www.architecturalrecord.com/articles/12872-portland-japanese-garden-cultural-village-by-kengo-kuma-associates),
+  on their real outlines. Heights are guesses, and the Pavilion's roof is taller than in life.
+  The castle wall's spot is a guess too. The map data has no woods inside the garden, so its
+  firs are `planted`, and only where they don't hide a building. Any landmark can do that.
 - **Fort Vancouver** (`fortVancouver.ts`): every building that has been put back up is on its
   real outline, and is measured along the north wall from the tower. Heights are judged from
   a picture. The wall of posts and the tower are taller than life, and there are fewer, fatter
